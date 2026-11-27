@@ -653,6 +653,9 @@ model MockExam {
   totalMarks      Int
   topics          String[]
   difficulty      String    @default("mixed")
+  /// The real paper's sections and answer rules: [{title, instruction, answer: "all" | n, marks}].
+  /// Null on papers generated before rules were read, which are one compulsory section.
+  sections        Json?
   // generating | generated | failed | in_progress | completed
   // `generating` means the paper exists but its questions are still being
   // chosen in the background; the client polls until it leaves that state.
@@ -1507,6 +1510,8 @@ model BankQuestion {
   textAudit           String?
   textAuditNote       String?
   textAuditedAt       DateTime?
+  // Printed section of the paper ("A", "B"), from the PDF's headings; null = none or unplaced.
+  section             String?
   // Mirrors PastPaperQuestion.hasDiagram -- routes grading to gradeWithVision
   // instead of OCR-then-text-grade, since a diagram/graph/circuit answer has
   // no text for OCR to usefully extract.

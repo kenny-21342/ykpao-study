@@ -11,6 +11,7 @@ import { useScreenContext } from './ScreenContext';
 import toast from 'react-hot-toast';
 import { normalizeOptionLetter } from '@/lib/bank-grading';
 import { hasStudentAnswer } from '@/lib/mock-exam-answers';
+import { sectionMarks, type ExamSection } from '@/lib/paper-rules-shape';
 import { Plus, Clock, Award, Trash2, Play, ArrowRight, ArrowLeft,
   CheckCircle2, XCircle, Sparkles, FileText, ChevronRight, Loader2, AlertCircle, Target, RefreshCw, X, Lightbulb, Flag,
   Image as ImageIcon,
@@ -119,6 +120,8 @@ type ExamListItem = {
   subjectCode: string | null;
   durationMinutes: number;
   totalMarks: number;
+  /** The real paper's sections and answer rules ("Answer one question"); null when it had none. */
+  sections?: ExamSection[] | null;
   difficulty: string;
   topics: string[];
   status: ExamStatus;
@@ -171,6 +174,8 @@ type ExamDetail = {
   subjectCode: string | null;
   durationMinutes: number;
   totalMarks: number;
+  /** The real paper's sections and answer rules ("Answer one question"); null when it had none. */
+  sections?: ExamSection[] | null;
   difficulty: string;
   topics: string[];
   status: ExamStatus;
@@ -1601,6 +1606,14 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                 <span className="text-xs font-semibold px-2 py-1 bg-surface-raised text-secondary rounded-md">
                   {item.sectionTitle}
                 </span>
+                {(() => {
+                  const rule = exam.sections?.find((section) => section.title === item.sectionTitle);
+                  return rule && rule.answer !== 'all' ? (
+                    <span className="text-xs font-semibold px-2 py-1 bg-accent-subtle text-accent-text border border-accent-border rounded-md">
+                      {rule.instruction} Only your best {rule.answer} count{rule.answer === 1 ? 's' : ''}.
+                    </span>
+                  ) : null;
+                })()}
                 <span className="text-sm font-bold text-primary">
                   Question {activeIdx + 1} of {totalItems}
                 </span>
@@ -2063,12 +2076,19 @@ function ResultsView({ examId, onExit, onRetake }: { examId: string; onExit: () 
         </div>
 
         {Object.entries(sections).map(([sectionTitle, items]) => {
-          const sectionScore = items.reduce((acc, i) => acc + (i.score ?? 0), 0);
-          const sectionMax = items.reduce((acc, i) => acc + i.marks, 0);
+          // A choice section counts only its best `answer` questions, as the paper does.
+          const rule = exam.sections?.find((section) => section.title === sectionTitle);
+          const sectionScore = rule
+            ? sectionMarks(rule.answer, items.map((i) => i.score ?? 0))
+            : items.reduce((acc, i) => acc + (i.score ?? 0), 0);
+          const sectionMax = rule ? rule.marks : items.reduce((acc, i) => acc + i.marks, 0);
           return (
             <div key={sectionTitle} className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-primary">{sectionTitle}</h3>
+                <div>
+                  <h3 className="text-lg font-bold text-primary">{sectionTitle}</h3>
+                  {rule && rule.answer !== 'all' && <p className="text-sm text-muted">{rule.instruction} Your best {rule.answer} counted.</p>}
+                </div>
                 <span className={`text-sm font-semibold ${gradeColor}`}>
                   {Math.round(sectionScore)} / {sectionMax} marks
                 </span>

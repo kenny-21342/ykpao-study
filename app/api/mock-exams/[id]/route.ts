@@ -5,6 +5,7 @@ import { reportError } from '@/lib/error-reporting';
 import { EXAM_ITEM_INCLUDE, normalizeExamItem } from '@/lib/mock-exam-items';
 import { optionLettersFor } from '@/lib/bank-grading';
 import { gradeForExam, progressToTarget, targetForSubject } from '@/lib/grade-boundaries';
+import { parseExamSections } from '@/lib/paper-rules-shape';
 
 export const dynamic = 'force-dynamic';
 
@@ -142,6 +143,8 @@ export async function GET(
         subjectCode: exam.subjectCode,
         durationMinutes: exam.durationMinutes,
         totalMarks: exam.totalMarks,
+        // The real paper's sections and answer rules; null on papers without them.
+        sections: parseExamSections(exam.sections),
         difficulty: exam.difficulty,
         topics: exam.topics,
         status: exam.status,

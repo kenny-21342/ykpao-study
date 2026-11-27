@@ -86,6 +86,7 @@ import {
   type TopicWeight,
 } from '@/lib/mock-exam-packing';
 import type { PaperTemplate } from '@/lib/paper-templates';
+import { planSections, sectionMarks, type ExamSection, type RuleEra, type ShapeRow } from '@/lib/paper-rules-shape';
 
 export { fillSlots, packToTarget, topicAllowance, topicShares, totalMarksOf } from '@/lib/mock-exam-packing';
 export type { SelectedQuestion, TopicWeight } from '@/lib/mock-exam-packing';
@@ -369,8 +370,10 @@ export async function listServableSubjects(
 export async function selectByTemplate(options: {
   subjectCodes: string[];
   template: PaperTemplate;
+  /** Draw only from the years of the paper's current rules, when they are known. */
+  era?: RuleEra | null;
 }): Promise<SelectedQuestion[]> {
-  const { subjectCodes, template } = options;
+  const { subjectCodes, template, era } = options;
   if (subjectCodes.length === 0) return [];
 
   const candidates = await prisma.$queryRaw<
@@ -401,6 +404,10 @@ export async function selectByTemplate(options: {
       AND p."docType" = 'qp'
       AND p."paperNumber" = ${template.paperNumber}
       AND s.code IN (${Prisma.join(subjectCodes)})
+      -- The template is one level's paper. Without this an IB HL Paper 1 drew
+      -- SL questions too, since both levels share the subject code.
+      AND s.level = ${template.level}
+      ${era ? Prisma.sql`AND p.year BETWEEN ${era.fromYear} AND ${era.toYear}` : Prisma.empty}
       ${template.style === 'mcq'
         ? Prisma.sql`AND m."answerLetter" IS NOT NULL`
         : Prisma.empty}
@@ -425,3 +432,88 @@ export async function selectByTemplate(options: {
  * questions its own shape needs, and this is well past that.
  */
 const TEMPLATE_POOL = 900;
+
+/** A question picked for a sectioned paper, with the section it is printed under. */
+export type SectionedQuestion = SelectedQuestion & { sectionTitle: string };
+
+/**
+ * Build a paper section by section, under the rules printed on the real one.
+ *
+ * Draws only from the same level, paper number and years as the current rules
+ * (`era`), so a question written for a retired format never lands in a paper
+ * that follows the new one. Each section is filled from questions printed in
+ * that section of a real paper. Returns null when the rules cannot be followed
+ * -- sections the extraction could not place, or too few questions -- and the
+ * caller falls back to `selectByTemplate`.
+ */
+export async function selectByRules(options: {
+  subjectCodes: string[];
+  level: string;
+  paperNumber: number;
+  era: RuleEra;
+  mcq: boolean;
+}): Promise<{ questions: SectionedQuestion[]; sections: ExamSection[] } | null> {
+  const { subjectCodes, level, paperNumber, era, mcq } = options;
+  if (subjectCodes.length === 0) return null;
+
+  const rows = await prisma.$queryRaw<
+    Array<{ id: number; paperId: number; rootNumber: number; section: string | null; year: number;
+            marks: number | null; keyed: boolean; drawable: boolean; topicId: number | null }>
+  >(Prisma.sql`
+    SELECT q.id, p.id AS "paperId", q."rootNumber", q.section, p.year,
+           COALESCE(m."totalMarks", q."totalMarks") AS marks,
+           (m."answerLetter" IS NOT NULL) AS keyed,
+           (m.id IS NOT NULL AND COALESCE(m."totalMarks", q."totalMarks") > 0) AS drawable,
+           qt."topicId" AS "topicId"
+    FROM bank_questions q
+    JOIN bank_papers p ON p.id = q."paperId"
+    JOIN bank_subjects s ON s.id = p."subjectId"
+    LEFT JOIN bank_mark_schemes m ON m."questionId" = q.id
+    LEFT JOIN LATERAL (
+      SELECT bt."topicId" FROM bank_question_topics bt
+      WHERE bt."questionId" = q.id
+      ORDER BY bt.confidence DESC, bt."topicId" ASC
+      LIMIT 1
+    ) qt ON TRUE
+    WHERE q.status = 'published'
+      AND p."docType" = 'qp'
+      AND p."paperNumber" = ${paperNumber}
+      AND s.code IN (${Prisma.join(subjectCodes)})
+      AND s.level = ${level}
+      AND p.year BETWEEN ${era.fromYear} AND ${era.toYear}
+  `);
+
+  const shape: ShapeRow[] = rows.map((row) => ({
+    paperId: row.paperId, rootNumber: row.rootNumber, section: row.section, marks: row.marks,
+  }));
+  const plans = planSections(era, shape);
+  if (!plans) return null;
+
+  const weights = await listTopicWeights(subjectCodes);
+  const shares = weights.length > 0 ? topicShares(weights) : undefined;
+  // Random order, as the other draws use, so two papers are not the same paper.
+  const pool = rows
+    .filter((row) => row.drawable && (!mcq || row.keyed))
+    .map((row) => ({ ...row, marks: row.marks ?? 0, sort: Math.random() }))
+    .sort((a, b) => a.sort - b.sort);
+
+  const questions: SectionedQuestion[] = [];
+  const sections: ExamSection[] = [];
+  for (const plan of plans) {
+    const candidates = pool
+      .filter((row) => !plan.letter || row.section === plan.letter)
+      .map(({ id, marks, paperId, year, keyed, topicId }) => ({ id, marks, paperId, year, keyed, topicId }));
+    const chosen = fillSlots(plan.slots, candidates, shares);
+    // A choice section needs more questions than it asks for, or it is no choice.
+    const minimum = plan.answer === 'all' ? 1 : plan.answer + 1;
+    if (chosen.length < Math.min(minimum, plan.slots.length)) return null;
+    for (const question of chosen) questions.push({ ...question, sectionTitle: plan.title });
+    sections.push({
+      title: plan.title,
+      instruction: plan.instruction,
+      answer: plan.answer,
+      marks: sectionMarks(plan.answer, chosen.map((question) => question.marks)),
+    });
+  }
+  return questions.length ? { questions, sections } : null;
+}

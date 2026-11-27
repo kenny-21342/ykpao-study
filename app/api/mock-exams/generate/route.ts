@@ -6,7 +6,8 @@ import { checkAiAllowance, recordUsage } from '@/lib/rate-limit';
 import { createPredictedPaper } from '@/lib/predicted-paper';
 import { getLearnerContext, LearnerContextError } from '@/lib/learner-context';
 import { MAX_EXAM_ITEMS, MAX_KEYED_EXAM_ITEMS } from '@/lib/mock-exam-limits';
-import { selectBankQuestions, selectByTemplate, totalMarksOf } from '@/lib/mock-exam-selection';
+import { selectBankQuestions, selectByRules, selectByTemplate, totalMarksOf } from '@/lib/mock-exam-selection';
+import { currentPaperRules, needsSections } from '@/lib/paper-rules';
 import { chooseTemplate, loadPaperTemplatesForCatalogCode } from '@/lib/paper-templates';
 import { toBankSubjectCodes } from '@/lib/bank-questions';
 
@@ -22,6 +23,20 @@ export const dynamic = 'force-dynamic';
  * path here that still calls a model.
  */
 export const maxDuration = 300;
+
+/**
+ * The measured shape, drawn from the current rules' years when they are known.
+ * Falls back to every year when those years hold nothing drawable -- a paper of
+ * older questions beats no paper.
+ */
+async function selectByTemplateInEra(
+  subjectCodes: string[],
+  template: Parameters<typeof selectByTemplate>[0]['template'],
+  era: Parameters<typeof selectByTemplate>[0]['era'],
+) {
+  const inEra = await selectByTemplate({ subjectCodes, template, era });
+  return inEra.length > 0 || !era ? inEra : selectByTemplate({ subjectCodes, template });
+}
 
 export async function POST(req: Request) {
   try {
@@ -94,14 +109,23 @@ export async function POST(req: Request) {
      * it. It used to sit inside the plain-mock path, so a predicted paper took
      * the client's numbers instead of the board's -- see the predicted branch.
      */
-    const template = paperNumber === undefined || paperNumber === null
+    const templates = paperNumber === undefined || paperNumber === null
       ? null
-      : chooseTemplate(
-          (await loadPaperTemplatesForCatalogCode(
-            bankSubjectCodes[0] ?? resolvedSubjectCode,
-          )).templates,
-          { level: learnerContext.activeCourse?.level, paperNumber },
-        );
+      : await loadPaperTemplatesForCatalogCode(bankSubjectCodes[0] ?? resolvedSubjectCode);
+    const template = templates
+      ? chooseTemplate(templates.templates, { level: learnerContext.activeCourse?.level, paperNumber })
+      : null;
+
+    /**
+     * The rules printed on the real paper's cover, for the years it has been
+     * sat in its current form -- "Answer one question", "Section B: answer two
+     * questions". Without them a choice paper became an all-compulsory one: IB
+     * Economics HL Paper 1 came out as three 25-mark essays, 75 marks, where the
+     * real paper asks for one. See `lib/paper-rules-shape.ts`.
+     */
+    const rulesEra = template && templates
+      ? currentPaperRules(templates.bankCode, template.level, template.paperNumber)
+      : null;
 
     /**
      * The real paper's own name and clock, where the board publishes them.
@@ -242,8 +266,22 @@ export async function POST(req: Request) {
     const targetCount = Math.max(1, Math.min(MAX_KEYED_EXAM_ITEMS, requestedCount));
 
 
-    const selected = template
-      ? await selectByTemplate({ subjectCodes: bankSubjectCodes, template })
+    // Section by section under the cover's rules where they could be read and
+    // followed; otherwise the measured shape, still limited to the current
+    // rules' years when those are known.
+    const sectioned = template && rulesEra && needsSections(rulesEra)
+      ? await selectByRules({
+          subjectCodes: bankSubjectCodes,
+          level: template.level,
+          paperNumber: template.paperNumber,
+          era: rulesEra,
+          mcq: template.style === 'mcq',
+        })
+      : null;
+    const selected = sectioned
+      ? sectioned.questions
+      : template
+      ? await selectByTemplateInEra(bankSubjectCodes, template, rulesEra)
       : await selectBankQuestions({
           subjectCodes: bankSubjectCodes,
           targetMarks: totalMarks,
@@ -263,6 +301,17 @@ export async function POST(req: Request) {
       );
     }
 
+    // A choice section counts only the questions it asks for, so the paper's
+    // total is the sections' totals, not the sum of everything printed.
+    const paperMarks = sectioned
+      ? sectioned.sections.reduce((sum, section) => sum + section.marks, 0)
+      : totalMarksOf(selected);
+    const choiceNote = sectioned?.sections.some((section) => section.answer !== 'all')
+      ? ` ${sectioned.sections.map((section) => section.instruction).join(' ')}`
+      : '';
+
+    const sectionOf = new Map(sectioned?.questions.map((question) => [question.id, question.sectionTitle]) ?? []);
+
     const exam = await prisma.mockExam.create({
       data: {
         userId: user.id,
@@ -274,11 +323,12 @@ export async function POST(req: Request) {
         // come to 78 would be the same kind of untruth this set out to fix.
         description:
           `${selected.length} questions from past ${subject.name} papers, ` +
-          `${totalMarksOf(selected)} marks`
-          + (official?.minutes ? `, ${official.minutes} minutes` : '') + '.',
+          `${paperMarks} marks`
+          + (official?.minutes ? `, ${official.minutes} minutes` : '') + '.' + choiceNote,
         subjectCode: subject.code,
         durationMinutes: examDuration,
-        totalMarks: totalMarksOf(selected),
+        totalMarks: paperMarks,
+        sections: sectioned ? sectioned.sections : undefined,
         topics,
         difficulty,
         // Finished on creation. Nothing runs after this point, so there is no
@@ -287,7 +337,7 @@ export async function POST(req: Request) {
         items: {
           create: selected.map((question, order) => ({
             bankQuestionId: question.id,
-            sectionTitle: 'Section A',
+            sectionTitle: sectionOf.get(question.id) ?? 'Section A',
             order,
           })),
         },

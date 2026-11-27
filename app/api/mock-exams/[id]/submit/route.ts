@@ -13,6 +13,7 @@ import { GRADING_CONCURRENCY, MAX_EXAM_ITEMS, MAX_KEYED_EXAM_ITEMS } from '@/lib
 import { reportError } from '@/lib/error-reporting';
 import { EXAM_ITEM_INCLUDE, normalizeExamItem } from '@/lib/mock-exam-items';
 import { gradeAgainstKey } from '@/lib/bank-grading';
+import { parseExamSections, scoreUnderRules } from '@/lib/paper-rules-shape';
 import { graderGuidance, graderMaxTokens, graderNoThinking } from '@/lib/subject-guidance';
 
 export const dynamic = 'force-dynamic';
@@ -148,6 +149,11 @@ export async function POST(
     if (exam.status === 'completed') {
       return NextResponse.json({ error: 'This mock exam has already been submitted' }, { status: 409 });
     }
+    // The real paper's answer rules, where the paper was built under them.
+    const examSections = parseExamSections(exam.sections);
+    const optionalSections = new Set(
+      (examSections ?? []).filter((section) => section.answer !== 'all').map((section) => section.title),
+    );
     // A paper still being built, or one whose questions were never chosen, is
     // not a paper. Accepting a submit for either flipped it to 'completed' and
     // hid the fact that generation had broken.
@@ -472,6 +478,16 @@ export async function POST(
 
         // A handwritten answer with nothing typed is still an answer: the vision
         // grader reads the ink. Only OCR-path answers depend on `answer` text.
+        if (!answer && !(useVisionGrading && answerImageUrl) && optionalSections.has(item.sectionTitle)) {
+          // A question the paper lets the student skip ("answer one of three").
+          // Leaving it is following the rules, not failing it, so it is neither
+          // scored zero nor written into their attempt history.
+          await prisma.mockExamItem.update({
+            where: { id: item.id },
+            data: { answer: '', score: null, isCorrect: null, attemptedAt: null, gradingStatus: 'ungraded' },
+          });
+          return 0;
+        }
         if (!answer && !(useVisionGrading && answerImageUrl)) {
           await prisma.mockExamItem.update({
             where: { id: item.id },
@@ -750,7 +766,11 @@ export async function POST(
       }
     );
 
-    const totalScore = scores.reduce((sum, score) => sum + score, 0);
+    // In a choice section only the best `answer` questions count, as on the real paper.
+    const totalScore = scoreUnderRules(
+      itemsWithMs.map((entry, index) => ({ sectionTitle: entry.item.sectionTitle, score: scores[index] })),
+      examSections,
+    );
 
     const updated = await prisma.mockExam.update({
       where: { id: exam.id },
@@ -777,6 +797,7 @@ export async function POST(
         id: updated.id,
         title: updated.title,
         totalMarks: updated.totalMarks,
+        sections: examSections,
         score: updated.score,
         submittedAt: updated.submittedAt,
         items: updated.items.flatMap((i) => {
