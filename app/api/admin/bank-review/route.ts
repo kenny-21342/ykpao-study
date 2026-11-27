@@ -96,6 +96,20 @@ async function syncQuestionIndex(questionIds: number[]) {
   }
 }
 
+const TEXT_REPAIR_ISSUE = 'text_audit_major';
+const MAX_BODY_MD = 20_000;
+
+/** The automatic repair's rejected text, offered to the reviewer as a starting point. */
+function repairAttempt(evidence: string | null): string | null {
+  if (!evidence) return null;
+  try {
+    const parsed = JSON.parse(evidence) as { attempt?: unknown };
+    return typeof parsed.attempt === 'string' && parsed.attempt.trim() ? parsed.attempt : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
   if (!(await requireAdmin())) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
@@ -106,7 +120,7 @@ export async function GET(req: NextRequest) {
   const scope = params.get('scope') ?? 'questions';
   if (!['open', 'resolved', 'dismissed', 'all'].includes(status)
       || !['high', 'medium', 'low', 'all'].includes(severity)
-      || !['questions', 'papers', 'all', 'unflagged'].includes(scope)) {
+      || !['questions', 'papers', 'all', 'unflagged', 'text'].includes(scope)) {
     return NextResponse.json({ error: 'Invalid review filter' }, { status: 400 });
   }
 
@@ -138,11 +152,15 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  // `text` is the transcription repair queue that scripts/repair-bank-text.mts
+  // fills: audit verdicts of "major" it could not fix by itself. Those flags
+  // are all severity low, so the severity filter does not apply to them.
   const where = {
     ...(status !== 'all' && { status }),
-    ...(severity !== 'all' && { severity }),
+    ...(severity !== 'all' && scope !== 'text' && { severity }),
     ...(scope === 'questions' && { questionId: { not: null } }),
     ...(scope === 'papers' && { questionId: null }),
+    ...(scope === 'text' && { issueType: TEXT_REPAIR_ISSUE }),
   };
 
   const [flags, total] = await Promise.all([
@@ -154,6 +172,7 @@ export async function GET(req: NextRequest) {
       select: {
         id: true, questionId: true, issueType: true, severity: true,
         message: true, status: true, createdAt: true, reviewedBy: true, reviewedAt: true, reviewNote: true,
+        evidence: true,
         paper: { select: paperSelect },
         question: { select: questionSelect },
       },
@@ -172,6 +191,7 @@ export async function GET(req: NextRequest) {
       reviewedBy: flag.reviewedBy,
       reviewedAt: flag.reviewedAt,
       reviewNote: flag.reviewNote,
+      repairAttempt: flag.issueType === TEXT_REPAIR_ISSUE ? repairAttempt(flag.evidence) : null,
       paper: flag.paper ?? flag.question?.paper ?? null,
       question: flag.question ? questionView(flag.question) : null,
     })),
@@ -262,6 +282,36 @@ export async function PATCH(req: NextRequest) {
     });
     if ('success' in result) await syncQuestionIndex([questionId]);
     return NextResponse.json(result, { status: 'status' in result ? result.status : 200 });
+  }
+
+  // A reviewer's corrected transcription. They checked it against the scan, so
+  // it counts as a clean audit and the app shows it as text again; the repair
+  // flags on the question close with it.
+  if (action === 'edit_text') {
+    const questionId = parseEntityId(String(body?.questionId ?? ''));
+    if (questionId === null) return NextResponse.json({ error: 'Invalid question id' }, { status: 400 });
+    const bodyMd = typeof body?.bodyMd === 'string' ? body.bodyMd.trim() : '';
+    if (!bodyMd) return NextResponse.json({ error: 'The transcription is empty' }, { status: 400 });
+    if (bodyMd.length > MAX_BODY_MD) return NextResponse.json({ error: 'The transcription is too long' }, { status: 400 });
+    const updated = await prisma.$transaction(async (tx) => {
+      const changed = await tx.bankQuestion.updateMany({
+        where: { id: questionId },
+        data: {
+          bodyMd, textAudit: 'clean', textAuditNote: `Corrected by an admin (${admin.id})`, textAuditedAt: new Date(),
+          reviewedBy: admin.id, reviewedAt: new Date(),
+        },
+      });
+      if (changed.count) {
+        await tx.bankReviewFlag.updateMany({
+          where: { questionId, issueType: TEXT_REPAIR_ISSUE, status: 'open' },
+          data: { status: 'resolved', reviewedBy: admin.id, reviewedAt: new Date(), reviewNote: 'Transcription corrected' },
+        });
+      }
+      return changed.count;
+    });
+    if (!updated) return NextResponse.json({ error: 'Question not found' }, { status: 404 });
+    await syncQuestionIndex([questionId]);
+    return NextResponse.json({ success: true });
   }
 
   return NextResponse.json({ error: 'Unsupported review action' }, { status: 400 });

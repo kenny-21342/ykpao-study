@@ -18,12 +18,14 @@
  *   npx tsx scripts/reindex-bank.ts --all         # re-index even if present
  *   npx tsx scripts/reindex-bank.ts --subject 0625
  *   npx tsx scripts/reindex-bank.ts --limit 500
+ *   npx tsx scripts/reindex-bank.ts --all --ids backups/text-repair-changed-....json   # just these (a JSON id list)
  *
  * Safe to interrupt and re-run: by default it only visits questions that have
  * text and do not yet have a `rag_documents` row, so a second run resumes where
  * the first stopped.
  */
 import 'dotenv/config';
+import { readFileSync } from 'node:fs';
 import { prisma } from '../lib/prisma';
 import { indexBankQuestion } from '../lib/rag-index';
 
@@ -47,6 +49,8 @@ async function main() {
   const all = process.argv.includes('--all');
   const subject = arg('--subject');
   const limit = Number(arg('--limit') ?? '0') || undefined;
+  const idsFile = arg('--ids');
+  const ids = idsFile ? (JSON.parse(readFileSync(idsFile, 'utf8')) as number[]).map(Number) : null;
 
   // Only questions with retrievable text are candidates. `indexBankQuestion`
   // enforces the same rule itself and deletes the document when it fails, but
@@ -55,7 +59,8 @@ async function main() {
     status: 'published',
     bodyMd: { not: '' },
     ...(subject ? { paper: { subject: { code: subject } } } : {}),
-  } as const;
+    ...(ids ? { id: { in: ids } } : {}),
+  };
 
   const total = await prisma.bankQuestion.count({ where });
   console.log(`${total.toLocaleString()} published bank questions carry text${subject ? ` in ${subject}` : ''}.`);

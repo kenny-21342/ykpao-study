@@ -45,3 +45,45 @@ export function parseTextAudit(reply: string): { level: TextAuditLevel; issues: 
   if (severity === 'major') return { level: 'major', issues: list };
   return null;
 }
+
+/**
+ * Prompt for repairing a transcription the audit called major.
+ *
+ * The model gets the scan, the current text and the auditor's complaints, and
+ * returns the whole corrected transcription. Figure placeholders such as
+ * `![](asset:fig1)` stand for real images the app substitutes, so they must come
+ * back unchanged; `samePlaceholders` enforces that on the reply.
+ */
+export function textRepairPrompt(transcription: string, issues: string[]): string {
+  return `The image(s) show a printed exam question, read top to bottom. Below is an automated transcription of it, and the problems an auditor found when comparing the two.
+
+Return the complete corrected transcription:
+- Fix every listed problem, and any other place where the text differs from the scan.
+- Keep everything that was already right exactly as it is, including formatting.
+- Keep every image placeholder of the form ![](asset:NAME) exactly as written and in the same place. Do not add new ones.
+- A figure, stave, graph or diagram with no placeholder: describe it in square brackets on its own line, specifically enough to answer from, with every printed label, unit and scale.
+- Mark allocations such as [3] stay as printed. Maths in LaTeX ($...$). Do not answer the question.
+- Output ONLY the transcription: no preamble, no notes, no code fences.
+
+PROBLEMS FOUND:
+${issues.map((issue) => `- ${issue}`).join('\n') || '- (none listed: re-check the whole transcription)'}
+
+CURRENT TRANSCRIPTION:
+${transcription}`;
+}
+
+const PLACEHOLDER = /!\[[^\]]*\]\(asset:([a-z0-9_-]+)\)/gi;
+
+/** True when both texts carry the same figure placeholders, in the same order. */
+export function samePlaceholders(before: string, after: string): boolean {
+  const names = (text: string) => [...text.matchAll(PLACEHOLDER)].map((m) => m[1].toLowerCase()).join(',');
+  return names(before) === names(after);
+}
+
+/** Strip a code fence or a "Here is..." line a model may wrap its reply in. */
+export function cleanRepairReply(reply: string): string {
+  let text = reply.trim();
+  const fenced = text.match(/^```[a-z]*\n([\s\S]*?)\n```$/i);
+  if (fenced) text = fenced[1].trim();
+  return text.replace(/^(here is|here's)[^\n]*:\s*\n/i, '').trim();
+}

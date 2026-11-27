@@ -15,6 +15,8 @@ type Paper = {
 type ReviewItem = {
   id: number; issueType: string; severity: string; message: string; status: string;
   createdAt: string; reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null; paper: Paper | null;
+  /** For a text repair flag: the automatic repair the audit rejected, if there was one. */
+  repairAttempt?: string | null;
   question: null | {
     id: number; rootNumber: number; bodyMd: string; totalMarks: number | null;
     confidence: number; status: string; reviewedBy: string | null; reviewedAt: string | null; strips: Strip[];
@@ -25,7 +27,7 @@ type ReviewItem = {
 type ReviewResponse = { items: ReviewItem[]; total: number; page: number; pageSize: number; totalPages: number };
 type Status = 'open' | 'resolved' | 'dismissed' | 'all';
 type Severity = 'high' | 'medium' | 'low' | 'all';
-type Scope = 'questions' | 'papers' | 'all' | 'unflagged';
+type Scope = 'questions' | 'papers' | 'all' | 'unflagged' | 'text';
 
 function label(paper: Paper | null, question: ReviewItem['question']) {
   if (!paper) return question ? `Question ${question.rootNumber}` : 'Unknown paper';
@@ -75,6 +77,8 @@ export default function BankReview() {
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  // Corrected transcriptions being typed, by question id.
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -170,13 +174,13 @@ export default function BankReview() {
           </select>
         </label>
         <label className="text-xs font-medium text-secondary">Severity
-          <select value={severity} disabled={scope === 'unflagged'} onChange={(event) => { setSeverity(event.target.value as Severity); setPage(1); }} className="mt-1 block rounded-md border border-strong bg-surface px-3 py-2 text-sm text-primary disabled:opacity-50">
+          <select value={severity} disabled={scope === 'unflagged' || scope === 'text'} onChange={(event) => { setSeverity(event.target.value as Severity); setPage(1); }} className="mt-1 block rounded-md border border-strong bg-surface px-3 py-2 text-sm text-primary disabled:opacity-50">
             <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="all">All</option>
           </select>
         </label>
         <label className="text-xs font-medium text-secondary">Applies to
           <select value={scope} onChange={(event) => { setScope(event.target.value as Scope); setPage(1); }} className="mt-1 block rounded-md border border-strong bg-surface px-3 py-2 text-sm text-primary">
-            <option value="questions">Question flags</option><option value="papers">Paper flags</option><option value="unflagged">Held without blockers</option><option value="all">All flags</option>
+            <option value="questions">Question flags</option><option value="papers">Paper flags</option><option value="unflagged">Held without blockers</option><option value="text">Text repairs</option><option value="all">All flags</option>
           </select>
         </label>
         <p className="self-end pb-2 text-sm text-muted">{data?.total.toLocaleString() ?? '—'} matching flags</p>
@@ -236,6 +240,32 @@ export default function BankReview() {
                   {otherOpenFlags.map((flag) => <li key={flag.id}>{flag.severity}: {flag.message}</li>)}
                 </ul>
               </section>}
+
+              {selected.question && selected.issueType === 'text_audit_major' && (() => {
+                const question = selected.question;
+                const draft = drafts[question.id] ?? selected.repairAttempt ?? question.bodyMd;
+                const setDraft = (text: string) => setDrafts((current) => ({ ...current, [question.id]: text }));
+                return (
+                  <section className="space-y-2 rounded-md border border-line p-3">
+                    <h3 className="text-sm font-semibold">Correct the transcription</h3>
+                    <p className="text-xs text-muted">
+                      {selected.repairAttempt ? 'Starts from the automatic repair the audit rejected. ' : 'Starts from the current text. '}
+                      Compare it with the question source below, fix it, then save. Keep each ![](asset:…) figure placeholder as it is. Saving marks the text as checked, so students see it.
+                    </p>
+                    <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={12} maxLength={20000}
+                      aria-label="Corrected transcription"
+                      className="block w-full rounded-md border border-strong bg-surface p-2 font-mono text-xs text-primary" />
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={working || !draft.trim()} onClick={async () => {
+                        const response = await act({ questionId: question.id, action: 'edit_text', bodyMd: draft });
+                        if (response) setNotice('Transcription saved and marked as checked.');
+                      }} className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-white disabled:opacity-50">Save corrected text</button>
+                      {selected.repairAttempt && <button type="button" disabled={working} onClick={() => setDraft(selected.repairAttempt ?? '')} className="rounded-md border border-strong px-3 py-2 text-sm disabled:opacity-50">Start from the automatic repair</button>}
+                      <button type="button" disabled={working} onClick={() => setDraft(question.bodyMd)} className="rounded-md border border-strong px-3 py-2 text-sm disabled:opacity-50">Start from the current text</button>
+                    </div>
+                  </section>
+                );
+              })()}
 
               {selected.question && <>
                 <StripGallery strips={selected.question.strips} title="Question source" />

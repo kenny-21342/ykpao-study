@@ -797,6 +797,16 @@ export async function askAboutImage(
 }
 
 /**
+ * Time allowed to the batch scripts' calls (audit, repair). Nobody is waiting
+ * on these, and the default 20s budget meant to protect a student's request
+ * aborted them: a reasoning model reading four or more strips routinely takes
+ * longer, and on 27 Nov 2,398 of 4,175 audited questions came back
+ * "unaudited" on timeouts alone.
+ */
+const BATCH_AUDIT_TIMING = { budgetMs: 240_000, requestTimeoutMs: 120_000 };
+const BATCH_REPAIR_TIMING = { budgetMs: 360_000, requestTimeoutMs: 180_000 };
+
+/**
  * Compare a question's scan with its transcription, for `scripts/audit-bank-text.mts`.
  *
  * `imagePaths` are paths the server built itself (bank asset keys), so they go
@@ -811,8 +821,12 @@ export async function auditTranscription(
 ): Promise<{ reply: string; usage: ProviderUsage | null } | null> {
   if (!credential?.apiKey || !credential.endpoint || !credential.model) return null;
   const { TEXT_AUDIT_PROMPT } = await import("./text-audit.ts");
+  // Every strip, up to the call ceiling. This used to stop at 4, and a question
+  // whose parts (b) and (c) sit on strips 5 and 6 was then reported as
+  // "omits parts (b) and (c)": 3,400 of the first 7,849 major verdicts were on
+  // questions with more than 4 strips.
   const resolved: ResolvedImage[] = [];
-  for (const path of imagePaths.slice(0, 4)) {
+  for (const path of imagePaths.slice(0, MAX_VISION_IMAGES)) {
     const image = await resolveTrustedImage(path);
     if (image) resolved.push(image);
   }
@@ -820,11 +834,47 @@ export async function auditTranscription(
   const prompt = TEXT_AUDIT_PROMPT + transcription.slice(0, 6000);
   const result =
     credential.provider === "gemini"
-      ? await callGemini(credential, resolved, "You audit exam-question transcriptions.", prompt)
+      ? await callGemini(credential, resolved, "You audit exam-question transcriptions.", prompt, BATCH_AUDIT_TIMING)
       : await callOpenAiCompatible(credential, resolved, "You audit exam-question transcriptions.", prompt, {
           maxRetries: 3,
           maxTokens: 1500,
+          ...BATCH_AUDIT_TIMING,
         });
   return result ? { reply: result.content, usage: result.usage } : null;
 }
 
+
+/**
+ * Rewrite a transcription the audit called major, for `scripts/repair-bank-text.mts`.
+ *
+ * Same trust rules as `auditTranscription`: server-built asset paths only. Returns
+ * the model's cleaned reply, or null when nothing could be read. The caller must
+ * re-audit the result before keeping it.
+ */
+export async function repairTranscription(
+  imagePaths: string[],
+  transcription: string,
+  issues: string[],
+  credential: VisionCredential,
+): Promise<{ text: string; usage: ProviderUsage | null } | null> {
+  if (!credential?.apiKey || !credential.endpoint || !credential.model) return null;
+  const { textRepairPrompt, cleanRepairReply } = await import("./text-audit.ts");
+  const resolved: ResolvedImage[] = [];
+  for (const path of imagePaths.slice(0, MAX_VISION_IMAGES)) {
+    const image = await resolveTrustedImage(path);
+    if (image) resolved.push(image);
+  }
+  if (resolved.length === 0) return null;
+  const prompt = textRepairPrompt(transcription.slice(0, 8000), issues);
+  const result =
+    credential.provider === "gemini"
+      ? await callGemini(credential, resolved, TRANSCRIBE_QUESTION_SYSTEM, prompt, BATCH_REPAIR_TIMING)
+      : await callOpenAiCompatible(credential, resolved, TRANSCRIBE_QUESTION_SYSTEM, prompt, {
+          maxRetries: 3,
+          maxTokens: 4000,
+          ...BATCH_REPAIR_TIMING,
+        });
+  if (!result) return null;
+  const text = cleanRepairReply(result.content);
+  return text ? { text, usage: result.usage } : null;
+}
