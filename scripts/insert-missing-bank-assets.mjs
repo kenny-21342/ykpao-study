@@ -10,6 +10,7 @@
  *   node --env-file=.env.neon --env-file=.env scripts/insert-missing-bank-assets.mjs --sql-from-strips          # report
  *   node ... scripts/insert-missing-bank-assets.mjs --sql-from-strips --apply
  *
+ * --source other.db reads a different SQLite store.
  * --sql-from-strips: the digests are those used by local mark-scheme strips whose
  * mark scheme is published in production but still shows nothing.
  */
@@ -19,7 +20,9 @@ import { pgConfig } from '../lib/db-ssl.ts';
 
 const apply = process.argv.includes('--apply');
 const url = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
-const src = new Database('pdf_extraction/bank/extract.db', { readonly: true });
+const sourceIdx = process.argv.indexOf('--source');
+const sourcePath = sourceIdx >= 0 ? process.argv[sourceIdx + 1] : 'pdf_extraction/bank/extract.db';
+const src = new Database(sourcePath, { readonly: true });
 const client = new pg.Client(pgConfig(url));
 await client.connect();
 try {

@@ -3,6 +3,7 @@
 
     python3 -m pdf_extraction.bank.backfill_ms_strips            # report only
     python3 -m pdf_extraction.bank.backfill_ms_strips --apply
+    python3 -m pdf_extraction.bank.backfill_ms_strips --apply --db backups/other.db
 
 The app shows a mark scheme only as image strips (or a one-letter answer), never
 as stored text. Some mark-scheme papers were transcribed on a path that recorded
@@ -56,9 +57,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--db", type=Path, default=DB, help="SQLite store to fill (default: extract.db)")
     args = parser.parse_args()
 
-    connection = store.connect(DB)
+    connection = store.connect(args.db)
     connection.execute("PRAGMA busy_timeout = 30000")
     connection.row_factory = sqlite3.Row
     todo = papers_needing_strips(connection)

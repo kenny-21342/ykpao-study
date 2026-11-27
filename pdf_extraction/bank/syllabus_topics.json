@@ -655,21 +655,28 @@
     ]
   },
   "computer-science": {
-    "context": "IB Diploma Programme Computer Science",
+    "context": "IB Diploma Programme Computer science, first examinations 2014 (topics 1-7, case study, options A-D)",
     "topics": [
       "System fundamentals",
-      "Computer organisation",
+      "Computer organization",
       "Networks",
-      "Computational thinking, problem solving and programming",
+      "Computational thinking, problem-solving and programming",
       "Abstract data structures",
       "Resource management",
       "Control",
-      "Object-oriented programming",
-      "Databases",
-      "Modelling and simulation",
-      "Web science",
+      "Case study",
+      "Option A: Databases",
+      "Option B: Modelling and simulation",
+      "Option C: Web science",
+      "Option D: Object-oriented programming (OOP)"
+    ],
+    "hl_only": [
+      "Abstract data structures",
+      "Resource management",
+      "Control",
       "Case study"
-    ]
+    ],
+    "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/computer-science-guide.pdf"
   },
   "economics": {
     "context": "IB Diploma Programme Economics",
@@ -837,6 +844,33 @@
       "Human development and diversity",
       "Global risks and resilience",
       "Geographical skills and fieldwork"
+    ],
+    "eras": [
+      {
+        "from_year": 2019,
+        "context": "IB Diploma Programme Geography, first assessment May 2019 (optional themes, SL/HL core, HL core extension)",
+        "topics": [
+          "Freshwater—drainage basins",
+          "Oceans and coastal margins",
+          "Extreme environments",
+          "Geophysical hazards",
+          "Leisure, tourism and sport",
+          "Food and health",
+          "Urban environments",
+          "Population distribution—changing population",
+          "Global climate—vulnerability and resilience",
+          "Global resource consumption and security",
+          "Power, places and networks",
+          "Human development and diversity",
+          "Global risks and resilience"
+        ],
+        "hl_only": [
+          "Power, places and networks",
+          "Human development and diversity",
+          "Global risks and resilience"
+        ],
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/geography-guide.pdf"
+      }
     ]
   },
   "history": {
@@ -861,6 +895,42 @@
       "The Cold War: superpower tensions and rivalries",
       "Source evaluation: origin, purpose, value and limitations",
       "Historiography and historical interpretation"
+    ],
+    "eras": [
+      {
+        "from_year": 2020,
+        "context": "IB Diploma Programme History, first examinations 2020 (prescribed subjects, world history topics, HL depth studies)",
+        "topics": [
+          "Military leaders",
+          "Conquest and its impact",
+          "The move to global war",
+          "Rights and protest",
+          "Conflict and intervention",
+          "Society and economy (750–1400)",
+          "Causes and effects of wars (750–1500)",
+          "Dynasties and rulers (750–1500)",
+          "Societies in transition (1400–1700)",
+          "Early Modern states (1450–1789)",
+          "Causes and effects of Early Modern wars (1500–1750)",
+          "Origins, development and impact of industrialization (1750–2005)",
+          "Independence movements (1800–2000)",
+          "Emergence and development of democratic states (1848–2000)",
+          "Authoritarian states (20th century)",
+          "Causes and effects of 20th-century wars",
+          "The Cold War: Superpower tensions and rivalries (20th century)",
+          "History of Africa and the Middle East",
+          "History of the Americas",
+          "History of Asia and Oceania",
+          "History of Europe"
+        ],
+        "hl_only": [
+          "History of Africa and the Middle East",
+          "History of the Americas",
+          "History of Asia and Oceania",
+          "History of Europe"
+        ],
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/history-guide.pdf"
+      }
     ]
   },
   "psychology": {
@@ -876,6 +946,24 @@
       "Psychology of human relationships",
       "The role of animal research",
       "Studies and evaluation of evidence"
+    ],
+    "eras": [
+      {
+        "from_year": 2019,
+        "context": "IB Diploma Programme Psychology, first assessment 2019 (core approaches, research methods, options)",
+        "topics": [
+          "Biological approach to understanding behaviour",
+          "Cognitive approach to understanding behaviour",
+          "Sociocultural approach to understanding behaviour",
+          "Approaches to researching behaviour",
+          "Abnormal psychology",
+          "Developmental psychology",
+          "Health psychology",
+          "Psychology of human relationships"
+        ],
+        "hl_only": [],
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/psychology-guide.pdf"
+      }
     ]
   },
   "philosophy": {
@@ -891,6 +979,28 @@
       "Philosophy of mind",
       "Prescribed philosophical text analysis",
       "Argument construction and evaluation"
+    ],
+    "eras": [
+      {
+        "from_year": 2025,
+        "context": "IB Diploma Programme Philosophy, first assessment 2025 (core theme, optional themes, prescribed text, HL extension)",
+        "topics": [
+          "Being human",
+          "Aesthetics",
+          "Epistemology",
+          "Ethics",
+          "Philosophy of religion",
+          "Philosophy of science",
+          "Political philosophy",
+          "Social philosophy",
+          "Prescribed text",
+          "Philosophy and contemporary issues"
+        ],
+        "hl_only": [
+          "Philosophy and contemporary issues"
+        ],
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/philosophy-guide.pdf"
+      }
     ]
   },
   "english-a-literature": {
@@ -907,6 +1017,19 @@
       "Style, diction and imagery",
       "Structure and form",
       "Context and reception"
+    ],
+    "eras": [
+      {
+        "from_year": 2021,
+        "context": "IB Diploma Programme Language A: literature, first assessment 2021 (areas of exploration)",
+        "topics": [
+          "Readers, writers and texts",
+          "Time and space",
+          "Intertextuality: Connecting texts"
+        ],
+        "hl_only": [],
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/language-a-literature-guide.pdf"
+      }
     ]
   },
   "english-a-language-and-literature": {
