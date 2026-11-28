@@ -46,6 +46,9 @@ const ALLOWED_ATTR = [
   'data-latex',
 ];
 
+/** Allowed attributes that never hold a URL, so the URI pattern must not judge them. */
+const NON_URL_ATTR = ALLOWED_ATTR.filter((name) => name !== 'href' && name !== 'src');
+
 let configured = false;
 
 function configure() {
@@ -121,6 +124,12 @@ export function sanitizeHtml(dirty: string | null | undefined): string {
     // Block every URI scheme except the ones below — in particular javascript:
     // and data: (an <a href="data:text/html,..."> is same-origin script).
     ALLOWED_URI_REGEXP: /^(?:https?|mailto|tel):|^[^a-z]*[/#?]/i,
+    // DOMPurify tests that pattern against every attribute it does not know to
+    // be URI-safe, so with a custom pattern it was silently deleting
+    // width="332", loading="lazy", colspan="2", start="3"... -- question
+    // figures lost their size and table cells their spans. Only href and src
+    // carry URLs; everything else on the allow-list is plain data.
+    ADD_URI_SAFE_ATTR: NON_URL_ATTR,
     // Keep `<math>`/`<svg>` semantics from being used to smuggle HTML back in.
     USE_PROFILES: { html: true, mathMl: true },
   });
