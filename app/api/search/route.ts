@@ -92,7 +92,14 @@ function readableChunk(content: string): string {
       .replace(/^\{\s*"marking_points"\s*:\s*\[/, '')
       .replace(/"\s*,\s*"/g, ' ')
       .replace(/^"|"\s*\]?\s*\}?\s*$/g, '')
-      .replace(/\\"/g, '"')
+      // The JSON's own escapes, decoded in one pass so that an escaped
+      // backslash (LaTeX `\nu` arrives as `\\nu`) is not then re-read as a
+      // newline. Left in, "«" showed as "u00ab" and a tick as "u2713"
+      // once the snippet renderer dropped the backslash.
+      .replace(/\\(u[0-9a-fA-F]{4}|["\\/bfnrt])/g, (_, esc: string) => {
+        if (esc[0] === 'u') return String.fromCharCode(parseInt(esc.slice(1), 16));
+        return ({ n: ' ', r: ' ', t: ' ', b: '', f: '' } as Record<string, string>)[esc] ?? esc;
+      })
       .trim() || content;
   }
 }
