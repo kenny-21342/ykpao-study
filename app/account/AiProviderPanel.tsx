@@ -72,6 +72,8 @@ type Credentials = {
   textModel: string | null;
   visionModel: string | null;
   sharedKeyAccess: boolean;
+  /** AI works for this account without a key of its own. */
+  sharedAvailable: boolean;
   source: 'user' | 'shared' | null;
   textEnabled: boolean;
   visionEnabled: boolean;
@@ -218,19 +220,38 @@ export default function AiProviderPanel() {
       </div>
 
       <div className="space-y-2 text-xs text-muted">
-        <p>
-          <span className="font-semibold text-secondary">
-            Everything except AI already works without this.
-          </span>{' '}
-          Past papers, the question bank, notes, mock exam papers and your study plan need no key
-          at all. Setting one up additionally turns on marking, hints, tutoring and reading your
-          handwriting.
-        </p>
-        <p>
-          Those run on your own account with an AI provider, billed by them — this platform does
-          not pay for them, which is why it cannot just switch them on for you. Your key is
-          encrypted before it is stored and is never shown again after you save it.
-        </p>
+        {state?.sharedAvailable ? (
+          <>
+            <p>
+              <span className="font-semibold text-secondary">
+                AI is already on for you. You do not need a key.
+              </span>{' '}
+              Marking, hints, tutoring and reading your handwriting run on a shared provider the
+              platform has set up for everyone, with a monthly usage limit per student.
+            </p>
+            <p>
+              Adding your own key is optional: use it to pick your own models, or to keep going
+              after you reach the shared limit. It is billed to your account with that provider.
+              Your key is encrypted before it is stored and is never shown again after you save
+              it.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              <span className="font-semibold text-secondary">
+                Everything except AI already works without this.
+              </span>{' '}
+              Past papers, the question bank, notes, mock exam papers and your study plan need no
+              key at all. Setting one up additionally turns on marking, hints, tutoring and
+              reading your handwriting.
+            </p>
+            <p>
+              Those run on your own account with an AI provider, billed by them. Your key is
+              encrypted before it is stored and is never shown again after you save it.
+            </p>
+          </>
+        )}
       </div>
 
       {loading ? (
@@ -266,7 +287,7 @@ export default function AiProviderPanel() {
             <p className="text-sm font-medium text-primary">
               {state?.textEnabled
                 ? state.source === 'shared'
-                  ? 'AI is on, using a shared key an administrator granted you.'
+                  ? 'AI is on, using the shared provider.'
                   : 'AI is on, using your key.'
                 : 'AI is currently switched off for your account.'}
             </p>

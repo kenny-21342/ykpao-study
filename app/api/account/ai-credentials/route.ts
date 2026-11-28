@@ -5,7 +5,9 @@ import { prisma } from '@/lib/prisma';
 import { aiLimiter } from '@/lib/rate-limit';
 import { encryptSecret, isCredentialEncryptionConfigured, maskSecret } from '@/lib/credential-crypto';
 import {
+  isSharedAiOpenToAll,
   resolveAiCredentials,
+  sharedTextCredential,
   validateBaseUrl,
   visionDisabledMessage,
   type AiCredentialStatus,
@@ -42,6 +44,10 @@ function publicView(status: AiCredentialStatus) {
     textModel: status.textModel,
     visionModel: status.visionModel,
     sharedKeyAccess: status.sharedKeyAccess,
+    // Whether this account would have AI with no key of its own: a grant, or
+    // open access for everyone. The settings copy turns on it -- with it, a
+    // personal key is optional, not the thing that switches AI on.
+    sharedAvailable: Boolean((status.sharedKeyAccess || isSharedAiOpenToAll()) && sharedTextCredential()),
     source: status.source,
     textEnabled: status.textEnabled,
     visionEnabled: status.visionEnabled,
