@@ -612,8 +612,11 @@ export default function SmartEduPlatform() {
             className="fixed inset-0 w-full h-full object-cover -z-10 pointer-events-none"
             style={{ filter: 'saturate(1.1)' }}
           />
-          {/* Dark scrim so text stays legible over busy photos */}
-          <div className="fixed inset-0 -z-10 bg-white/30 dark:bg-gray-950/50" />
+          {/* Scrim in the theme's own canvas colour, so text keeps its
+              contrast whatever the picture is. It was a fixed 30% white in
+              light mode: over a dark wallpaper the dark headings and grey
+              labels sat on near-black and could not be read. */}
+          <div className="fixed inset-0 -z-10 bg-canvas/70" />
         </>
       ) : (
         <div className="fixed inset-0 -z-10 bg-canvas" />
@@ -704,6 +707,16 @@ export default function SmartEduPlatform() {
         {activeTab === 'dashboard' && (
           <main className="h-full overflow-y-auto p-6 md:p-8">
             <div className="mx-auto max-w-7xl space-y-6">
+              {/* Over a wallpaper the greeting and figures get a frosted
+                  surface like the cards below; on the plain canvas they stay
+                  borderless. */}
+              <div
+                className={
+                  visibleBgImage
+                    ? 'space-y-6 rounded-lg border border-line bg-surface/85 p-5 backdrop-blur-md md:p-6'
+                    : 'space-y-6'
+                }
+              >
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   {/* The page's own h1, now that the bar no longer carries
@@ -731,6 +744,7 @@ export default function SmartEduPlatform() {
                   />
                 ))}
               </StatRow>
+              </div>
 
               {/* One notice slot. These were three stacked banners plus a
                   pill row -- an announcement, a stats-failure warning and the
