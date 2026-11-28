@@ -57,6 +57,7 @@ export async function POST(req: Request) {
       title,
       mode = 'mock',
       paperNumber,
+      level: requestedLevel,
     } = body as {
       subjectCode?: string;
       courseId?: string;
@@ -68,6 +69,8 @@ export async function POST(req: Request) {
       title?: string;
       mode?: 'mock' | 'predicted';
       paperNumber?: number;
+      /** The level of the paper card the student picked ("HL"); wins over the active course's. */
+      level?: string;
     };
 
     let learnerContext;
@@ -113,7 +116,13 @@ export async function POST(req: Request) {
       ? null
       : await loadPaperTemplatesForCatalogCode(bankSubjectCodes[0] ?? resolvedSubjectCode);
     const template = templates
-      ? chooseTemplate(templates.templates, { level: learnerContext.activeCourse?.level, paperNumber })
+      ? chooseTemplate(templates.templates, {
+          // The card the student clicked names its level; an IB subject offers
+          // HL and SL papers side by side, and the course's level only decides
+          // when the request does not say.
+          level: (typeof requestedLevel === 'string' && requestedLevel.trim()) || learnerContext.activeCourse?.level,
+          paperNumber,
+        })
       : null;
 
     /**

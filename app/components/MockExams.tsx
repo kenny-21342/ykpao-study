@@ -598,6 +598,12 @@ function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => vo
  * the board's own, because our extraction is lossy and got them badly wrong --
  * IGCSE History Paper 4 measured 520 marks against an official 40.
  */
+/** "HL", "SL"; "igcse" -> "IGCSE", "a-level" -> "A Level". */
+function levelLabel(level: string): string {
+  if (/^a-?level$/i.test(level)) return 'A Level';
+  return level.length <= 5 ? level.toUpperCase() : level;
+}
+
 type PaperFormat = {
   paperNumber: number;
   level: string;
@@ -649,6 +655,9 @@ function ConfigureView({
    */
   const [formats, setFormats] = useState<PaperFormat[]>([]);
   const [paperNumber, setPaperNumber] = useState<number | null>(null);
+  // With the paper number, because an IB subject offers HL and SL papers of the
+  // same number side by side; the number alone selected both cards.
+  const [paperLevel, setPaperLevel] = useState<string | null>(null);
   const [durationMinutes, setDurationMinutes] = useState(90);
   const [topicsRaw, setTopicsRaw] = useState('');
   const [title, setTitle] = useState('');
@@ -716,7 +725,9 @@ function ConfigureView({
         setFormats(next);
         // Default to a real paper rather than a mark total: the recommended
         // one is the heaviest, which is what "a mock exam" usually means.
-        setPaperNumber(next.find((f) => f.recommended)?.paperNumber ?? next[0]?.paperNumber ?? null);
+        const initial = next.find((f) => f.recommended) ?? next[0] ?? null;
+        setPaperNumber(initial?.paperNumber ?? null);
+        setPaperLevel(initial?.level ?? null);
       } catch {
         // A format list we cannot load is not a reason to block generation --
         // the mark-total path still works and is what the form did before.
@@ -726,7 +737,11 @@ function ConfigureView({
     return () => { cancelled = true; };
   }, [subjectCode]);
 
-  const selectedFormat = formats.find((f) => f.paperNumber === paperNumber) ?? null;
+  const isSelected = (format: PaperFormat) =>
+    paperNumber === format.paperNumber && (paperLevel === null || paperLevel === format.level);
+  const selectedFormat = formats.find(isSelected) ?? null;
+  // Name the level on each card only when the subject has more than one.
+  const showLevels = new Set(formats.map((f) => f.level)).size > 1;
   const canGenerate = !!subjectCode && !generating;
 
   // Controls that only the model-curated path can act on. For a bank-backed
@@ -774,7 +789,7 @@ function ConfigureView({
           mode,
           // Omitted for a custom mark total, which is what the server treats
           // as "pack to the total" rather than "shape it like a real paper".
-          ...(paperNumber === null ? {} : { paperNumber }),
+          ...(paperNumber === null ? {} : { paperNumber, ...(selectedFormat ? { level: selectedFormat.level } : {}) }),
         }),
       });
       const data = await res.json();
@@ -928,23 +943,27 @@ function ConfigureView({
                       <button
                         key={`${format.level}-${format.paperNumber}`}
                         type="button"
-                        onClick={() => setPaperNumber(format.paperNumber)}
+                        onClick={() => { setPaperNumber(format.paperNumber); setPaperLevel(format.level); }}
+                        aria-pressed={isSelected(format)}
                         className={`rounded-lg border px-3 py-2 text-left transition-all ${
-                          paperNumber === format.paperNumber
+                          isSelected(format)
                             ? 'bg-accent text-white border-transparent shadow'
                             : 'bg-surface text-secondary border-strong hover:border-accent'
                         }`}
                       >
-                        <span className="block text-sm font-semibold">Paper {format.paperNumber}</span>
+                        <span className="block text-sm font-semibold">
+                          Paper {format.paperNumber}
+                          {showLevels && format.level && <span className="font-medium"> · {levelLabel(format.level)}</span>}
+                        </span>
                         {/* The board's name where there is one. It is what the
                             student sees on the real cover, and it tells Core
                             from Extended -- which the number alone does not. */}
                         {format.name && (
-                          <span className={`block truncate text-xs font-medium ${paperNumber === format.paperNumber ? 'text-white/90' : 'text-secondary'}`}>
+                          <span className={`block truncate text-xs font-medium ${isSelected(format) ? 'text-white/90' : 'text-secondary'}`}>
                             {format.name}
                           </span>
                         )}
-                        <span className={`block text-xs ${paperNumber === format.paperNumber ? 'text-white/80' : 'text-muted'}`}>
+                        <span className={`block text-xs ${isSelected(format) ? 'text-white/80' : 'text-muted'}`}>
                           {format.totalMarks} marks
                           {shortDuration(format.minutes) ? ` · ${shortDuration(format.minutes)}` : ''}
                         </span>
