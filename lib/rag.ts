@@ -283,7 +283,15 @@ export async function scoreRagMatches(
    */
   const lexicalMatcher = Prisma.sql`c."searchVector" @@ to_tsquery('english', ${tsQuery})`;
   const titleMatcher = Prisma.sql`${query} <% d."title"`;
-  const contentMatcher = Prisma.sql`similarity(c."content", ${query}) > 0.045`;
+  // `similarity` against a whole chunk is tiny even for a true hit (the chunk
+  // is long), hence the low 0.045; alone it also admits chunks sharing nothing
+  // but common trigrams -- `photosynthesis` scoped to Maths/CS/Econ/Physics
+  // returned 30 Maths paper catalogue entries (28 Nov). The word_similarity
+  // floor asks whether some run of words in the chunk resembles the query:
+  // that cut the 30 to the one real mention and kept every misspelling
+  // (`photosynthsis`, `electrolyis`, `osmossis` still 30 rows, now the right
+  // subjects first), at the same ~0.5s.
+  const contentMatcher = Prisma.sql`similarity(c."content", ${query}) > 0.045 AND word_similarity(${query}, c."content") > 0.5`;
 
   /** Below this, the cheap branches have effectively failed and fuzzy is worth the wait. */
   const FUZZY_FALLBACK_BELOW = 5;

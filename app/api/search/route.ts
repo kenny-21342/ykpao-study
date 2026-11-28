@@ -52,6 +52,28 @@ function markdownSnippet(value: string, maxLength = 240): string {
   return plainText(plainTextPreview(value), maxLength);
 }
 
+/**
+ * IB subjects' codes are slugs ("ib-biology"), and the index built titles from
+ * them: "ib-biology 2018 nov Paper 1 Q7", or the slug followed by the subject's
+ * own name for a catalogue entry. A student should read "IB Biology". A slug
+ * already followed by a capitalised name is dropped; otherwise it is spelled out.
+ */
+function readableTitle(title: string): string {
+  const match = title.match(/^(ib-[a-z0-9-]+)\s+(.*)$/);
+  if (!match) return title;
+  const [, slug, rest] = match;
+  if (/^[A-Z]/.test(rest)) return rest;
+  const name = slug.slice(3).split('-')
+    .map((word) => (word === 'and' ? word : word[0].toUpperCase() + word.slice(1)))
+    .join(' ');
+  return `IB ${name} ${rest}`;
+}
+
+/** A subject's label in a result title: its syllabus code, or its name where the code is a slug. */
+function subjectLabel(subject: { code: string; name: string }): string {
+  return subject.code.startsWith('ib-') ? `IB ${subject.name}` : subject.code;
+}
+
 function readableChunk(content: string): string {
   const trimmed = content.trimStart();
   if (!trimmed.startsWith('{') || !trimmed.includes('marking_points')) return content;
@@ -416,7 +438,7 @@ export async function GET(req: NextRequest) {
     .map((row) => ({
       id: `rag-${row.documentId}`,
       type: ragResultType(row.sourceType, row.documentType),
-      title: row.title,
+      title: readableTitle(row.title),
       snippet: markdownSnippet(readableChunk(row.content)),
       url: indexedRoute(row) ?? '/?tab=materials',
     }));
@@ -426,7 +448,7 @@ export async function GET(req: NextRequest) {
     ...questions.map((question) => ({
       id: `question-${question.id}`,
       type: 'question' as const,
-      title: `${question.paper.subject.code} ${question.paper.year} ${question.paper.session.toUpperCase()} P${question.paper.paperNumber}${question.paper.variant ? `v${question.paper.variant}` : ''} Q${question.rootNumber}`,
+      title: `${subjectLabel(question.paper.subject)} ${question.paper.year} ${question.paper.session.toUpperCase()} P${question.paper.paperNumber}${question.paper.variant ? `v${question.paper.variant}` : ''} Q${question.rootNumber}`,
       snippet: question.bodyMd ? markdownSnippet(question.bodyMd) : `${question.paper.subject.name} — Paper ${question.paper.paperNumber}, Question ${question.rootNumber}`,
       url: `/?tab=practice&bqid=${question.id}`,
       subject: question.paper.subject.name,
@@ -435,7 +457,7 @@ export async function GET(req: NextRequest) {
     ...markschemes.map((scheme) => ({
       id: `markscheme-${scheme.id}`,
       type: 'markscheme' as const,
-      title: `${scheme.paper.subject.code} ${scheme.paper.year} ${scheme.paper.session.toUpperCase()} P${scheme.paper.paperNumber}${scheme.paper.variant ? `v${scheme.paper.variant}` : ''} Q${scheme.question.rootNumber} mark scheme`,
+      title: `${subjectLabel(scheme.paper.subject)} ${scheme.paper.year} ${scheme.paper.session.toUpperCase()} P${scheme.paper.paperNumber}${scheme.paper.variant ? `v${scheme.paper.variant}` : ''} Q${scheme.question.rootNumber} mark scheme`,
       snippet: scheme.answerMd ? markdownSnippet(scheme.answerMd) : `Mark scheme for Q${scheme.question.rootNumber}`,
       url: `/?tab=practice&bqid=${scheme.questionId}`,
       subject: scheme.paper.subject.name,
