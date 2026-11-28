@@ -738,7 +738,11 @@ export default function BankQuestionCard({
         )}
       </div>
 
-      <CommandTermPanel slugs={question.commandTerms} />
+      {/* A multiple-choice question has one verb -- pick a letter -- and the
+          extractor's command terms come from the stem ("calculate the
+          speed..."), so the panel told a student how method marks are earned
+          on a question that has none. */}
+      {!question.markScheme?.answerLetter && <CommandTermPanel slugs={question.commandTerms} />}
 
       <AnswerPanel
         question={question}
@@ -770,7 +774,28 @@ export default function BankQuestionCard({
           </button>
           {showAnswer && (
             <div className="border-t border-subtle bg-surface-raised p-2 sm:p-4">
-              {question.markScheme.strips.length > 0 ? (
+              {question.markScheme.answerLetter && question.markScheme.strips.length > 0 ? (
+                // A multiple-choice scheme is the paper's whole answer grid, one
+                // crop shared by every question on it: the letter is the
+                // answer, the grid only the evidence for it.
+                <div className="space-y-2">
+                  <p className="text-sm text-secondary">
+                    Answer:{' '}
+                    <span className="font-semibold text-primary">{question.markScheme.answerLetter}</span>
+                  </p>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted hover:text-secondary">Show the answer grid from the mark scheme</summary>
+                    <div className="mt-2">
+                      <StripStack
+                        strips={question.markScheme.strips}
+                        alt={`Mark scheme for question ${question.rootNumber}`}
+                        onZoom={() => setZoomed('markScheme')}
+                        ask={{ bankQuestionId: question.id, from: 'markscheme' }}
+                      />
+                    </div>
+                  </details>
+                </div>
+              ) : question.markScheme.strips.length > 0 ? (
                 <StripStack
                   strips={question.markScheme.strips}
                   alt={`Mark scheme for question ${question.rootNumber}`}
