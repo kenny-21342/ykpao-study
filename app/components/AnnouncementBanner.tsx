@@ -96,7 +96,10 @@ export default function AnnouncementBanner() {
                 </button>
               </div>
               <div
-                className="mt-1 break-words text-sm text-secondary prose-sm max-w-none [&_p]:my-1 [&_a]:break-words [&_a]:text-accent-text [&_a]:underline [&_img]:max-w-full"
+                // Lists as written: Tailwind's reset strips bullets and indent, so
+                // an announcement written as a bulleted list read as loose lines.
+                // Matches app/announcements/page.tsx.
+                className="mt-1 break-words text-sm text-secondary prose-sm max-w-none [&_p]:my-1 [&_a]:break-words [&_a]:text-accent-text [&_a]:underline [&_img]:max-w-full [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_li>p]:my-0 [&_p:empty]:hidden"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(a.body) }}
               />
               <p className="text-[10px] text-muted mt-1.5">
