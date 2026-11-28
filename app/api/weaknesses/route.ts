@@ -7,6 +7,7 @@ import {
   bankSubjectCodesForNames,
   bankAnalyticsQuestionSelect,
   bankTopicNames,
+  RETIRED_TOPIC_NAME,
   type BankAnalyticsQuestion,
 } from '@/lib/bank-analytics';
 
@@ -314,6 +315,8 @@ export async function GET(req: Request) {
 
   for (const a of attempts) {
     for (const topic of a.topics) {
+      // Content the current syllabus no longer examines is never a weakness.
+      if (topic === RETIRED_TOPIC_NAME) continue;
       const key = `${a.subject}::${topic}`;
       const entry =
         topicMap.get(key) ?? {

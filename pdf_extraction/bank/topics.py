@@ -106,6 +106,68 @@ def syllabus_for(subject: str | None, year: int | None = None, level: str | None
     return Syllabus(topics, str(source.get("context") or entry.get("context") or subject), variant)
 
 
+#: The one topic every current-guide tag may also use: content an older
+#: syllabus examined that the current guide no longer covers (Kenny, 28 Nov:
+#: "tag all past questions against current guide, or if not possible, tag it
+#: as 'Retired syllabus content'").
+RETIRED_TOPIC = "Retired syllabus content"
+
+#: Subjects whose syllabus was replaced by another code or slug: their past
+#: questions are tagged against the successor's current guide.
+SUCCESSOR = {
+    "9608": "9618",  # CAIE AS & A Level Computer Science, replaced for 2021
+    "history-route-1": "history",
+    "history-route-2": "history",
+    # One IB guide covers every Language A: literature (and every language and
+    # literature) course; only the language of the texts differs.
+    "chinese-a-literature": "english-a-literature",
+    "chinese-a-language-and-literature": "english-a-language-and-literature",
+    "mathematics": "mathematics-analysis-and-approaches",
+    "further-mathematics": "mathematics-analysis-and-approaches",
+    "mathematical-studies": "mathematics-applications-and-interpretation",
+}
+
+#: IB subjects withdrawn with no successor course: every question is retired.
+RETIRED_SUBJECTS = {"itgs", "nature-of-science"}
+
+
+def current_syllabus_for(subject: str | None, level: str | None = None) -> Syllabus | None:
+    """The CURRENT official guide's topics for a subject, plus RETIRED_TOPIC.
+
+    Every past question, whatever its year, is tagged against the guide sat
+    today, so a filter or a weakness means the same thing across years. Only a
+    list taken from a document (one with a `source`) qualifies: the newest such
+    era, or the base list when it is the sourced one. Returns None when the
+    subject has no sourced current list yet (it waits for its guide), and a
+    RETIRED_TOPIC-only list for a withdrawn subject.
+    """
+    if not subject:
+        return None
+    slug = _slug(subject)
+    if slug in RETIRED_SUBJECTS:
+        return Syllabus([RETIRED_TOPIC], f"Withdrawn IB subject {subject}", "retired")
+    registry = _load()
+    entry = registry.get(_slug(SUCCESSOR.get(slug, slug)))
+    if not entry:
+        return None
+    candidates = [e for e in entry.get("eras", []) if e.get("source")]
+    candidates.sort(key=lambda e: int(e.get("from_year", 0)))
+    source = candidates[-1] if candidates else (entry if entry.get("source") else None)
+    if source is None:
+        return None
+    topics = [str(topic) for topic in source.get("topics", []) if str(topic).strip()]
+    if not topics:
+        return None
+    variant = f"current{source['from_year']}" if source is not entry else "current"
+    if (level or "").upper() == "SL":
+        hl_only = {str(topic) for topic in source.get("hl_only", [])}
+        if hl_only:
+            topics = [topic for topic in topics if topic not in hl_only]
+            variant += "-SL"
+    context = str(source.get("context") or entry.get("context") or subject)
+    return Syllabus([*topics, RETIRED_TOPIC], context, variant)
+
+
 def configured_subjects() -> list[str]:
     """Every subject the registry has a list for, for error messages."""
     return sorted(_load())

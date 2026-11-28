@@ -1,4 +1,9 @@
 /**
+ * SUPERSEDED 28 Nov: this places questions by the LOCAL store's crops, which are
+ * wrong for some papers (IB Biology 2025 P2 TZ2 Q3-7). Use
+ * scripts/export-prod-crops.mjs -> derive_from_crops.py -> apply-crop-derived.mjs,
+ * which reads production's crops; re-running this would undo those fixes.
+ *
  * Write each question's printed section into production (bank_questions.section).
  *
  *   node --env-file=.env scripts/apply-question-sections.mjs            # report

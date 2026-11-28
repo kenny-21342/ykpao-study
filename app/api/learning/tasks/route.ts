@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { addDays, endOfDay, startOfDay } from '@/lib/learning';
 import { loadTodoContext } from '@/lib/study-actions';
 import { resolveCourseScope } from '@/lib/course-scope';
-import { analyticsSubjectName, bankSubjectCodesForNames, bankTopicNames } from '@/lib/bank-analytics';
+import { analyticsSubjectName, bankSubjectCodesForNames, bankTopicNames, RETIRED_TOPIC_NAME } from '@/lib/bank-analytics';
 import { LearnerContextError } from '@/lib/learner-context';
 import {
   averageIntensity,
@@ -216,6 +216,7 @@ async function generatePlan(userId: string) {
     if (courseScope.effectiveScope === 'enrolled' && !courseScope.subjects.includes(subject)) continue;
     // A question that examines several topics counts towards each of them.
     for (const topic of bankTopicNames(question)) {
+      if (topic === RETIRED_TOPIC_NAME) continue; // not something to study now
       const key = `${subject}::${topic}`;
       const row = grouped.get(key) ?? { subject, topic, score: 0, max: 0, attempts: 0 };
       row.score += attempt.score ?? (attempt.isCorrect ? 1 : 0);

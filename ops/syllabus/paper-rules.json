@@ -1792,7 +1792,7 @@
       "Section A: answer all questions.",
       "Section B: answer two questions."
      ],
-     "papers": 12,
+     "papers": 30,
      "rules": [
       {
        "answer": "all",
@@ -1866,7 +1866,7 @@
       "Section A: answer all questions.",
       "Section B: answer one question."
      ],
-     "papers": 13,
+     "papers": 31,
      "rules": [
       {
        "answer": "all",
@@ -1925,7 +1925,7 @@
       "Section B: answer question 4.",
       "Section C: answer question 5."
      ],
-     "papers": 6,
+     "papers": 9,
      "rules": [
       {
        "answer": 2,
@@ -1948,7 +1948,64 @@
       "B",
       "C"
      ],
-     "toYear": 2018
+     "toYear": 2020
+    },
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer two questions.",
+      "Section B: answer question 4."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 2,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section A: answer two questions.",
+      "Section B: answer question 4.",
+      "Section C: answer question 5."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 2,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "C"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B",
+      "C"
+     ],
+     "toYear": 2023
     }
    ],
    "2": [
@@ -1989,7 +2046,52 @@
      "instructions": [
       "Section C: answer one question."
      ],
-     "papers": 7,
+     "papers": 3,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "C"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B",
+      "C"
+     ],
+     "toYear": 2020
+    },
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer two questions."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 2,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section C: answer one question."
+     ],
+     "papers": 4,
      "rules": [
       {
        "answer": 1,
@@ -2003,6 +2105,31 @@
       "C"
      ],
      "toYear": 2023
+    },
+    {
+     "fromYear": 2024,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer one question."
+     ],
+     "papers": 9,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
     }
    ],
    "3": [
@@ -2024,6 +2151,35 @@
     }
    ]
   },
+  "HLSL": {
+   "1": [
+    {
+     "fromYear": 2024,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer one question."
+     ],
+     "papers": 9,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ]
+  },
   "SL": {
    "1": [
     {
@@ -2032,7 +2188,7 @@
       "Section A: answer two questions.",
       "Section B: answer question 4."
      ],
-     "papers": 6,
+     "papers": 9,
      "rules": [
       {
        "answer": 2,
@@ -2049,7 +2205,57 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2020
+    },
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer question 4."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section A: answer two questions.",
+      "Section B: answer question 4."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 2,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2023
     }
    ],
    "2": [
@@ -2060,7 +2266,7 @@
       "Section B: answer one question.",
       "Section C: answer one question."
      ],
-     "papers": 3,
+     "papers": 6,
      "rules": [
       {
        "answer": 1,
@@ -2083,7 +2289,89 @@
       "B",
       "C"
      ],
-     "toYear": 2018
+     "toYear": 2020
+    },
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer one question."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer one question.",
+      "Section C: answer one question."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "C"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B",
+      "C"
+     ],
+     "toYear": 2023
+    },
+    {
+     "fromYear": 2024,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer one question."
+     ],
+     "papers": 8,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
     }
    ]
   }
@@ -2357,7 +2645,7 @@
       "Section A: answer all questions.",
       "Section B: answer all questions."
      ],
-     "papers": 4,
+     "papers": 21,
      "rules": [
       {
        "answer": "all",
@@ -2374,7 +2662,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2025
     }
    ],
    "2": [
@@ -2422,7 +2710,7 @@
       "Section A: answer all questions.",
       "Section B: answer all questions."
      ],
-     "papers": 4,
+     "papers": 21,
      "rules": [
       {
        "answer": "all",
@@ -2439,7 +2727,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2025
     }
    ],
    "2": [
@@ -2471,7 +2759,7 @@
       "Section A: answer one question.",
       "Section B: answer one question."
      ],
-     "papers": 9,
+     "papers": 16,
      "rules": [
       {
        "answer": 1,
@@ -2488,7 +2776,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2021
     },
     {
      "fromYear": 2022,
@@ -2514,7 +2802,7 @@
       "Section A: answer one question.",
       "Section B: answer one question."
      ],
-     "papers": 2,
+     "papers": 5,
      "rules": [
       {
        "answer": 1,
@@ -2531,7 +2819,7 @@
       "A",
       "B"
      ],
-     "toYear": 2016
+     "toYear": 2020
     },
     {
      "fromYear": 2021,
@@ -2648,7 +2936,7 @@
       "Section A: answer one question.",
       "Section B: answer one question."
      ],
-     "papers": 9,
+     "papers": 16,
      "rules": [
       {
        "answer": 1,
@@ -2665,7 +2953,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2021
     },
     {
      "fromYear": 2022,
@@ -2691,7 +2979,7 @@
       "Section A: answer one question.",
       "Section B: answer one question."
      ],
-     "papers": 2,
+     "papers": 5,
      "rules": [
       {
        "answer": 1,
@@ -2708,7 +2996,7 @@
       "A",
       "B"
      ],
-     "toYear": 2016
+     "toYear": 2020
     },
     {
      "fromYear": 2021,
@@ -2899,7 +3187,7 @@
       "Section A: answer all questions.",
       "Section B: answer two questions."
      ],
-     "papers": 3,
+     "papers": 24,
      "rules": [
       {
        "answer": "all",
@@ -2916,7 +3204,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2025
     }
    ]
   }
@@ -3221,7 +3509,7 @@
       "Section A: answer two questions.",
       "Section B: answer one question."
      ],
-     "papers": 6,
+     "papers": 15,
      "rules": [
       {
        "answer": 2,
@@ -3238,7 +3526,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2023
     }
    ],
    "3": [
@@ -3342,6 +3630,31 @@
       "B"
      ],
      "toYear": 2018
+    },
+    {
+     "fromYear": 2019,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2020
     }
    ],
    "2": [
@@ -3363,6 +3676,31 @@
       "B"
      ],
      "toYear": 2018
+    },
+    {
+     "fromYear": 2019,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 4,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2020
     }
    ],
    "3": [
@@ -3404,6 +3742,31 @@
       "B"
      ],
      "toYear": 2016
+    },
+    {
+     "fromYear": 2020,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 1,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2020
     }
    ],
    "2": [
@@ -3425,12 +3788,91 @@
       "B"
      ],
      "toYear": 2016
+    },
+    {
+     "fromYear": 2020,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 1,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2020
     }
    ]
   }
  },
  "mathematics-analysis-and-approaches": {
   "HL": {
+   "1": [
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 18,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ],
+   "2": [
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 18,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ],
    "3": [
     {
      "fromYear": 2021,
@@ -3446,6 +3888,62 @@
       }
      ],
      "sectionHeadings": [],
+     "toYear": 2025
+    }
+   ]
+  },
+  "SL": {
+   "1": [
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 19,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ],
+   "2": [
+    {
+     "fromYear": 2021,
+     "instructions": [
+      "Section A: answer all questions.",
+      "Section B: answer all questions in the answer booklet provided."
+     ],
+     "papers": 19,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": "all",
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
      "toYear": 2025
     }
    ]
@@ -3610,7 +4108,7 @@
       "Section A: answer one question.",
       "Section B: answer two questions, each chosen from a different optional theme."
      ],
-     "papers": 7,
+     "papers": 8,
      "rules": [
       {
        "answer": 1,
@@ -3644,6 +4142,31 @@
      ],
      "sectionHeadings": [],
      "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer two questions, each chosen from a different optional theme."
+     ],
+     "papers": 9,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 2,
+       "note": "each chosen from a different optional theme",
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
     }
    ],
    "3": [
@@ -3693,7 +4216,7 @@
       "Section A: answer one question.",
       "Section B: answer one question."
      ],
-     "papers": 8,
+     "papers": 9,
      "rules": [
       {
        "answer": 1,
@@ -3727,6 +4250,31 @@
      ],
      "sectionHeadings": [],
      "toYear": 2022
+    },
+    {
+     "fromYear": 2023,
+     "instructions": [
+      "Section A: answer one question.",
+      "Section B: answer one question."
+     ],
+     "papers": 9,
+     "rules": [
+      {
+       "answer": 1,
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
     }
    ]
   }
@@ -3865,6 +4413,33 @@
  },
  "psychology": {
   "HL": {
+   "1": [
+    {
+     "fromYear": 2019,
+     "instructions": [
+      "Section A: answer all the questions.",
+      "Section B: answer one question."
+     ],
+     "papers": 21,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ],
    "2": [
     {
      "fromYear": 2016,
@@ -3946,6 +4521,33 @@
    ]
   },
   "SL": {
+   "1": [
+    {
+     "fromYear": 2019,
+     "instructions": [
+      "Section A: answer all the questions.",
+      "Section B: answer one question."
+     ],
+     "papers": 21,
+     "rules": [
+      {
+       "answer": "all",
+       "note": null,
+       "section": "A"
+      },
+      {
+       "answer": 1,
+       "note": null,
+       "section": "B"
+      }
+     ],
+     "sectionHeadings": [
+      "A",
+      "B"
+     ],
+     "toYear": 2025
+    }
+   ],
    "2": [
     {
      "fromYear": 2016,
@@ -3993,7 +4595,7 @@
       "Section A: answer all questions.",
       "Section B: answer two questions."
      ],
-     "papers": 1,
+     "papers": 18,
      "rules": [
       {
        "answer": "all",
@@ -4010,7 +4612,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2025
     }
    ],
    "3": [
@@ -4058,7 +4660,7 @@
       "Section A: answer all questions.",
       "Section B: answer one question."
      ],
-     "papers": 1,
+     "papers": 18,
      "rules": [
       {
        "answer": "all",
@@ -4075,7 +4677,7 @@
       "A",
       "B"
      ],
-     "toYear": 2018
+     "toYear": 2025
     }
    ],
    "3": [

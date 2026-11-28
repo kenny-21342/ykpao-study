@@ -1,7 +1,7 @@
 """Era- and level-aware syllabus topic lists."""
 import unittest
 
-from .topics import syllabus_for, topics_for
+from .topics import RETIRED_TOPIC, current_syllabus_for, syllabus_for, topics_for
 
 
 class SyllabusFor(unittest.TestCase):
@@ -36,6 +36,30 @@ class SyllabusFor(unittest.TestCase):
         self.assertEqual(syllabus_for("physics").topics, topics_for("physics")[0])
         self.assertEqual(syllabus_for("0625", 2022, "").topics, topics_for("0625")[0])
         self.assertIsNone(syllabus_for("no-such-subject", 2025, "HL"))
+
+
+class CurrentSyllabusFor(unittest.TestCase):
+    """Every past question is tagged against the guide sat today (Kenny, 28 Nov)."""
+
+    def test_uses_the_newest_sourced_era_whatever_the_year(self):
+        current = current_syllabus_for("biology", "HL")
+        self.assertEqual(current.variant, "current2025")
+        self.assertIn("A2.3 Viruses", current.topics)
+        self.assertEqual(current.topics[-1], RETIRED_TOPIC)
+
+    def test_sl_drops_hl_only_topics(self):
+        self.assertNotIn("A.4 Rigid body mechanics", current_syllabus_for("physics", "SL").topics)
+
+    def test_replaced_syllabus_uses_its_successor(self):
+        self.assertIn("1.1 Data Representation", current_syllabus_for("9608").topics)
+        self.assertEqual(current_syllabus_for("history-route-2", "HL").variant, "current2020")
+
+    def test_withdrawn_subject_is_all_retired(self):
+        self.assertEqual(current_syllabus_for("itgs").topics, [RETIRED_TOPIC])
+
+    def test_unsourced_list_waits_for_its_guide(self):
+        self.assertIsNone(current_syllabus_for("sports-exercise-and-health-science", "SL"))
+        self.assertIsNone(current_syllabus_for("mathematics", "HL"))
 
 
 if __name__ == "__main__":

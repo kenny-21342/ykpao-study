@@ -72,6 +72,9 @@ export function analyticsSubjectName(subject: {
  * then to 'General'. A subject with no topics still aggregates at subject
  * level, which is what the heatmap needs to stop being blank.
  */
+/** Mirrors RETIRED_TOPIC in lib/mock-exam-selection.ts and pdf_extraction/bank/topics.py. */
+export const RETIRED_TOPIC_NAME = 'Retired syllabus content';
+
 export function bankTopicName(question: {
   topics: { topic: { name: string } }[];
   tags: { tag: { label: string } }[];
@@ -89,8 +92,13 @@ export function bankTopicNames(question: {
   topics: { topic: { name: string } }[];
   tags: { tag: { label: string } }[];
 }): string[] {
-  const names = [...new Set(question.topics.map((link) => link.topic.name).filter(Boolean))];
+  // "Retired syllabus content" names no topic a student studies now, so it is
+  // never a weakness or a task; a question tagged only that counts as
+  // 'Retired syllabus content' alone rather than under some search tag.
+  const all = [...new Set(question.topics.map((link) => link.topic.name).filter(Boolean))];
+  const names = all.filter((name) => name !== RETIRED_TOPIC_NAME);
   if (names.length > 0) return names;
+  if (all.length > 0) return [RETIRED_TOPIC_NAME];
   return [question.tags[0]?.tag.label ?? 'General'];
 }
 

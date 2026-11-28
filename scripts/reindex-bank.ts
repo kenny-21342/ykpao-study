@@ -150,7 +150,8 @@ async function main() {
       LEFT JOIN rag_documents d ON d."documentKey" = 'bank-question:' || q.id
      WHERE q.status = 'published'
        AND coalesce(q."bodyMd", '') <> ''
-       AND d.id IS NULL`;
+       AND d.id IS NULL
+       AND (${ids === null} OR q.id = ANY(${ids ?? []}::int[]))`;
 
   console.log(`\nIndexed ${(done - failed - unindexed).toLocaleString()} questions${failed ? `, ${failed.toLocaleString()} failed` : ''}.`);
   if (unindexed > 0) {

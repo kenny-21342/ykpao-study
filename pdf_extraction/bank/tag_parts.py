@@ -41,11 +41,15 @@ from .qa import RunLedger, create_ledger_key
 from .run import TEXT_INPUT_PER_MTOK, TEXT_OUTPUT_PER_MTOK
 from .tag import DIFFICULTY_RUBRIC
 from .tag_corpus import COOLDOWN_GIVE_UP_AFTER, COOLDOWN_WAITS, _is_cooldown
-from .topics import syllabus_for
+from .topics import RETIRED_TOPIC, current_syllabus_for, syllabus_for
 
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "extract.db"
 PROMPT_VERSION = "v1-parts-1"
+#: --current: every question against the guide sat today (see topics.current_syllabus_for).
+CURRENT_PROMPT_VERSION = "v2-current-2"
+#: Label of the single pseudo-part a one-part question is sent as under --current.
+WHOLE = "whole"
 STAGE = "tagpart"
 
 SCHEMA = """
@@ -84,6 +88,23 @@ RULES
 Return a single JSON object with exactly this shape and nothing else:
 {{"parts":[{{"label":"a","topic":"","difficulty":2,"rationale":""}}]}}
 """
+
+
+_CURRENT_RULE = (
+    '2. topic: the single best match from the supplied syllabus topic list, copied\n'
+    '   verbatim. The list is the CURRENT syllabus; the question may come from an\n'
+    '   older one. Many entries are broad headings (a region, an option, a theme)\n'
+    '   that cover everything studied under them, so prefer the closest listed\n'
+    f'   topic. Answer "{RETIRED_TOPIC}" only when the part examines content that\n'
+    '   is clearly outside every listed topic -- material the current syllabus has\n'
+    '   dropped (a removed option, a deleted technique). Never answer "".'
+)
+_CURRENT_SYSTEM_PROMPT = _SYSTEM_PROMPT.replace(
+    '2. topic: the single best match from the supplied syllabus topic list, copied\n'
+    '   verbatim, or "" if the list is empty or nothing fits.',
+    _CURRENT_RULE,
+)
+assert _CURRENT_SYSTEM_PROMPT != _SYSTEM_PROMPT
 
 
 def build_user_text(body_md: str, parts: list[dict[str, Any]], topics: list[str], context: str | None) -> str:
@@ -138,12 +159,13 @@ def tag_parts(
     context: str | None,
     *,
     settings: dict[str, Any],
+    current: bool = False,
 ) -> tuple[list[dict[str, Any]], CallResult]:
     result = call_json(
         endpoint=settings["endpoint"],
         api_key=settings["api_key"],
         model=settings["model"],
-        system_prompt=_SYSTEM_PROMPT,
+        system_prompt=_CURRENT_SYSTEM_PROMPT if current else _SYSTEM_PROMPT,
         user_text=build_user_text(body_md, parts, topics, context),
         image_paths=None,
         validator=_validate,
@@ -176,7 +198,8 @@ def pending(connection: sqlite3.Connection, subject: str | None) -> list[dict[st
     return rows
 
 
-def run_from_json(source: Path, out: Path, *, apply: bool, concurrency: int, max_spend: float) -> int:
+def run_from_json(source: Path, out: Path, *, apply: bool, concurrency: int, max_spend: float,
+                  current: bool = False) -> int:
     """Tag questions listed in a production export (scripts/export-untagged-parts.mjs).
 
     Production decides what is published, and questions published from review
@@ -193,17 +216,46 @@ def run_from_json(source: Path, out: Path, *, apply: bool, concurrency: int, max
             if line.strip():
                 done_ids.add(json.loads(line)["questionId"])
     work = []
+    retired_rows = []
+    waiting: dict[str, int] = {}
     for row in json.loads(source.read_text()):
         if row["questionId"] in done_ids:
             continue
-        parts = parts_for_question(row.get("parts"), row["body"])
+        parts = parts_for_question(row.get("parts"), row["body"] or "")
+        if current:
+            # Every question, not only multi-part ones: its topics are replaced.
+            found = current_syllabus_for(row["code"], row.get("level"))
+            if found is None:
+                waiting[row["code"]] = waiting.get(row["code"], 0) + 1
+                continue
+            version = f"{CURRENT_PROMPT_VERSION}:{found.variant}"
+            if found.topics == [RETIRED_TOPIC]:
+                retired_rows.append((row, parts, version))
+                continue
+            if not (row["body"] or "").strip():
+                continue
+            work.append((row, parts or [{"label": WHOLE, "marks": None}], found.topics, found.context, version))
+            continue
         if not parts:
             continue
         found = syllabus_for(row["code"], row.get("year"), row.get("level"))
         topics, context = (found.topics, found.context) if found else ([], None)
         version = f"{PROMPT_VERSION}:{found.variant}" if found and found.variant else PROMPT_VERSION
         work.append((row, parts, topics, context, version))
-    print(f"{len(work)} multi-part questions to tag ({len(done_ids)} already in {out.name})")
+    if current:
+        for code, n in sorted(waiting.items()):
+            print(f"  waiting for a sourced current guide: {code} ({n} questions)")
+        if apply and retired_rows:
+            # A withdrawn subject needs no call: every part is retired content.
+            with out.open("a") as sink:
+                for row, parts, version in retired_rows:
+                    sink.write(json.dumps({"questionId": row["questionId"], "model": None, "promptVersion": version,
+                                           "parts": [{"label": p["label"], "ordering": i, "marks": p.get("marks"),
+                                                      "topic": RETIRED_TOPIC, "difficulty": None, "rationale": ""}
+                                                     for i, p in enumerate(parts or [{"label": WHOLE, "marks": None}])]})
+                               + "\n")
+        print(f"{len(retired_rows)} questions of withdrawn subjects marked retired without a call")
+    print(f"{len(work)} {'questions' if current else 'multi-part questions'} to tag ({len(done_ids)} already in {out.name})")
     if not apply:
         chars = sum(len(w[0]["body"]) for w in work)
         est_in = (chars / 3 + 900 * len(work)) / 1e6
@@ -220,7 +272,7 @@ def run_from_json(source: Path, out: Path, *, apply: bool, concurrency: int, max
             if wait:
                 time.sleep(wait)
             try:
-                return tag_parts(row["body"], parts, topics, context, settings=settings)
+                return tag_parts(row["body"], parts, topics, context, settings=settings, current=current)
             except Exception as error:  # noqa: BLE001
                 if not _is_cooldown(error) or attempt == COOLDOWN_GIVE_UP_AFTER:
                     raise
@@ -261,6 +313,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from-json", type=Path, help="production export to tag instead of the local store")
     parser.add_argument("--out", type=Path, help="JSONL results for --from-json")
+    parser.add_argument("--current", action="store_true",
+                        help="with --from-json: re-tag EVERY question against its subject's current guide "
+                             "(plus 'Retired syllabus content'); one-part questions go as a single 'whole' part")
     parser.add_argument("--subject", default=None)
     parser.add_argument("--apply", action="store_true", help="make the calls. THIS SPENDS MONEY.")
     parser.add_argument("--sample", type=int, default=0,
@@ -276,7 +331,7 @@ def main() -> int:
         if not args.out:
             parser.error("--from-json needs --out")
         return run_from_json(args.from_json, args.out, apply=args.apply,
-                             concurrency=args.concurrency, max_spend=args.max_spend)
+                             concurrency=args.concurrency, max_spend=args.max_spend, current=args.current)
 
     settings = text_settings()
     model = settings["model"]

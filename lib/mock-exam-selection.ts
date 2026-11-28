@@ -100,6 +100,17 @@ export type { SelectedQuestion, TopicWeight } from '@/lib/mock-exam-packing';
  * below to find a close fit, and is still one indexed query. Sized against the
  * largest paper the caps allow (60 one-mark questions), not the smallest.
  */
+/**
+ * The topic the current-guide re-tag gives content an older syllabus examined
+ * and the current guide does not (pdf_extraction/bank/topics.py RETIRED_TOPIC).
+ * A mock follows the paper as it is sat now, so a question with any retired
+ * part is never drawn. Until the re-tag reaches a subject this excludes nothing.
+ */
+export const RETIRED_TOPIC = 'Retired syllabus content';
+const NOT_RETIRED = Prisma.sql`AND NOT EXISTS (
+      SELECT 1 FROM bank_question_topics rt JOIN bank_topics rn ON rn.id = rt."topicId"
+       WHERE rt."questionId" = q.id AND rn.name = ${RETIRED_TOPIC})`;
+
 const CANDIDATE_POOL = 500;
 
 /**
@@ -166,6 +177,7 @@ export async function selectBankQuestions(options: {
       AND p."docType" = 'qp'
       AND s.code IN (${Prisma.join(subjectCodes)})
       ${typeof paperNumber === 'number' ? Prisma.sql`AND p."paperNumber" = ${paperNumber}` : Prisma.empty}
+      ${NOT_RETIRED}
     ORDER BY random()
     LIMIT ${CANDIDATE_POOL}
   `);
@@ -408,6 +420,7 @@ export async function selectByTemplate(options: {
       -- SL questions too, since both levels share the subject code.
       AND s.level = ${template.level}
       ${era ? Prisma.sql`AND p.year BETWEEN ${era.fromYear} AND ${era.toYear}` : Prisma.empty}
+      ${NOT_RETIRED}
       ${template.style === 'mcq'
         ? Prisma.sql`AND m."answerLetter" IS NOT NULL`
         : Prisma.empty}
@@ -458,9 +471,12 @@ export async function selectByRules(options: {
 
   const rows = await prisma.$queryRaw<
     Array<{ id: number; paperId: number; rootNumber: number; section: string | null; year: number;
-            marks: number | null; keyed: boolean; drawable: boolean; topicId: number | null }>
+            marks: number | null; keyed: boolean; drawable: boolean; topicId: number | null; published: boolean; retired: boolean }>
   >(Prisma.sql`
     SELECT q.id, p.id AS "paperId", q."rootNumber", q.section, p.year,
+           (q.status = 'published') AS published,
+           EXISTS (SELECT 1 FROM bank_question_topics rt JOIN bank_topics rn ON rn.id = rt."topicId"
+                    WHERE rt."questionId" = q.id AND rn.name = ${RETIRED_TOPIC}) AS retired,
            COALESCE(m."totalMarks", q."totalMarks") AS marks,
            (m."answerLetter" IS NOT NULL) AS keyed,
            (m.id IS NOT NULL AND COALESCE(m."totalMarks", q."totalMarks") > 0) AS drawable,
@@ -475,7 +491,12 @@ export async function selectByRules(options: {
       ORDER BY bt.confidence DESC, bt."topicId" ASC
       LIMIT 1
     ) qt ON TRUE
-    WHERE q.status = 'published'
+    -- The shape is measured from every question extracted from the era's
+    -- papers, not only the published ones: IB Biology HL Paper 2 has most of
+    -- its Section A still in review, and measuring published questions alone
+    -- planned a Section A of three where the real paper prints seven. Only
+    -- published questions are ever drawn (\`pool\` below).
+    WHERE q.status IN ('published', 'needs_review')
       AND p."docType" = 'qp'
       AND p."paperNumber" = ${paperNumber}
       AND s.code IN (${Prisma.join(subjectCodes)})
@@ -493,7 +514,7 @@ export async function selectByRules(options: {
   const shares = weights.length > 0 ? topicShares(weights) : undefined;
   // Random order, as the other draws use, so two papers are not the same paper.
   const pool = rows
-    .filter((row) => row.drawable && (!mcq || row.keyed))
+    .filter((row) => row.published && !row.retired && row.drawable && (!mcq || row.keyed))
     .map((row) => ({ ...row, marks: row.marks ?? 0, sort: Math.random() }))
     .sort((a, b) => a.sort - b.sort);
 

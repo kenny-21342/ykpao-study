@@ -54,10 +54,14 @@ HEADING = re.compile(r"^\s*section\s+([a-d])\b\s*(?:[:\-–—]\s*(.{0,60}))?$",
 
 def instruction_sentences(doc: fitz.Document) -> list[str]:
     """The cover's instructions, as sentences that tell the candidate what to answer."""
+    # Up to four pages: IB papers from 2024 open with one or more copyright
+    # pages, which pushed the cover (and its instructions) past page two.
     text = ""
-    for page in range(min(2, len(doc))):
+    for page in range(min(4, len(doc))):
         text += "\n" + doc[page].get_text()
-    flat = re.sub(r"\s+", " ", text)
+    # Some IB covers carry a stray control character ("Section A: \x07answer"),
+    # which stops "answer" being read as the start of a rule.
+    flat = re.sub(r"\s+", " ", re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text))
     start = None
     for marker in ("Instructions to candidates", "INSTRUCTIONS", "READ THESE INSTRUCTIONS FIRST"):
         i = flat.find(marker)
@@ -181,6 +185,11 @@ def main() -> None:
         if path in cache:
             sentences, heads = cache[path]
             heads = [tuple(h) for h in heads]
+            if not sentences and Path(path).is_file():
+                # An empty reading may predate a fix to the cover reader; it is
+                # cheap to retry, unlike the page-by-page heading scan.
+                with fitz.open(path) as doc:
+                    sentences = instruction_sentences(doc)
         else:
             try:
                 doc = fitz.open(path)
