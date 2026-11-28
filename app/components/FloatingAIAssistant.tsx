@@ -392,6 +392,19 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
     return () => { cancelled = true; };
   }, [isOpen]);
 
+  // Escape closes the tutor, as it closes search and the Ask AI panel. Not
+  // while a menu or dialog inside the page has claimed the key first.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   const handleSend = async (options?: { message?: string; courseId?: string }) => {
     const message = (options?.message ?? userInput).trim();
     if (!message || isLoading) return;
