@@ -102,7 +102,7 @@ export default function AppChrome({
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="flex items-center justify-between gap-4 border-b border-line bg-surface/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <header className="relative z-30 flex items-center justify-between gap-4 border-b border-line bg-surface/80 px-4 py-3 backdrop-blur-xl sm:px-6">
             <div className="flex items-center gap-1">
               <button
                 onClick={openMobile}

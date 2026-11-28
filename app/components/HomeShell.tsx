@@ -649,7 +649,11 @@ export default function SmartEduPlatform() {
           * version of exactly this, so this is now the same bar in all three
           * places rather than a third interpretation.
           */}
-        <header className="flex items-center justify-between px-6 py-4 border-b border-line bg-surface/80 backdrop-blur-xl">
+        {/* relative z-30: the blur makes this bar its own stacking context, so
+            the notifications menu inside it can only rise above the page if
+            the bar itself does. Without it, any later translucent panel in
+            the page painted over the open menu. */}
+        <header className="relative z-30 flex items-center justify-between px-6 py-4 border-b border-line bg-surface/80 backdrop-blur-xl">
           <div className="flex items-center space-x-4">
             {/* Mobile: open the navigation drawer. */}
             <button
@@ -707,13 +711,13 @@ export default function SmartEduPlatform() {
         {activeTab === 'dashboard' && (
           <main className="h-full overflow-y-auto p-6 md:p-8">
             <div className="mx-auto max-w-7xl space-y-6">
-              {/* Over a wallpaper the greeting and figures get a frosted
-                  surface like the cards below; on the plain canvas they stay
-                  borderless. */}
+              {/* Over a wallpaper the greeting and figures get a near-opaque
+                  surface like the cards below (no blur: it also made a
+                  stacking context); on the plain canvas they stay borderless. */}
               <div
                 className={
                   visibleBgImage
-                    ? 'space-y-6 rounded-lg border border-line bg-surface/85 p-5 backdrop-blur-md md:p-6'
+                    ? 'space-y-6 rounded-lg border border-line bg-surface/90 p-5 md:p-6'
                     : 'space-y-6'
                 }
               >
