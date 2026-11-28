@@ -958,7 +958,7 @@ function ConfigureView({
                         {/* The board's name where there is one. It is what the
                             student sees on the real cover, and it tells Core
                             from Extended -- which the number alone does not. */}
-                        {format.name && (
+                        {format.name && format.name.trim().toLowerCase() !== `paper ${format.paperNumber}` && (
                           <span className={`block truncate text-xs font-medium ${isSelected(format) ? 'text-white/90' : 'text-secondary'}`}>
                             {format.name}
                           </span>
