@@ -497,7 +497,7 @@ function ExamCard({
    * and what it is worth. The rest is available when they open it.
    */
   const detail = [
-    exam.subjectCode,
+    exam.subjectCode && codeLabel(exam.subjectCode),
     `${exam.questionCount} questions`,
     `${exam.totalMarks} marks`,
     `${exam.durationMinutes} min`,
@@ -598,6 +598,16 @@ function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => vo
  * the board's own, because our extraction is lossy and got them badly wrong --
  * IGCSE History Paper 4 measured 520 marks against an official 40.
  */
+/**
+ * A subject code as a student reads it: CAIE's number stands ("0625"), but an
+ * IB code is a slug ("ib-economics") and reads "IB Economics".
+ */
+function codeLabel(code: string): string {
+  if (!code.startsWith('ib-')) return code;
+  const words = code.slice(3).split('-').map((w) => (w === 'and' ? w : w[0].toUpperCase() + w.slice(1)));
+  return `IB ${words.join(' ')}`;
+}
+
 /** "HL", "SL"; "igcse" -> "IGCSE", "a-level" -> "A Level". */
 function levelLabel(level: string): string {
   if (/^a-?level$/i.test(level)) return 'A Level';
@@ -902,7 +912,7 @@ function ConfigureView({
                   >
                     {subjects.map((s) => (
                       <option key={s.code} value={s.code}>
-                        {s.name} ({s.code})
+                        {s.name} ({s.code.startsWith('ib-') ? 'IB' : s.code})
                       </option>
                     ))}
                   </select>
