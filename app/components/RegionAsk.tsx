@@ -1,11 +1,38 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2, ScanSearch, X } from 'lucide-react';
 import FormattedMessage from './FormattedMessage';
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Turn = { role: 'user' | 'assistant'; text: string };
+
+/** Width of the ask panel, and its gap from the selection. */
+const PANEL_WIDTH = 380;
+const PANEL_GAP = 12;
+const EDGE = 8;
+
+/**
+ * Where the ask panel goes, in viewport pixels: beside the selection -- right
+ * if it fits, else left -- so the student reads the answer next to what they
+ * asked about. Only when neither side has room (a phone) does it go under the
+ * selection.
+ */
+function placePanel(anchor: DOMRect, panelHeight: number): { left: number; top: number; width: number } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(PANEL_WIDTH, vw - 2 * EDGE);
+  const clampTop = (top: number) => Math.max(EDGE, Math.min(top, vh - panelHeight - EDGE));
+  if (anchor.right + PANEL_GAP + width <= vw - EDGE) {
+    return { left: anchor.right + PANEL_GAP, top: clampTop(anchor.top), width };
+  }
+  if (anchor.left - PANEL_GAP - width >= EDGE) {
+    return { left: anchor.left - PANEL_GAP - width, top: clampTop(anchor.top), width };
+  }
+  const left = Math.max(EDGE, Math.min(anchor.left, vw - width - EDGE));
+  return { left, top: clampTop(anchor.bottom + PANEL_GAP), width };
+}
 
 /** Longest edge of the crop that is sent. Page strips are 200 DPI; a diagram needs less. */
 const MAX_EDGE = 1600;
@@ -88,6 +115,11 @@ export default function RegionAsk({
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const dragRef = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [crop, setCrop] = useState<string | null>(null);
+  // The selected rectangle, in the container's coordinates, kept outlined
+  // while its panel is open.
+  const [selection, setSelection] = useState<Rect | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<{ left: number; top: number; width: number } | null>(null);
   const [text, setText] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -109,6 +141,7 @@ export default function RegionAsk({
       const dataUrl = await cropSelection(containerRef.current!, rect);
       if (!dataUrl) throw new Error('Could not capture that area. Try again.');
       setCrop(dataUrl);
+      setSelection(rect);
       setTurns([]);
       setError(null);
       setSelecting(false);
@@ -139,12 +172,48 @@ export default function RegionAsk({
     }
   };
 
-  const close = () => {
+  const close = useCallback(() => {
     setCrop(null);
+    setSelection(null);
+    setPanelPos(null);
     setTurns([]);
     setText('');
     setError(null);
-  };
+  }, []);
+
+  // Keep the panel beside the selection as the page scrolls or resizes, and as
+  // the conversation in it grows.
+  const reposition = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || !selection) return;
+    const box = container.getBoundingClientRect();
+    const anchor = new DOMRect(box.left + selection.x, box.top + selection.y, selection.w, selection.h);
+    setPanelPos(placePanel(anchor, panelRef.current?.offsetHeight ?? 220));
+  }, [selection]);
+
+  useLayoutEffect(() => {
+    if (crop) reposition();
+  }, [crop, turns, busy, error, reposition]);
+
+  useEffect(() => {
+    if (!crop) return;
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reposition);
+    };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    // Capture: the page scrolls inside its own container, not the window.
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [crop, reposition, close]);
 
   const box = drag && { left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) };
 
@@ -167,6 +236,13 @@ export default function RegionAsk({
 
       <div ref={containerRef} className="relative">
         {children}
+        {crop && selection && !selecting && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-10 rounded-sm border-2 border-accent bg-accent/10"
+            style={{ left: selection.x, top: selection.y, width: selection.w, height: selection.h }}
+          />
+        )}
         {selecting && (
           <div
             className="absolute inset-0 z-10 cursor-crosshair bg-accent/5"
@@ -203,11 +279,24 @@ export default function RegionAsk({
         )}
       </div>
 
-      {crop && (
-        <div className="mt-2 space-y-2 rounded-md border border-line bg-surface-raised p-3">
-          <div className="flex items-start justify-between gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={crop} alt="The area you selected" className="max-h-40 max-w-full rounded-sm border border-line object-contain" style={{ backgroundColor: '#ffffff' }} />
+      {crop && typeof document !== 'undefined' && createPortal(
+        // In a portal, fixed to the viewport: the page's own scroll container
+        // would clip a panel that sits beside the content column.
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label="Ask AI about the selected area"
+          className="fixed z-50 space-y-2 overflow-y-auto rounded-lg border border-line bg-surface-raised p-3 shadow-overlay"
+          style={{
+            left: panelPos?.left ?? 0,
+            top: panelPos?.top ?? 0,
+            width: panelPos?.width ?? PANEL_WIDTH,
+            maxHeight: 'calc(100vh - 16px)',
+            visibility: panelPos ? 'visible' : 'hidden',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Ask about the selected area</p>
             <button type="button" onClick={close} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface-hover">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -224,6 +313,7 @@ export default function RegionAsk({
               onKeyDown={(event) => { if (event.key === 'Enter' && !busy) void ask(); }}
               maxLength={1000}
               placeholder={turns.length ? 'Ask a follow-up' : 'What do you want to know about this?'}
+              autoFocus
               className="min-w-0 flex-1 rounded-md border border-strong bg-surface px-3 py-1.5 text-sm text-primary"
             />
             <button
@@ -236,9 +326,11 @@ export default function RegionAsk({
               Ask
             </button>
           </div>
-        </div>
+          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        </div>,
+        document.body,
       )}
-      {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
+      {error && !crop && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }
