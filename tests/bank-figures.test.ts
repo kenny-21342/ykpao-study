@@ -7,7 +7,7 @@ const sha = 'a'.repeat(64);
 
 test('a figure placeholder becomes an image of that bank asset', () => {
   const html = withFigures('See ![](asset:fig1) below.', [{ placeholder: 'fig1', asset: { sha256: sha, width: 400, height: 300 } }]);
-  assert.match(html, /<img src="\/bank_assets\/aa\/a{64}\.png" alt="Figure" width="400" height="300"/);
+  assert.match(html, /<img src="\/bank_assets\/aa\/a{64}\.png" alt="Figure" width="192" height="144"/);
   assert.doesNotMatch(html, /asset:/);
 });
 

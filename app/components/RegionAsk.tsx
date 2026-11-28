@@ -42,10 +42,21 @@ const MAX_EDGE = 1600;
  *
  * The strips are served by redirect to the object store, a different origin, so
  * drawing the <img> straight onto a canvas would taint it and `toDataURL` would
- * throw. The store sends CORS headers for this origin, so each strip is fetched
- * again (a cache hit) as a blob and drawn from that instead. A selection that
- * spans two strips is stitched, top to bottom.
+ * throw. Each strip is fetched again with `?inline=1`, which makes the asset
+ * route send the bytes from this origin (as HandwrittenAnswer does) -- relying
+ * on the store's CORS rules broke when the site moved to study.ykpao.com and
+ * every crop failed with "Failed to fetch". A selection that spans two strips is
+ * stitched, top to bottom.
  */
+/** A stored asset on this site, asked for as bytes from this origin rather than a redirect. */
+function sameOriginCopy(src: string): string {
+  if (src.startsWith('data:') || src.startsWith('blob:')) return src;
+  const url = new URL(src, window.location.href);
+  if (url.origin !== window.location.origin) return src;
+  url.searchParams.set('inline', '1');
+  return url.pathname + url.search;
+}
+
 async function cropSelection(container: HTMLElement, rect: Rect): Promise<string | null> {
   const box = container.getBoundingClientRect();
   const pieces: Array<{ bitmap: ImageBitmap; sx: number; sy: number; sw: number; sh: number }> = [];
@@ -65,7 +76,7 @@ async function cropSelection(container: HTMLElement, rect: Rect): Promise<string
     const x1 = Math.min(rect.x + rect.w, left + r.width);
     const y1 = Math.min(rect.y + rect.h, top + r.height);
     if (x1 - x0 < 4 || y1 - y0 < 4) continue;
-    const res = await fetch(src);
+    const res = await fetch(sameOriginCopy(src));
     if (!res.ok) return null;
     const bitmap = await createImageBitmap(await res.blob());
     const kx = bitmap.width / r.width;

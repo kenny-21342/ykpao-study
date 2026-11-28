@@ -346,7 +346,11 @@ test('the dashboard does not grow back into a wall of boxes', async () => {
 
   // Eleven to fourteen bordered boxes met a student on first load, three of
   // them stacked notices. Each inline card shell here is one of those.
-  const shells = dashboard.match(/rounded-lg border border-line bg-surface\b/g) ?? [];
+  // The greeting's backing that appears only over a custom wallpaper
+  // (`visibleBgImage ? '...' : ...`) is a readability ground, not a card a new
+  // account meets, so it does not count.
+  const shells = dashboard.replace(/visibleBgImage\s*\?\s*'[^']*'/g, '')
+    .match(/rounded-lg border border-line bg-surface\b/g) ?? [];
   assert.ok(shells.length <= 4,
     `${shells.length} inline card shells on the dashboard; it was consolidated to at most 4`);
 
