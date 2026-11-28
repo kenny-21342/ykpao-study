@@ -121,7 +121,7 @@ export default function CoursesGoalsPanel() {
         {catalog.map((course) => (
           <button key={course.id} type="button" onClick={() => toggle(course.id)} className={`text-left px-3 py-2.5 rounded-lg border transition-colors ${selected.has(course.id) ? 'border-accent bg-accent-subtle' : 'border-line bg-surface'}`}>
             <span className="block text-sm font-medium text-primary">{course.name}</span>
-            <span className="text-xs text-muted">{course.level} · Syllabus {course.curriculumScopes[0]?.subjectCode ?? 'mapping needed'}</span>
+            <span className="text-xs text-muted">{courseCaption(course.level, course.curriculumScopes[0]?.subjectCode)}</span>
           </button>
         ))}
       </div>
@@ -145,4 +145,15 @@ export default function CoursesGoalsPanel() {
       <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg disabled:opacity-50"><Save className="w-4 h-4" />{saving ? 'Saving…' : saved ? <><Check className="w-4 h-4" /> Saved</> : 'Save courses'}</button>
     </section>
   );
+}
+
+/**
+ * "A Level · Syllabus 9709". An IB subject has no syllabus number -- its code
+ * is a slug ("ib-biology") that only repeats the name beside it -- so it reads
+ * just "IB".
+ */
+function courseCaption(level: string, subjectCode: string | undefined): string {
+  if (!subjectCode) return `${level} · Syllabus mapping needed`;
+  if (subjectCode.startsWith('ib-')) return level;
+  return `${level} · Syllabus ${subjectCode}`;
 }
