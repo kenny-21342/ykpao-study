@@ -69,9 +69,12 @@ function readableTitle(title: string): string {
   return `IB ${name} ${rest}`;
 }
 
-/** A subject's label in a result title: its syllabus code, or its name where the code is a slug. */
-function subjectLabel(subject: { code: string; name: string }): string {
-  return subject.code.startsWith('ib-') ? `IB ${subject.name}` : subject.code;
+/**
+ * A subject's label in a result title: CAIE's syllabus number, or "IB Physics"
+ * -- an IB bank subject's code is a bare slug ("physics"), not a number.
+ */
+function subjectLabel(subject: { board: string; code: string; name: string }): string {
+  return subject.board === 'IB' ? `IB ${subject.name}` : subject.code;
 }
 
 function readableChunk(content: string): string {
