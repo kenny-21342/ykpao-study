@@ -592,6 +592,27 @@
       "Nutrition for sport, exercise and health",
       "Psychology of sport",
       "Optimising physiological performance"
+    ],
+    "eras": [
+      {
+        "from_year": 2026,
+        "context": "IB Diploma Programme Sports, exercise and health science, first assessment 2026 (themes A-C)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/sports-exercise-health-science-guide.pdf",
+        "topics": [
+          "A.1 Communication",
+          "A.2 Hydration and nutrition",
+          "A.3 Response",
+          "B.1 Generating movement in the body",
+          "B.2 Forces, motion and movement",
+          "B.3 Injury",
+          "C.1 Individual differences",
+          "C.2 Motor learning",
+          "C.3 Motivation",
+          "C.4 Stress and coping",
+          "C.5 Psychological skills"
+        ],
+        "hl_only": []
+      }
     ]
   },
   "environmental-systems-and-societies": {
@@ -608,6 +629,50 @@
       "Environmental value systems",
       "Pollution management",
       "Sustainability and environmental impact assessment"
+    ],
+    "eras": [
+      {
+        "from_year": 2026,
+        "context": "IB Diploma Programme Environmental systems and societies, first assessment 2026 (topics 1-8, HL lenses)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/environmental-systems-societies-guide.pdf",
+        "topics": [
+          "1.1 Perspectives",
+          "1.2 Systems",
+          "1.3 Sustainability",
+          "2.1 Individuals, populations, communities, and ecosystems",
+          "2.2 Energy and biomass in ecosystems",
+          "2.3 Biogeochemical cycles",
+          "2.4 Climate and biomes",
+          "2.5 Zonation, succession and change in ecosystems",
+          "3.1 Biodiversity and evolution",
+          "3.2 Human impact on biodiversity",
+          "3.3 Conservation and regeneration",
+          "4.1 Water systems",
+          "4.2 Water access, use and security",
+          "4.3 Aquatic food production systems",
+          "4.4 Water pollution",
+          "5.1 Soil",
+          "5.2 Agriculture and food",
+          "6.1 Introduction to the atmosphere",
+          "6.2 Climate change—causes and impacts",
+          "6.3 Climate change—mitigation and adaptation",
+          "6.4 Stratospheric ozone",
+          "7.1 Natural resources—uses and management",
+          "7.2 Energy sources—uses and management",
+          "7.3 Solid waste",
+          "8.1 Human populations",
+          "8.2 Urban systems and urban planning",
+          "8.3 Urban air pollution",
+          "HL.a Environmental law",
+          "HL.b Environmental economics",
+          "HL.c Environmental ethics"
+        ],
+        "hl_only": [
+          "HL.a Environmental law",
+          "HL.b Environmental economics",
+          "HL.c Environmental ethics"
+        ]
+      }
     ]
   },
   "mathematics-analysis-and-approaches": {
@@ -631,6 +696,21 @@
       "Integral calculus",
       "Differential equations",
       "Maclaurin series"
+    ],
+    "eras": [
+      {
+        "from_year": 2021,
+        "context": "IB Diploma Programme Mathematics: analysis and approaches, first assessment 2021 (five topics; AHL content sits inside each)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/mathematics-analysis-approaches-guide.pdf",
+        "topics": [
+          "Number and algebra",
+          "Functions",
+          "Geometry and trigonometry",
+          "Statistics and probability",
+          "Calculus"
+        ],
+        "hl_only": []
+      }
     ]
   },
   "mathematics-applications-and-interpretation": {
@@ -652,6 +732,21 @@
       "Differential calculus",
       "Integral calculus",
       "Differential equations and modelling"
+    ],
+    "eras": [
+      {
+        "from_year": 2021,
+        "context": "IB Diploma Programme Mathematics: applications and interpretation, first assessment 2021 (five topics; AHL content sits inside each)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/mathematics-applications-interpretation-guide.pdf",
+        "topics": [
+          "Number and algebra",
+          "Functions",
+          "Geometry and trigonometry",
+          "Statistics and probability",
+          "Calculus"
+        ],
+        "hl_only": []
+      }
     ]
   },
   "computer-science": {
@@ -1045,6 +1140,19 @@
       "Visual and multimodal texts",
       "Comparative essay on literary works",
       "Language, power and identity"
+    ],
+    "eras": [
+      {
+        "from_year": 2021,
+        "context": "IB Diploma Programme Language A: language and literature, first assessment 2021 (areas of exploration)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/language-a-language-literature-guide.pdf",
+        "topics": [
+          "Readers, writers and texts",
+          "Time and space",
+          "Intertextuality: connecting texts"
+        ],
+        "hl_only": []
+      }
     ]
   },
   "chinese-a-language-and-literature": {
@@ -1074,6 +1182,26 @@
       "Composition and arrangement",
       "Performance and interpretation",
       "Score analysis and aural perception"
+    ],
+    "eras": [
+      {
+        "from_year": 2022,
+        "context": "IB Diploma Programme Music, first assessment 2022 (musical processes and areas of inquiry)",
+        "source": "https://www.ibo.org/globalassets/new-structure/university-admission/pdfs/subject-guides/music-guide.pdf",
+        "topics": [
+          "Exploring music in context",
+          "Experimenting with music",
+          "Presenting music",
+          "The contemporary music maker",
+          "Music for sociocultural and political expression",
+          "Music for listening and performance",
+          "Music for dramatic impact, movement and entertainment",
+          "Music technology in the electronic and digital age"
+        ],
+        "hl_only": [
+          "The contemporary music maker"
+        ]
+      }
     ]
   },
   "9702": {
