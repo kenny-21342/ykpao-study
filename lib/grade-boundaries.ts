@@ -73,6 +73,26 @@ export function boardForSubjectCode(subjectCode: string): 'CAIE' | 'IB' | null {
   return null;
 }
 
+/** Month order of the exam series, for "newest session on file". */
+const SESSION_RANK: Record<string, number> = { march: 1, may: 2, june: 3, november: 4 };
+
+/**
+ * The one set of thresholds a mark is compared against: the newest session on
+ * file, and whole-subject rows (paperNumber null) over per-paper ones.
+ *
+ * "Newest" used to mean newest YEAR, which put an IB May and November -- and,
+ * once CAIE was loaded, its March, June and November -- into one pool, and
+ * `find` then took whichever row the query happened to return first.
+ */
+function newestCohort(usable: BoundaryRow[]): BoundaryRow[] {
+  const wholeSubject = usable.filter((row) => row.paperNumber == null);
+  const pool = wholeSubject.length > 0 ? wholeSubject : usable;
+  const key = (row: BoundaryRow) =>
+    (row.year ?? -1) * 10 + (SESSION_RANK[(row.session ?? '').trim().toLowerCase()] ?? 0);
+  const newest = Math.max(...pool.map(key));
+  return pool.filter((row) => key(row) === newest);
+}
+
 /**
  * Pick the grade for a mark from a set of candidate boundary rows.
  *
@@ -97,8 +117,7 @@ export function gradeFromBoundaries(input: {
   if (usable.length > 0) {
     // Newest session wins; a row with no year is a subject-wide fallback and
     // sorts last.
-    const newestYear = Math.max(...usable.map((row) => row.year ?? -1));
-    const cohort = usable.filter((row) => (row.year ?? -1) === newestYear);
+    const cohort = newestCohort(usable);
 
     // Boundaries are published against a paper total that rarely matches a
     // generated mock, so compare proportionally rather than by raw mark.
@@ -226,8 +245,7 @@ export function thresholdForGrade(input: {
   const usable = input.rows.filter((row) => row.totalMarks > 0 && order.includes(row.grade));
   if (usable.length > 0) {
     // Same resolution as the forward direction: newest session on file.
-    const newestYear = Math.max(...usable.map((row) => row.year ?? -1));
-    const cohort = usable.filter((row) => (row.year ?? -1) === newestYear);
+    const cohort = newestCohort(usable);
     const row = cohort.find((candidate) => candidate.grade === grade);
     if (row) {
       const required = row.minMark / row.totalMarks;

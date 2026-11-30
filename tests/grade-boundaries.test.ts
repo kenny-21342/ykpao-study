@@ -110,3 +110,21 @@ test('the scale follows the board, whatever its casing', () => {
   assert.equal(scaleForBoard('ib'), 'ib');
   assert.equal(scaleForBoard('CAIE'), 'caie');
 });
+
+test('within one year, the later session wins rather than whichever row came first', () => {
+  // IB has May and November in the same year; CAIE has March, June, November.
+  const rows = [
+    row('7', 80, 100, { year: 2024, session: 'May', paperNumber: null }),
+    row('7', 60, 100, { year: 2024, session: 'November', paperNumber: null }),
+  ];
+  assert.equal(gradeFromBoundaries({ marks: 70, totalMarks: 100, board: 'IB', rows }).grade, '7');
+  assert.equal(gradeFromBoundaries({ marks: 70, totalMarks: 100, board: 'IB', rows: [...rows].reverse() }).grade, '7');
+});
+
+test('whole-subject thresholds are preferred over a single paper\'s', () => {
+  const rows = [
+    row('A', 30, 100, { paperNumber: 2 }),
+    row('A', 80, 100, { paperNumber: null }),
+  ];
+  assert.notEqual(gradeFromBoundaries({ marks: 50, totalMarks: 100, board: 'CAIE', rows }).grade, 'A');
+});
