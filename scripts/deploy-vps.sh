@@ -63,7 +63,10 @@ rsync -az --delete --partial \
 # Reinstall dependencies only if the lockfile moved.
 NEED_INSTALL=$(ssh_ "cmp -s $BASE/releases/$REL/package-lock.json $PREV/package-lock.json && echo no || echo yes")
 # A release built from a changed lockfile must not share node_modules inodes with the live one.
-ssh_ "set -e; cd $BASE/releases/$REL
+# pipefail: without it `next build | tail` reports tail's status, so a build that
+# died (OOM on this 2.4 GB box) was switched live with no .next and the site
+# crash-looped until the health check rolled back (28 Nov, ~4 min down).
+ssh_ "set -eo pipefail; cd $BASE/releases/$REL
   if [ '$NEED_INSTALL' = yes ]; then echo 'lockfile changed: npm ci'; rm -rf node_modules; npm ci --ignore-scripts --no-audit --no-fund; fi
   set -a; . $BASE/shared/.env; set +a
   npx prisma generate >/dev/null
@@ -73,6 +76,12 @@ ssh_ "set -e; cd $BASE/releases/$REL
 if [[ $MIGRATE -eq 1 ]]; then
   echo "applying migrations"
   ssh_ "cd $BASE/releases/$REL && set -a && . $BASE/shared/.env && set +a && npx prisma migrate deploy"
+fi
+
+# Belt and braces: never point `current` at a release without a finished build.
+if ! ssh_ "test -f $BASE/releases/$REL/.next/BUILD_ID"; then
+  echo "build produced no .next/BUILD_ID: not switching; $PREV stays live"
+  exit 1
 fi
 
 echo "switching"

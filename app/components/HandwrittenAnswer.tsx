@@ -179,7 +179,7 @@ const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerPro
     useEffect(() => {
       widthRef.current = width;
     }, [width]);
-    const { strokes, loaded, isDirty, onStrokesChange, flushSave } = useQuestionScratchpad(
+    const { strokes, loaded, saveState, onStrokesChange, flushSave } = useQuestionScratchpad(
       questionRef,
       () => {
         // An empty page has no answer image. Over a scan an "empty" export is
@@ -289,7 +289,13 @@ const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerPro
           )}
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
-          <span>{isDirty ? 'Saving…' : 'Saved automatically'}</span>
+          <span className={saveState === 'error' ? 'text-warning' : undefined} role="status">
+            {saveState === 'error'
+              ? 'Not saved yet. Retrying…'
+              : saveState === 'saving'
+                ? 'Saving…'
+                : 'Saved automatically'}
+          </span>
           {height !== null && (
             <button
               type="button"
