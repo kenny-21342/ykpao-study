@@ -38,6 +38,9 @@ export type RoutedTab = {
    * own subject list once that loads.
    */
   subjectCode?: string | null;
+  /** A syllabus topic name to filter Practice to, with `subjectCode` (a mock
+   * result's "practise this topic" link). */
+  topic?: string | null;
 };
 
 /**
@@ -142,6 +145,8 @@ export const parseRoute = (search: string): RoutedTab | null => {
     resolved.subjectCode = subject ?? resolved.subjectCode ?? null;
   }
   if (resolved.tab === 'practice') {
+    const topic = (params.get('topic') ?? '').trim();
+    resolved.topic = topic && topic.length <= 200 && resolved.subjectCode ? topic : null;
     resolved.questionId = questionId ?? resolved.questionId ?? null;
     resolved.bankQuestionId = bankQuestionId ?? resolved.bankQuestionId ?? null;
     resolved.practiceMode = params.get('mode') === 'practice' || resolved.questionId || resolved.bankQuestionId
@@ -162,6 +167,7 @@ export const routeToQuery = (route: RoutedTab): string => {
     params.set('subject', route.subjectCode);
   }
   if (route.tab === 'practice') {
+    if (route.topic && route.subjectCode) params.set('topic', route.topic);
     if (route.questionId) params.set('qid', String(route.questionId));
     if (route.bankQuestionId) params.set('bqid', String(route.bankQuestionId));
     // `mode` is redundant once an id is present -- an id always means practice

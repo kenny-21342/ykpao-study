@@ -577,6 +577,8 @@ export async function listBankQuestions(options: {
   timezones?: string[];
   /** Any of these levels (1-5), matched against sub-parts then the question. */
   levels?: number[];
+  /** Paper order (default), or by the question's 1-5 difficulty; unrated last. */
+  sort?: 'paper' | 'easiest' | 'hardest';
   topic?: string | null;
   /** When set, only questions this user has starred. */
   bookmarkedBy?: string | null;
@@ -650,7 +652,14 @@ export async function listBankQuestions(options: {
     prisma.bankQuestion.count({ where }),
     prisma.bankQuestion.findMany({
       where,
-      orderBy: [{ paperId: 'asc' }, { rootNumber: 'asc' }],
+      orderBy:
+        options.sort === 'easiest' || options.sort === 'hardest'
+          ? [
+              { difficulty: { sort: options.sort === 'easiest' ? 'asc' : 'desc', nulls: 'last' } },
+              { paperId: 'asc' },
+              { rootNumber: 'asc' },
+            ]
+          : [{ paperId: 'asc' }, { rootNumber: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
       select: {

@@ -89,7 +89,7 @@ function sessionLabel(session: string): string {
 
 type ListFilters = {
   scope: string; subject: string; year: string; session: string; paperNumber: string;
-  variant: string; timezone: string; levels: string;
+  variant: string; timezone: string; levels: string; sort: '' | 'easiest' | 'hardest';
   topic: string; search: string; onlyBookmarked: boolean; hideDone: boolean;
 };
 
@@ -103,6 +103,7 @@ function listQuery(filters: ListFilters, page: number, limit: number): URLSearch
   if (filters.variant) params.set('variant', filters.variant);
   if (filters.timezone) params.set('tz', filters.timezone);
   if (filters.levels) params.set('levels', filters.levels);
+  if (filters.sort) params.set('sort', filters.sort);
   if (filters.topic) params.set('topic', filters.topic);
   // A search needs a subject; the box is disabled without one, and this keeps
   // a stale value from a restored session from reaching the server alone.
@@ -324,6 +325,7 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
 export default function BankPractice({
   initialQuestionId = null,
   initialSubjectCode = null,
+  initialTopic = null,
   onSubjectApplied,
   onQuestionOpened,
 }: {
@@ -343,6 +345,8 @@ export default function BankPractice({
    * bank's filter list, which this component is already loading.
    */
   initialSubjectCode?: string | null;
+  /** A topic to filter to once `initialSubjectCode` is selected. */
+  initialTopic?: string | null;
   /** Fired once the code has been applied, so the caller can stop resending it. */
   onSubjectApplied?: () => void;
   onQuestionOpened?: () => void;
@@ -357,6 +361,7 @@ export default function BankPractice({
   const [variant, setVariant] = useState('');
   const [timezone, setTimezone] = useState('');
   const [levels, setLevels] = useState('');
+  const [sort, setSort] = useState<'' | 'easiest' | 'hardest'>('');
   const [page, setPage] = useState(1);
   /**
    * Whose subjects to browse.
@@ -374,6 +379,7 @@ export default function BankPractice({
    * and clearing it must not re-run that fetch.
    */
   const pendingSubjectCode = useRef(initialSubjectCode);
+  const pendingTopic = useRef(initialTopic);
   const [topic, setTopic] = useState('');
   /** What is in the search box, and the trimmed value the list was last asked for. */
   const [searchInput, setSearchInput] = useState('');
@@ -405,6 +411,12 @@ export default function BankPractice({
 
   const [selected, setSelected] = useState<FullQuestion | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  /** Set when Next/Previous inside a question has to turn the list page. */
+  const openAfterLoadRef = useRef<'first' | 'last' | null>(null);
+  /** The open question's scroll container, reset to the top on Next/Previous. */
+  const questionScrollRef = useRef<HTMLDivElement | null>(null);
+  /** `openQuestion`, for the list loader above where it is declared. */
+  const openQuestionRef = useRef<(id: number) => Promise<void>>(async () => {});
 
   /*
    * Filter memory. See lib/practice-filter-memory.ts for why it exists.
@@ -429,7 +441,8 @@ export default function BankPractice({
     // A second course card sends a different code; re-arm so the next filter
     // response applies it.
     if (initialSubjectCode) pendingSubjectCode.current = initialSubjectCode;
-  }, [initialSubjectCode]);
+    pendingTopic.current = initialTopic;
+  }, [initialSubjectCode, initialTopic]);
 
   useEffect(() => {
     // Signed-out users simply have none; a 401 here is not an error worth
@@ -478,13 +491,18 @@ export default function BankPractice({
          */
         if (!pendingSubjectCode.current) return;
         const wanted = pendingSubjectCode.current;
+        // Mock exams store IB subjects as "ib-physics"; the bank as "physics".
+        const bare = (code: string) => code.toLowerCase().replace(/^ib-/, '');
         const match = (data.subjects ?? []).find(
-          (option: Filters['subjects'][number]) =>
-            option.code.toLowerCase() === wanted.toLowerCase(),
+          (option: Filters['subjects'][number]) => bare(option.code) === bare(wanted),
         );
         if (match) {
           pendingSubjectCode.current = null;
           setSubject(String(match.id));
+          if (pendingTopic.current) {
+            setTopic(pendingTopic.current);
+            pendingTopic.current = null;
+          }
           setPage(1);
           onSubjectApplied?.();
         } else if (scope === 'enrolled') {
@@ -518,7 +536,7 @@ export default function BankPractice({
     const controller = new AbortController();
 
     const params = listQuery(
-      { scope, subject, year, session, paperNumber, variant, timezone, levels, topic, search, onlyBookmarked, hideDone },
+      { scope, subject, year, session, paperNumber, variant, timezone, levels, sort, topic, search, onlyBookmarked, hideDone },
       page,
       20,
     );
@@ -533,6 +551,15 @@ export default function BankPractice({
         if (!res.ok) throw new Error(data?.error || 'Could not load questions');
         setQuestions(data.questions ?? []);
         setTotal(data.total ?? 0);
+        // Stepping past the end (or start) of a page from inside a question
+        // turned the page; open the question it was heading for.
+        const after = openAfterLoadRef.current;
+        if (after) {
+          openAfterLoadRef.current = null;
+          const list: Summary[] = data.questions ?? [];
+          const target = after === 'first' ? list[0] : list[list.length - 1];
+          if (target) void openQuestionRef.current(target.id);
+        }
         setNotice(data.notice ?? null);
         setListError(null);
       } catch (error) {
@@ -549,7 +576,7 @@ export default function BankPractice({
       stale = true;
       controller.abort();
     };
-  }, [page, subject, year, session, paperNumber, variant, timezone, levels, scope, topic, search, onlyBookmarked, hideDone, sessionStatus, restored]);
+  }, [page, subject, year, session, paperNumber, variant, timezone, levels, sort, scope, topic, search, onlyBookmarked, hideDone, sessionStatus, restored]);
 
   // Typing searches 300 ms after the last keystroke. The guard against `search`
   // matters on restore: both start equal, and without it this would fire once
@@ -615,6 +642,7 @@ export default function BankPractice({
     }
   };
 
+
   const openQuestion = async (id: number) => {
     setDetailLoading(true);
     try {
@@ -625,6 +653,53 @@ export default function BankPractice({
       setDetailLoading(false);
     }
   };
+
+  useEffect(() => {
+    openQuestionRef.current = openQuestion;
+  });
+
+  // Continuous practice: step through the current filtered list without going
+  // back to it, turning the page at either end.
+  const selectedIndex = selected ? questions.findIndex((item) => item.id === selected.id) : -1;
+  const lastPageNumber = Math.max(1, Math.ceil(total / 20));
+  const hasPrevQuestion = selectedIndex > 0 || (selectedIndex === 0 && page > 1);
+  const hasNextQuestion =
+    selectedIndex >= 0 && (selectedIndex < questions.length - 1 || page < lastPageNumber);
+  const stepQuestion = (direction: 1 | -1) => {
+    if (selectedIndex < 0 || detailLoading) return;
+    const next = selectedIndex + direction;
+    if (next >= 0 && next < questions.length) {
+      void openQuestion(questions[next].id);
+    } else if (direction === 1 && page < lastPageNumber) {
+      openAfterLoadRef.current = 'first';
+      setPage(page + 1);
+    } else if (direction === -1 && page > 1) {
+      openAfterLoadRef.current = 'last';
+      setPage(page - 1);
+    } else {
+      return;
+    }
+    // A new question starts at its top, not where the last one was scrolled to.
+    questionScrollRef.current?.scrollTo({ top: 0 });
+  };
+  const stepRef = useRef<(direction: 1 | -1) => void>(() => {});
+  useEffect(() => {
+    stepRef.current = stepQuestion;
+  });
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target as HTMLElement | null;
+      // Never while typing an answer, or inside the drawing canvas's controls.
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (event.key === 'ArrowRight') stepRef.current(1);
+      else if (event.key === 'ArrowLeft') stepRef.current(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
+
 
   /*
    * Restore on mount, once, as soon as the session says who is asking.
@@ -657,6 +732,7 @@ export default function BankPractice({
         setVariant(saved.variant);
         setTimezone(saved.timezone);
         setLevels(saved.levels);
+        setSort(saved.sort);
         setTopic(saved.topic);
         setSearchInput(saved.search);
         setSearch(saved.search);
@@ -690,11 +766,11 @@ export default function BankPractice({
     memoryRef.current = restored
       ? {
           ...EMPTY_MEMORY,
-          scope, subject, year, session, paperNumber, variant, timezone, levels, topic, search, onlyBookmarked, hideDone, page, selectedId,
+          scope, subject, year, session, paperNumber, variant, timezone, levels, sort, topic, search, onlyBookmarked, hideDone, page, selectedId,
         }
       : null;
     writeMemory(memoryRef.current);
-  }, [restored, scope, subject, year, session, paperNumber, variant, timezone, levels, topic, search, onlyBookmarked, hideDone, page, selectedId]);
+  }, [restored, scope, subject, year, session, paperNumber, variant, timezone, levels, sort, topic, search, onlyBookmarked, hideDone, page, selectedId]);
 
   // Scroll moves too often to be state, so flush the latest offset when the tab
   // is left (unmount) or the page is closed/hidden.
@@ -781,7 +857,7 @@ export default function BankPractice({
     setExportError(null);
     try {
       const res = await fetch(
-        `/api/bank/questions?${listQuery({ scope, subject, year, session, paperNumber, variant, timezone, levels, topic, search, onlyBookmarked, hideDone }, 1, EXPORT_MAX)}`,
+        `/api/bank/questions?${listQuery({ scope, subject, year, session, paperNumber, variant, timezone, levels, sort, topic, search, onlyBookmarked, hideDone }, 1, EXPORT_MAX)}`,
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Could not select those questions');
@@ -867,18 +943,47 @@ export default function BankPractice({
       // view has to supply its own scroll container. Without h-full and
       // overflow-y-auto the page is simply clipped at the fold and nothing
       // below the first screenful can be reached.
-      <div className="h-full overflow-y-auto">
+      <div ref={questionScrollRef} className="h-full overflow-y-auto">
         <div className="mx-auto max-w-4xl space-y-4 p-2 sm:p-4">
-        <button
-          type="button"
-          onClick={() => {
-            pendingScrollRef.current = scrollTopRef.current;
-            setSelected(null);
-          }}
-          className="text-sm text-accent-text hover:underline"
-        >
-          ← Back to questions
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              pendingScrollRef.current = scrollTopRef.current;
+              setSelected(null);
+            }}
+            className="text-sm text-accent-text hover:underline"
+          >
+            ← Back to questions
+          </button>
+          {selectedIndex >= 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs tabular-nums text-muted">
+                {(page - 1) * 20 + selectedIndex + 1} of {total.toLocaleString()}
+              </span>
+              <button
+                type="button"
+                onClick={() => stepQuestion(-1)}
+                disabled={!hasPrevQuestion || detailLoading || listLoading}
+                title="Previous question (←)"
+                aria-label="Previous question"
+                className="rounded-md border border-strong px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
+              >
+                ← Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => stepQuestion(1)}
+                disabled={!hasNextQuestion || detailLoading || listLoading}
+                title="Next question (→)"
+                aria-label="Next question"
+                className="rounded-md border border-strong px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
+              >
+                Next →
+              </button>
+            </div>
+          )}
+        </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-secondary">
             {selected.paper.subject} · {paperLabel(selected.paper)}
@@ -1096,11 +1201,26 @@ export default function BankPractice({
         {/* Matched against each sub-part first, so "level 4-5" finds a question
             whose part (d) is an extension even when part (a) is recall. */}
         <ChipGroup
-          label="Level"
+          label="Difficulty"
           options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n), title: DIFFICULTY_NAMES[n] }))}
           value={levels}
           onChange={changeFilter(setLevels)}
         />
+        <label className="inline-flex items-center gap-1.5 text-xs text-secondary">
+          <span className="font-semibold">Order</span>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as '' | 'easiest' | 'hardest');
+              setPage(1);
+            }}
+            className="rounded-md border border-strong bg-surface px-1.5 py-1 text-xs"
+          >
+            <option value="">Paper order</option>
+            <option value="easiest">Easiest first</option>
+            <option value="hardest">Hardest first</option>
+          </select>
+        </label>
       </div>
 
       <label className="relative block">

@@ -6,6 +6,7 @@ import { EXAM_ITEM_INCLUDE, normalizeExamItem } from '@/lib/mock-exam-items';
 import { optionLettersFor } from '@/lib/bank-grading';
 import { gradeForExam, progressToTarget, targetForSubject } from '@/lib/grade-boundaries';
 import { parseExamSections } from '@/lib/paper-rules-shape';
+import { topicBreakdown } from '@/lib/mock-topic-breakdown';
 
 export const dynamic = 'force-dynamic';
 
@@ -129,6 +130,32 @@ export async function GET(
         }, { subjectCode: exam.subjectCode, targetGrade })
       : null;
 
+    // Where the marks went, by syllabus topic, once the paper is marked.
+    let topics: ReturnType<typeof topicBreakdown> = [];
+    if (exam.submittedAt) {
+      const bankIds = exam.items.map((item) => item.bankQuestionId).filter((id): id is number => id != null);
+      const links = bankIds.length
+        ? await prisma.bankQuestionTopic.findMany({
+            where: { questionId: { in: bankIds } },
+            select: { questionId: true, confidence: true, topic: { select: { name: true } } },
+          })
+        : [];
+      const byQuestion = new Map<number, Array<{ name: string; share: number }>>();
+      for (const link of links) {
+        const list = byQuestion.get(link.questionId) ?? [];
+        // Links written before shares existed hold 0: treat them as equal shares.
+        list.push({ name: link.topic.name, share: link.confidence > 0 ? link.confidence : 1 });
+        byQuestion.set(link.questionId, list);
+      }
+      topics = topicBreakdown(
+        normalizedItems.flatMap(({ item, normalized }) =>
+          normalized && item.bankQuestionId != null
+            ? [{ marks: normalized.marks, score: item.score, topics: byQuestion.get(item.bankQuestionId) ?? [] }]
+            : [],
+        ),
+      );
+    }
+
     const targetProgress = target && exam.score != null
       ? progressToTarget({ marks: exam.score, totalMarks: exam.totalMarks, target })
       : null;
@@ -147,6 +174,8 @@ export async function GET(
         sections: parseExamSections(exam.sections),
         difficulty: exam.difficulty,
         topics: exam.topics,
+        /** Marks by syllabus topic, worst first; empty before submission. */
+        topicBreakdown: topics,
         status: exam.status,
         // The client polls this route while a paper is generating and shows
         // this when it fails. Leaving it out of the projection meant every

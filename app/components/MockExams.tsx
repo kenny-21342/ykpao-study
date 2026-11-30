@@ -209,6 +209,8 @@ type ExamDetail = {
   submittedAt: string | null;
   createdAt: string;
   items: ExamItem[];
+  /** Marks by syllabus topic, worst first; empty before submission. */
+  topicBreakdown?: Array<{ topic: string; available: number; earned: number; lost: number; questions: number }>;
 };
 
 type Subject = {
@@ -263,7 +265,10 @@ function fmtTime(totalSeconds: number) {
 // ===================================================================
 export default function MockExams({
   initialSubjectCode = null,
+  onPractiseTopic,
 }: {
+  /** Open Practice filtered to one subject and topic (results "Practise" link). */
+  onPractiseTopic?: (subjectCode: string, topic: string) => void;
   /**
    * Open straight onto the generator with this syllabus code chosen, for the
    * course cards on the dashboard. A student who clicked "Mock exam" on their
@@ -336,6 +341,7 @@ export default function MockExams({
         examId={view.examId}
         onExit={handleBackToList}
         onRetake={() => setView({ name: 'configure' })}
+        onPractiseTopic={onPractiseTopic}
       />
     );
   }
@@ -1884,7 +1890,80 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
 // ===================================================================
 // Results review view
 // ===================================================================
-function ResultsView({ examId, onExit, onRetake }: { examId: string; onExit: () => void; onRetake: () => void }) {
+/**
+ * Where the marks went, by syllabus topic. A mock is marked question by
+ * question, so a question spanning two topics has its marks split by each
+ * topic's share -- an estimate, and labelled as one.
+ */
+function TopicBreakdown({
+  rows,
+  onPractise,
+}: {
+  rows: NonNullable<ExamDetail['topicBreakdown']>;
+  onPractise?: (topic: string) => void;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? rows : rows.slice(0, 6);
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4 sm:p-5" aria-labelledby="topic-breakdown-title">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="topic-breakdown-title" className="text-lg font-bold text-primary">Marks by topic</h3>
+        <p className="text-xs text-muted">Questions covering several topics are split by marks, so these are estimates.</p>
+      </div>
+      <ul className="space-y-2.5">
+        {shown.map((row) => {
+          const pct = row.available > 0 ? Math.round((row.earned / row.available) * 100) : 0;
+          const tone = pct >= 70 ? 'bg-accent' : pct >= 40 ? 'bg-warning' : 'bg-danger';
+          return (
+            <li key={row.topic} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
+              <div className="min-w-0">
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="truncate font-medium text-primary" title={row.topic}>{row.topic}</span>
+                  <span className="shrink-0 tabular-nums text-secondary">
+                    {row.earned} / {row.available}
+                    {row.lost > 0 && <span className="text-muted"> · lost {row.lost}</span>}
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
+                  <div className={`h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+              {onPractise && row.lost > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onPractise(row.topic)}
+                  className="rounded-md border border-strong px-2 py-1 text-xs font-semibold text-accent-text hover:bg-surface-hover"
+                >
+                  Practise
+                </button>
+              ) : (
+                <span />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((value) => !value)}
+          className="mt-3 text-xs font-semibold text-accent-text hover:underline"
+        >
+          {showAll ? 'Show fewer' : `Show all ${rows.length} topics`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function ResultsView({
+  examId, onExit, onRetake, onPractiseTopic,
+}: {
+  examId: string;
+  onExit: () => void;
+  onRetake: () => void;
+  onPractiseTopic?: (subjectCode: string, topic: string) => void;
+}) {
   const [exam, setExam] = useState<ExamDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -2103,6 +2182,17 @@ function ResultsView({ examId, onExit, onRetake }: { examId: string; onExit: () 
           <SummaryStat icon={<Target className="w-5 h-5" />} label="Fully correct" value={`${correctCount}`} tint="green" />
           <SummaryStat icon={<Award className="w-5 h-5" />} label="Accuracy" value={`${attempted.length ? Math.round((correctCount / attempted.length) * 100) : 0}%`} tint="purple" />
         </div>
+
+        {exam.topicBreakdown && exam.topicBreakdown.length > 0 && (
+          <TopicBreakdown
+            rows={exam.topicBreakdown}
+            onPractise={
+              onPractiseTopic && exam.subjectCode
+                ? (topic) => onPractiseTopic(exam.subjectCode!, topic)
+                : undefined
+            }
+          />
+        )}
 
         {Object.entries(sections).map(([sectionTitle, items]) => {
           // A choice section counts only its best `answer` questions, as the paper does.

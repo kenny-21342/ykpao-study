@@ -124,6 +124,7 @@ export default function SmartEduPlatform() {
   // exams once and cleared, so re-picking the subject by hand afterwards is
   // not undone on the next render.
   const [pendingSubjectCode, setPendingSubjectCode] = useState<string | null>(null);
+  const [pendingTopic, setPendingTopic] = useState<string | null>(null);
   const [studyStartView, setStudyStartView] = useState<StudyCoachView>('today');
   const [practiceStartMode, setPracticeStartMode] = useState<PracticeMode>('browse');
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
@@ -157,6 +158,7 @@ export default function SmartEduPlatform() {
       setPracticeStartMode(route.practiceMode ?? (route.questionId ? 'practice' : 'browse'));
       setPendingQuestionId(route.questionId ?? null);
       setPendingSubjectCode(route.subjectCode ?? null);
+      setPendingTopic(route.topic ?? null);
       // Only one of the two can be pending: the practice tab renders
       // QuestionsDatabase when a legacy id is set and BankPractice otherwise,
       // so leaving a stale legacy id here would swallow the bank route.
@@ -218,7 +220,10 @@ export default function SmartEduPlatform() {
    * each render would re-run that fetch on every keystroke anywhere in the
    * shell.
    */
-  const clearPendingSubject = useCallback(() => setPendingSubjectCode(null), []);
+  const clearPendingSubject = useCallback(() => {
+    setPendingSubjectCode(null);
+    setPendingTopic(null);
+  }, []);
 
   const openPracticeOrPapers = useCallback((subjectCode?: string) => {
     if (bankIsPreview) {
@@ -952,6 +957,7 @@ export default function SmartEduPlatform() {
             <BankPractice
               initialQuestionId={pendingBankQuestionId}
               initialSubjectCode={pendingSubjectCode}
+              initialTopic={pendingTopic}
               onSubjectApplied={clearPendingSubject}
               onQuestionOpened={() => setPendingBankQuestionId(null)}
             />
@@ -964,6 +970,9 @@ export default function SmartEduPlatform() {
         {/* VIEW 4: Mock Exams */}
         {activeTab === 'mock-exams' && (
           <MockExams
+            onPractiseTopic={(subjectCode, topic) =>
+              openRoute({ tab: 'practice', subjectCode, topic, practiceMode: 'browse' })
+            }
             // Keyed on the subject so a second course card re-mounts the
             // generator on the new subject rather than leaving the first one
             // on screen: the requested code is only read on mount.

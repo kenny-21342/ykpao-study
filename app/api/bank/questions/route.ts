@@ -141,6 +141,7 @@ export async function GET(request: NextRequest) {
       variants: parseIntList(searchParams.get('variant'), 6, 1, 9),
       timezones: parseZoneList(searchParams.get('tz')),
       levels: parseIntList(searchParams.get('levels'), 5, 1, 5),
+      sort: searchParams.get('sort') === 'easiest' ? 'easiest' : searchParams.get('sort') === 'hardest' ? 'hardest' : 'paper',
       topic: searchParams.get('topic') || null,
       // Only a signed-in user has bookmarks; for anyone else the filter is a
       // no-op rather than an empty list, which would look like a broken page.

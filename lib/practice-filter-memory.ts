@@ -33,6 +33,8 @@ export type PracticeFilterMemory = {
   timezone: string;
   /** Comma list of levels 1-5, matched against sub-parts. */
   levels: string;
+  /** List order: paper order (''), or by difficulty ('easiest' | 'hardest'). */
+  sort: '' | 'easiest' | 'hardest';
   topic: string;
   onlyBookmarked: boolean;
   /** Hide questions this user has already attempted. */
@@ -56,6 +58,7 @@ export const EMPTY_MEMORY: PracticeFilterMemory = {
   variant: '',
   timezone: '',
   levels: '',
+  sort: '',
   topic: '',
   onlyBookmarked: false,
   hideDone: false,
@@ -149,6 +152,8 @@ export function parseMemory(raw: string | null | undefined): PracticeFilterMemor
     variant: variant!,
     timezone: timezone!,
     levels: levels!,
+    // Absent in payloads saved before sorting existed; those restore unsorted.
+    sort: record.sort === 'easiest' || record.sort === 'hardest' ? record.sort : '',
     topic: topic!,
     onlyBookmarked: record.onlyBookmarked,
     hideDone: record.hideDone === true,
