@@ -83,7 +83,7 @@ test('a past paper embeds via the browser\'s native PDF viewer', async ({ page }
   await page.goto(`/papers/${found!.id}`);
 
   // The viewer chrome first…
-  await expect(page.getByRole('link', { name: /past papers/i })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('link', { name: 'Back to past papers' })).toBeVisible({ timeout: 60_000 });
 
   // …then the native <object> embed pointed at the authenticated file route.
   // Its own content (canvas/iframe/plugin UI) lives in a browser-internal
