@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import CoursesGoalsPanel from './CoursesGoalsPanel';
 import AiProviderPanel from './AiProviderPanel';
+import ReminderPanel from './ReminderPanel';
 import { readUploadResult } from '@/lib/upload-client';
 import { prepareImageForUpload } from '@/lib/image-compress';
 
@@ -362,6 +363,8 @@ export default function AccountSettingsPage() {
         </div>
 
         <CoursesGoalsPanel />
+
+        <ReminderPanel />
 
         <AiProviderPanel />
 

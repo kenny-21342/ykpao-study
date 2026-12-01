@@ -55,6 +55,8 @@ model User {
   discussionFlagsResolved DiscussionFlag[]        @relation("FlagResolver")
   usageRecords            UsageRecord[]
   notifications           Notification[]
+  pushSubscriptions       PushSubscription[]
+  studyReminder           StudyReminder?
   sentNotifications       Notification[]          @relation("NotificationsFrom")
   schoolResources         SchoolResource[]
   schoolResourceFolders   SchoolResourceFolder[]  @relation("SchoolResourceFoldersCreated")
@@ -1977,4 +1979,40 @@ model BankQuestionPart {
   @@index([topic])
   @@index([difficulty])
   @@map("bank_question_parts")
+}
+
+// One browser/phone that agreed to receive push notifications (Web Push).
+// `endpoint` is the push service URL the browser handed out; it is unique per
+// install, so re-subscribing the same device updates the row.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  failures      Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// A student's daily study reminder: sent at `minuteOfDay` in their own
+// `timezone` (IANA name), at most once per local date, and not at all on a day
+// they have already practised.
+model StudyReminder {
+  userId      String   @id
+  enabled     Boolean  @default(true)
+  minuteOfDay Int // 0..1439, local time
+  timezone    String
+  lastSentOn  String? // local date YYYY-MM-DD of the last send (or skip)
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_reminders")
 }
