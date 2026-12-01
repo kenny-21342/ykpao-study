@@ -50,13 +50,13 @@ export default function StudyGuideDialog({
         aria-modal="true"
         aria-labelledby="study-guide-title"
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden bg-surface shadow-xl sm:rounded-lg sm:border sm:border-line"
+        className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden bg-surface shadow-overlay sm:rounded-lg sm:border sm:border-line"
       >
         <div className="flex items-center gap-2 border-b border-line px-5 py-3">
           <BookOpen className="h-5 w-5 text-accent-text" aria-hidden="true" />
           <h2 id="study-guide-title" className="min-w-0 flex-1 truncate text-base font-bold text-primary">
             {guide?.topic ?? 'Study guide'}
-            {guide?.hlOnly && <span className="ml-2 rounded bg-surface-raised px-1.5 py-0.5 text-xs font-semibold text-secondary">HL only</span>}
+            {guide?.hlOnly && <span className="ml-2 rounded-md bg-surface-raised px-1.5 py-0.5 text-xs font-semibold text-secondary">HL only</span>}
           </h2>
           <button type="button" onClick={onClose} aria-label="Close study guide" className="rounded-md p-1.5 text-muted hover:bg-surface-raised">
             <X className="h-5 w-5" />
