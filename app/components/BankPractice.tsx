@@ -19,6 +19,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PreviewNotice from './PreviewNotice';
 import SyllabusProgress from './SyllabusProgress';
+import StudyGuideDialog from './StudyGuideDialog';
 import { useSession } from 'next-auth/react';
 import { CheckCircle2, EyeOff, GraduationCap, Loader2, Search, Star } from 'lucide-react';
 import BankQuestionCard from './BankQuestionView';
@@ -382,6 +383,7 @@ export default function BankPractice({
   const pendingSubjectCode = useRef(initialSubjectCode);
   const pendingTopic = useRef(initialTopic);
   const [topic, setTopic] = useState('');
+  const [guideId, setGuideId] = useState<number | null>(null);
   /** What is in the search box, and the trimmed value the list was last asked for. */
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -1169,11 +1171,22 @@ export default function BankPractice({
         )}
       </div>
 
+      {guideId !== null && (
+        <StudyGuideDialog
+          guideId={guideId}
+          onClose={() => setGuideId(null)}
+          onOpenQuestion={(id) => {
+            setGuideId(null);
+            void openQuestion(id);
+          }}
+        />
+      )}
       {subject && (
         <SyllabusProgress
           key={subject}
           subjectId={subject}
           activeTopic={topic}
+          onOpenGuide={setGuideId}
           onPick={(picked) => {
             // The syllabus spans every exam year, so a year filter would hide
             // most of the topic's questions.

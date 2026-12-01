@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard, Users, ShieldCheck, Megaphone,
-  FolderOpen, Activity, ArrowLeft, Menu, X, Wallet, ListChecks,
+  FolderOpen, Activity, ArrowLeft, Menu, X, Wallet, ListChecks, BookOpen,
 } from 'lucide-react';
 import AdminDashboard from './sections/AdminDashboard';
 import UserManagement from './sections/UserManagement';
@@ -14,6 +14,7 @@ import ResourceManager from './sections/ResourceManager';
 import SystemMonitor from './sections/SystemMonitor';
 import AiAccessManager from './sections/AiAccessManager';
 import BankReview from './sections/BankReview';
+import StudyGuideReview from './sections/StudyGuideReview';
 
 type Section =
   | 'dashboard'
@@ -21,6 +22,7 @@ type Section =
   | 'ai-access'
   | 'moderation'
   | 'bank-review'
+  | 'study-guides'
   | 'announcements'
   | 'resources'
   | 'system';
@@ -31,6 +33,7 @@ const NAV: { key: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { key: 'ai-access', label: 'AI Access', icon: Wallet },
   { key: 'moderation', label: 'Moderation', icon: ShieldCheck },
   { key: 'bank-review', label: 'Bank Review', icon: ListChecks },
+  { key: 'study-guides', label: 'Study Guides', icon: BookOpen },
   { key: 'announcements', label: 'Announcements', icon: Megaphone },
   { key: 'resources', label: 'Resources', icon: FolderOpen },
   { key: 'system', label: 'System', icon: Activity },
@@ -124,6 +127,7 @@ export default function AdminPanel() {
           {section === 'ai-access' && <AiAccessManager />}
           {section === 'moderation' && <ContentModeration />}
           {section === 'bank-review' && <BankReview />}
+          {section === 'study-guides' && <StudyGuideReview />}
           {section === 'announcements' && <AnnouncementManager />}
           {section === 'resources' && <ResourceManager />}
           {section === 'system' && <SystemMonitor />}

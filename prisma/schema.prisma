@@ -2016,3 +2016,26 @@ model StudyReminder {
 
   @@map("study_reminders")
 }
+
+// A study guide for one syllabus topic, drafted by a model from the official
+// subject guide and the bank's own questions and mark schemes, then reviewed
+// by an admin. Students see only `published` guides.
+model StudyGuide {
+  id          Int       @id @default(autoincrement())
+  subjectCode String // bank subject code, e.g. "economics"
+  topic       String // official topic name, as tagged on questions
+  hlOnly      Boolean   @default(false)
+  bodyMd      String
+  // Question ids the draft cites, so the page can link straight to them.
+  questionIds Int[]     @default([])
+  status      String    @default("draft") // draft | published
+  model       String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([subjectCode, topic])
+  @@index([status])
+  @@map("study_guides")
+}

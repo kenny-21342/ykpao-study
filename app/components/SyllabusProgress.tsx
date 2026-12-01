@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, ListChecks, Loader2 } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, ListChecks, Loader2 } from 'lucide-react';
 import type { TopicProgress } from '@/lib/syllabus-progress';
 
 type Order = 'syllabus' | 'weakest' | 'untouched';
@@ -22,15 +22,31 @@ export default function SyllabusProgress({
   subjectId,
   activeTopic,
   onPick,
+  onOpenGuide,
 }: {
   subjectId: string;
   activeTopic: string;
   onPick: (topic: string) => void;
+  onOpenGuide: (guideId: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [topics, setTopics] = useState<TopicProgress[] | null>(null);
   const [error, setError] = useState(false);
   const [order, setOrder] = useState<Order>('syllabus');
+  const [guides, setGuides] = useState<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/study-guides?subject=${encodeURIComponent(subjectId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { guides: Array<{ id: number; topic: string }> } | null) => {
+        if (!cancelled && data) setGuides(new Map(data.guides.map((g) => [g.topic, g.id])));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [subjectId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,15 +120,16 @@ export default function SyllabusProgress({
             {rows.map((row) => {
               const share = row.total ? row.done / row.total : 0;
               const active = row.topic === activeTopic;
+              const guideId = guides.get(row.topic);
               return (
-                <li key={row.topic}>
+                <li key={row.topic} className="flex items-start gap-1">
                   <button
                     type="button"
                     onClick={() => onPick(active ? '' : row.topic)}
                     aria-pressed={active}
                     title={active ? 'Show all topics again' : `Practise ${row.topic}`}
                     aria-label={active ? `${row.topic}: show all topics again` : `Practise ${row.topic}`}
-                    className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-left ${
+                    className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-left ${
                       active ? 'bg-accent-subtle' : 'hover:bg-surface-raised'
                     }`}
                   >
@@ -132,12 +149,23 @@ export default function SyllabusProgress({
                       />
                     </span>
                   </button>
+                  {guideId && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenGuide(guideId)}
+                      aria-label={`Study guide: ${row.topic}`}
+                      title="Study guide"
+                      className="mt-1 shrink-0 rounded-md p-1.5 text-accent-text hover:bg-surface-raised"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            Done counts questions you have attempted; the percentage is your latest marked score.
+            Done counts questions you have attempted; the percentage is your latest marked score.{guides.size > 0 && ' The book icon opens the topic\'s study guide.'}
           </p>
         </div>
       )}
