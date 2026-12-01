@@ -28,6 +28,7 @@ import NotificationBell from './NotificationBell';
 import StudyCoach from './StudyCoach';
 import MaterialsHub from './MaterialsHub';
 import DailyChallenge from './DailyChallenge';
+import TodaysTen from './TodaysTen';
 import CourseShortcuts from '@/app/components/CourseShortcuts';
 import AnnouncementBanner from './AnnouncementBanner';
 import AiKeyPrompt from './AiKeyPrompt';
@@ -914,6 +915,12 @@ export default function SmartEduPlatform() {
                 </section>
 
                 <div className="space-y-6">
+                  {isAuthenticated && (
+                    <TodaysTen
+                      onOpenQuestion={(bankQuestionId) =>
+                        openRoute({ tab: 'practice', bankQuestionId, practiceMode: 'practice' })}
+                    />
+                  )}
                   <DailyChallenge />
                 </div>
               </div>

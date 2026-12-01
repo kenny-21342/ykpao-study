@@ -18,6 +18,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import PreviewNotice from './PreviewNotice';
+import SyllabusProgress from './SyllabusProgress';
 import { useSession } from 'next-auth/react';
 import { CheckCircle2, EyeOff, GraduationCap, Loader2, Search, Star } from 'lucide-react';
 import BankQuestionCard from './BankQuestionView';
@@ -1159,12 +1160,28 @@ export default function BankPractice({
             className="col-span-2 rounded-md border border-strong px-2 py-1.5 text-sm bg-surface sm:col-span-3"
           >
             <option value="">All topics</option>
+            {/* A topic picked from Syllabus progress may come from a part only. */}
+            {topic && !filters.topics.includes(topic) && <option value={topic}>{topic}</option>}
             {filters.topics.map((option) => (
               <option key={option} value={option}>{option}</option>
             ))}
           </select>
         )}
       </div>
+
+      {subject && (
+        <SyllabusProgress
+          key={subject}
+          subjectId={subject}
+          activeTopic={topic}
+          onPick={(picked) => {
+            // The syllabus spans every exam year, so a year filter would hide
+            // most of the topic's questions.
+            if (picked) setYear('');
+            changeFilter(setTopic)(picked);
+          }}
+        />
+      )}
 
       {/* A student can set a background photo; bare labels and outline-only
           chips vanished into it. A solid panel keeps them readable on any

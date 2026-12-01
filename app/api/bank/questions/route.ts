@@ -18,6 +18,7 @@ import { LearnerContextError } from '@/lib/learner-context';
 import { parseIntList, parseZoneList } from '@/lib/bank-filter-clauses';
 import { parsePositiveInt } from '@/lib/query-params';
 import { reportError } from '@/lib/error-reporting';
+import { syllabusProgress } from '@/lib/syllabus-progress';
 import {
   getBankQuestion,
   getBankSubject,
@@ -80,6 +81,15 @@ export async function GET(request: NextRequest) {
         ...(await listBankFilters(subjectCodes, searchParams.get('subject'), intParam(searchParams.get('year')))),
         scope: courseScope,
       });
+    }
+
+    if (action === 'syllabus') {
+      // Every topic of one subject with this student's progress through it.
+      const subjectId = intParam(searchParams.get('subject'));
+      if (!subjectId) {
+        return NextResponse.json({ error: 'Choose a subject.' }, { status: 400 });
+      }
+      return NextResponse.json({ topics: await syllabusProgress(subjectId, user.id) });
     }
 
     if (action === 'question') {
