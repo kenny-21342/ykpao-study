@@ -56,6 +56,11 @@ async function candidatesFor(subjectIds: number[], userId: string, seed: string,
       )
       AND q.status = 'published'
       AND q.difficulty IS NOT NULL
+      -- The current-guide re-tag files content the syllabus dropped here.
+      AND NOT EXISTS (
+        SELECT 1 FROM bank_question_topics rt JOIN bank_topics t ON t.id = rt."topicId"
+        WHERE rt."questionId" = q.id AND t.name = 'Retired syllabus content'
+      )
       AND q."totalMarks" BETWEEN 1 AND ${MAX_QUESTION_MARKS}
       AND NOT EXISTS (
         SELECT 1 FROM bank_question_attempts a

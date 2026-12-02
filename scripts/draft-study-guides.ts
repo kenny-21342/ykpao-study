@@ -1,7 +1,10 @@
 /**
  * Draft study guides, one per syllabus topic, into `study_guides` as drafts.
  *
- *   npx tsx --env-file=.env scripts/draft-study-guides.ts USER_ID GUIDE_JSON [--topic "2.5 ..."] [--force] [--limit N]
+ *   npx tsx --env-file=.env scripts/draft-study-guides.ts USER_ID GUIDE_JSON [--topic "2.5 ..."] [--force] [--thin] [--limit N]
+ *
+ * --thin re-drafts only unreviewed drafts that cite one past question or none
+ * (worth re-running once more questions are tagged to their topics).
  *
  * GUIDE_JSON holds the official guide split by topic:
  *   { subject: "economics", topics: [{ topic, hlOnly, guide }] }
@@ -113,7 +116,8 @@ async function main() {
   const [userId, guidePath] = process.argv.slice(2);
   if (!userId || !guidePath) throw new Error('usage: USER_ID GUIDE_JSON [--topic NAME] [--force] [--limit N]');
   const only = arg('--topic');
-  const force = process.argv.includes('--force');
+  const thin = process.argv.includes('--thin');
+  const force = process.argv.includes('--force') || thin;
   const limit = Number(arg('--limit') ?? Infinity);
   const file = JSON.parse(readFileSync(guidePath, 'utf8')) as GuideFile;
   const subject = SUBJECT_LABEL[file.subject] ?? file.subject;
@@ -127,8 +131,9 @@ async function main() {
     if (only && t.topic !== only) continue;
     const existing = await prisma.studyGuide.findUnique({
       where: { subjectCode_topic: { subjectCode: file.subject, topic: t.topic } },
-      select: { status: true },
+      select: { status: true, reviewedAt: true, questionIds: true },
     });
+    if (thin && (!existing || existing.reviewedAt || existing.questionIds.length > 1)) continue;
     if (existing?.status === 'published') { console.log(`skip (published): ${t.topic}`); continue; }
     if (existing && !force) { console.log(`skip (draft exists): ${t.topic}`); continue; }
     todo.push(t);

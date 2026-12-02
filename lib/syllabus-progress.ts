@@ -50,6 +50,8 @@ export async function syllabusProgress(subjectId: number, userId: string): Promi
     GROUP BY l.topic
   `);
   return rows
+    // Not a syllabus point: the re-tag's label for content the guide dropped.
+    .filter((row) => row.topic !== 'Retired syllabus content')
     .map((row) => ({ ...row, score: row.score === null ? null : Math.round(row.score * 100) / 100 }))
     .sort((a, b) => compareSyllabusTopics(a.topic, b.topic));
 }
