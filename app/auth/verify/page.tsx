@@ -67,7 +67,10 @@ function VerifyView() {
     if (!token || redeemed.current) return;
     redeemed.current = true;
 
-    let cancelled = false;
+    // No cancel-on-cleanup: in development React mounts, cleans up and
+    // re-mounts, and the guard above stops the second run from posting again.
+    // Cancelling here would discard the only request's answer and leave the
+    // page on "Confirming" for good.
     (async () => {
       try {
         const res = await fetch('/api/auth/verify', {
@@ -76,7 +79,6 @@ function VerifyView() {
           body: JSON.stringify({ token }),
         });
         const data = await res.json().catch(() => ({}));
-        if (cancelled) return;
         if (res.ok) {
           setStatus('done');
         } else {
@@ -84,15 +86,10 @@ function VerifyView() {
           setStatus('failed');
         }
       } catch {
-        if (cancelled) return;
         setError('We could not reach the server. Please try again in a moment.');
         setStatus('failed');
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [token]);
 
   const handleResend = async (e: React.FormEvent) => {
