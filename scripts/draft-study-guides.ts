@@ -27,7 +27,10 @@ import { formatQuestionCode } from '../lib/bank-search';
 type GuideTopic = { topic: string; hlOnly: boolean; guide: string };
 type GuideFile = { subject: string; topics: GuideTopic[] };
 
-const SUBJECT_LABEL: Record<string, string> = { economics: 'IB Diploma Economics (first assessment 2022)' };
+const SUBJECT_LABEL: Record<string, string> = {
+  economics: 'IB Diploma Economics (first assessment 2022)',
+  physics: 'IB Diploma Physics (first assessment 2025)',
+};
 
 function arg(name: string): string | null {
   const i = process.argv.indexOf(name);

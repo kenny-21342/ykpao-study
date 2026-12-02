@@ -94,7 +94,7 @@ export default function StudyGuideDialog({
                 </div>
               )}
               <p className="mt-6 text-xs text-muted">
-                Written for this site from the IB Economics guide&apos;s topic outline and past mark schemes, and checked before publishing.
+                Written for this site from the official IB subject guide&apos;s topic outline and past mark schemes, and checked before publishing.
               </p>
             </>
           )}
