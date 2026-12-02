@@ -10,6 +10,7 @@
  *   node --env-file=.env.neon --env-file=.env --env-file=.env.r2 scripts/apply-paper-guides.mjs           # verify + check bucket
  *   node ... scripts/apply-paper-guides.mjs --trial   # insert, report, roll back
  *   node ... scripts/apply-paper-guides.mjs --apply   # back up ids, then insert
+ *   add --path-prefix /home/kenny_lhs/smart-edu=/Users/kenny_lhs/smart-edu when run against a VPS/iMac extract.db
  *
  * The page images must already be in the bucket (upload them first with
  *   scripts/upload-bank-assets.ts --shas FILE   -- `--write-shas FILE` writes the list),
@@ -38,6 +39,16 @@ if (!url) {
 }
 
 const src = new Database('pdf_extraction/bank/extract.db', { readonly: true });
+
+/*
+ * --path-prefix FROM=TO: production stores the paths of the machine that first
+ * extracted a paper (the laptop's /Users/kenny_lhs/...). An extract.db on the
+ * VPS or the iMac has /home/kenny_lhs/... for the same file.
+ */
+const prefixIdx = args.indexOf('--path-prefix');
+const [prefixFrom, prefixTo] = prefixIdx >= 0 ? (args[prefixIdx + 1] ?? '').split('=') : [null, null];
+const rewritePath = (path) =>
+  prefixFrom && prefixTo !== undefined && path.startsWith(prefixFrom) ? prefixTo + path.slice(prefixFrom.length) : path;
 const client = new pg.Client(pgConfig(url));
 client.on('error', (error) => console.warn(`  (database connection dropped: ${error.message})`));
 await client.connect();
@@ -63,7 +74,7 @@ try {
   let alreadyDone = 0;
   const seenPaper = new Set();
   for (const row of local) {
-    const id = paperId.get(row.path);
+    const id = paperId.get(rewritePath(row.path));
     if (id === undefined) {
       if (!seenPaper.has(row.path)) notInProduction += 1;
       seenPaper.add(row.path);

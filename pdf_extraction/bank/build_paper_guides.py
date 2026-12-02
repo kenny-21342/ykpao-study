@@ -105,9 +105,24 @@ def pick_ms(connection: sqlite3.Connection, qp_id: int, qp_path: str):
         return None, "no mark-scheme pdf"
     best = max(fit for fit, _ in options)
     top = [row for fit, row in options if fit == best]
+    if len(top) > 1:
+        # Several schemes for one sitting (IB History paper 3 has one per
+        # region): keep the one whose file name carries the paper's own words.
+        want = _name_words(qp_path)
+        scored = [(len(want & _name_words(row["source_path"])), row) for row in top]
+        best_words = max(score for score, _ in scored)
+        top = [row for score, row in scored if score == best_words]
     if len(top) != 1:
         return None, "ambiguous mark-scheme pdfs"
     return top[0], None
+
+
+_GENERIC = {"paper", "markscheme", "hl", "sl", "hlsl", "tz0", "tz1", "tz2", "tz3", "pdf", "of", "and", "the", "ms", "qp"}
+
+
+def _name_words(path: str) -> set[str]:
+    stem = Path(path).stem.lower()
+    return {w for w in re.split(r"[^a-z0-9]+", stem) if w and w not in _GENERIC and not w.isdigit()}
 
 
 def render_pages(pdf_path: Path, asset_root: Path) -> list[tuple[int, object]]:
