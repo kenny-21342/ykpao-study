@@ -18,7 +18,10 @@ import { prisma } from '../lib/prisma';
 import { chat } from '../lib/ai';
 import { requireTextAi } from '../lib/ai-credentials';
 
-const MAX_LEN = 120;
+/** Asked for in the prompt; the list row truncates, with the full line on hover. */
+const MAX_LEN = 110;
+/** Hard ceiling for a kept line: a little over the target is still one good line. */
+const KEEP_LEN = 170;
 const BODY_CHARS = 1400;
 
 function arg(name: string): string | null {
@@ -68,7 +71,7 @@ ${items}`;
 export function cleanLine(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const line = raw.replace(/\s+/g, ' ').trim().replace(/\.$/, '');
-  if (line.length < 8 || line.length > MAX_LEN) return null;
+  if (line.length < 8 || line.length > KEEP_LEN) return null;
   if (/^this question/i.test(line) || /\$|\\\(|\*\*/.test(line)) return null;
   return line;
 }
@@ -125,7 +128,10 @@ async function main() {
         for (const r of rows) {
           const line = cleanLine(parsed[String(r.id)]);
           if (line) lines.push([r.id, line]);
-          else rejected += 1;
+          else {
+            rejected += 1;
+            if (dry) console.log(`${r.id}\tREJECTED: ${JSON.stringify(parsed[String(r.id)] ?? null).slice(0, 200)}`);
+          }
         }
         if (dry) {
           for (const [id, line] of lines) console.log(`${id}\t${line}`);
