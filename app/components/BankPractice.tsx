@@ -48,6 +48,8 @@ type Summary = {
   hasText: boolean;
   hasMarkScheme: boolean;
   done: boolean;
+  /** One line on what the question asks; null until the summary pass reaches it. */
+  summary: string | null;
   glimpse: {
     topics: string[];
     tags: string[];
@@ -1367,6 +1369,11 @@ export default function BankPractice({
                     </span>
                   )}
                 </span>
+                {question.summary && (
+                  <span className="block truncate text-xs text-secondary" title={question.summary}>
+                    {question.summary}
+                  </span>
+                )}
                 <span className="block truncate text-xs text-muted">
                   {question.paper.subject} · {paperLabel(question.paper)}
                 </span>

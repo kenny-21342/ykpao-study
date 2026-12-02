@@ -733,9 +733,12 @@ export default function SmartEduPlatform() {
                       one. A greeting rather than the word "Dashboard": the
                       sidebar already says which view this is. */}
                   <h1 className="text-3xl font-bold text-primary">
-                    {isSessionLoading
-                      ? 'Welcome back!'
-                      : `Welcome back, ${user?.name?.split(' ')[0] ?? 'Student'}!`}
+                    {/* "Back" only once there is something to come back to:
+                        a first visit (nothing answered, no activity) is a
+                        welcome, not a return. */}
+                    {`${stats && stats.questionsAnswered === 0 && activity.length === 0 ? 'Welcome' : 'Welcome back'}${
+                      isSessionLoading ? '' : `, ${user?.name?.split(' ')[0] ?? 'Student'}`
+                    }!`}
                   </h1>
                   <p className="mt-1 text-sm text-secondary">One next step, then the next.</p>
                 </div>

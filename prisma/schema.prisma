@@ -1514,6 +1514,8 @@ model BankQuestion {
   textAuditedAt       DateTime?
   // Printed section of the paper ("A", "B"), from the PDF's headings; null = none or unplaced.
   section             String?
+  // One-line AI summary for the Practice list (scripts/summarize-questions.ts); null = not written yet.
+  summary             String?
   // Mirrors PastPaperQuestion.hasDiagram -- routes grading to gradeWithVision
   // instead of OCR-then-text-grade, since a diagram/graph/circuit answer has
   // no text for OCR to usefully extract.

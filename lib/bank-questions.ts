@@ -669,6 +669,7 @@ export async function listBankQuestions(options: {
         bodyMd: true,
         difficulty: true,
         difficultyRationale: true,
+        summary: true,
         // One row is enough to know it has been attempted.
         ...(options.doneFor
           ? { attempts: { where: { userId: options.doneFor }, take: 1, select: { id: true } } }
@@ -707,6 +708,7 @@ export async function listBankQuestions(options: {
       hasText: row.bodyMd.trim().length > 0,
       hasMarkScheme: row.markScheme?.status === 'published',
       done: ((row as { attempts?: unknown[] }).attempts?.length ?? 0) > 0,
+      summary: row.summary?.trim() || null,
       glimpse: {
         topics: row.topics.map((link) => link.topic.name).sort(),
         tags: row.tags.map((link) => link.tag.label),
