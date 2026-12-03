@@ -2,7 +2,11 @@
  * Write the one-line summary shown under each question in the Practice list.
  *
  *   npx tsx --env-file=.env scripts/summarize-questions.ts USER_ID [--limit N] [--subject CODE]
- *        [--batch 25] [--workers 4] [--dry] [--redo]
+ *        [--batch 25] [--workers 4] [--dry] [--redo] [--shared] [--model NAME]
+ *
+ * --shared spends the platform's shared gateway key (SHARED_AI_*) instead of
+ * USER_ID's own key; --model overrides the model either way. A failed batch is
+ * retried with backoff, because the shared gateway answers 429 when busy.
  *
  * Only published question-paper rows with text, and only where `summary` is
  * null (unless --redo), so a stopped run picks up where it left off. Questions
@@ -16,13 +20,15 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { chat } from '../lib/ai';
-import { requireTextAi } from '../lib/ai-credentials';
+import { requireTextAi, sharedTextCredential } from '../lib/ai-credentials';
 
 /** Asked for in the prompt; the list row truncates, with the full line on hover. */
 const MAX_LEN = 110;
 /** Hard ceiling for a kept line: a little over the target is still one good line. */
 const KEEP_LEN = 170;
 const BODY_CHARS = 1400;
+/** Backoff between attempts at one batch. */
+const RETRY_WAITS_MS = [15_000, 60_000, 180_000];
 
 function arg(name: string): string | null {
   const i = process.argv.indexOf(name);
@@ -86,9 +92,18 @@ async function main() {
   const dry = process.argv.includes('--dry');
   const redo = process.argv.includes('--redo');
 
-  const access = await requireTextAi(userId);
-  if (!access.ok) throw new Error(access.error);
-  const credential = access.credential;
+  let credential;
+  if (process.argv.includes('--shared')) {
+    const shared = sharedTextCredential();
+    if (!shared) throw new Error('no shared AI key configured (SHARED_AI_API_KEY)');
+    credential = shared;
+  } else {
+    const access = await requireTextAi(userId);
+    if (!access.ok) throw new Error(access.error);
+    credential = access.credential;
+  }
+  const modelOverride = arg('--model');
+  if (modelOverride) credential = { ...credential, model: modelOverride };
 
   let cursor = 0;
   let taken = 0;
@@ -118,11 +133,21 @@ async function main() {
       const rows = await claim();
       if (rows.length === 0) return;
       try {
-        const reply = await chat([{ role: 'user', content: buildPrompt(rows) }], {
-          credential, temperature: 0.2, maxTokens: 60 * rows.length + 200, noThinking: true,
-          jsonResponse: true, budgetMs: 180_000,
-          onUsage: (u) => { promptTokens += u.promptTokens; completionTokens += u.completionTokens; },
-        });
+        let reply = '';
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            reply = await chat([{ role: 'user', content: buildPrompt(rows) }], {
+              credential, temperature: 0.2, maxTokens: 60 * rows.length + 200, noThinking: true,
+              jsonResponse: true, budgetMs: 180_000,
+              onUsage: (u) => { promptTokens += u.promptTokens; completionTokens += u.completionTokens; },
+            });
+            break;
+          } catch (error) {
+            // An empty balance will not refill by waiting; anything else (429, timeout) might.
+            if (attempt >= RETRY_WAITS_MS.length || /\(402\)/.test((error as Error).message)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS_MS[attempt]));
+          }
+        }
         const parsed = JSON.parse(reply.replace(/^```(?:json)?\s*|\s*```$/g, '')) as Record<string, unknown>;
         const lines: Array<[number, string]> = [];
         for (const r of rows) {
