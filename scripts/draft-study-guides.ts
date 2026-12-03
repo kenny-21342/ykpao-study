@@ -14,14 +14,15 @@
  * mark schemes for the topic. Nothing is shown to students until an admin
  * publishes it (Admin -> Study guides).
  *
- * Spends tokens on USER_ID's AI access (requireTextAi). An existing draft is
+ * Spends tokens on USER_ID's AI access (requireTextAi), or with --shared on the
+ * platform's shared gateway key; --model NAME overrides the model. An existing draft is
  * replaced only with --force; a published guide is never overwritten.
  */
 import { readFileSync } from 'node:fs';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { chat } from '../lib/ai';
-import { requireTextAi } from '../lib/ai-credentials';
+import { requireTextAi, sharedTextCredential } from '../lib/ai-credentials';
 import { formatQuestionCode } from '../lib/bank-search';
 
 type GuideTopic = { topic: string; hlOnly: boolean; guide: string };
@@ -117,7 +118,7 @@ Rules: accurate, concise, written for a 17-year-old; real-world examples only wh
 
 async function main() {
   const [userId, guidePath] = process.argv.slice(2);
-  if (!userId || !guidePath) throw new Error('usage: USER_ID GUIDE_JSON [--topic NAME] [--force] [--limit N]');
+  if (!userId || !guidePath) throw new Error('usage: USER_ID GUIDE_JSON [--topic NAME] [--force] [--thin] [--limit N] [--shared] [--model NAME]');
   const only = arg('--topic');
   const thin = process.argv.includes('--thin');
   const force = process.argv.includes('--force') || thin;
@@ -125,9 +126,18 @@ async function main() {
   const file = JSON.parse(readFileSync(guidePath, 'utf8')) as GuideFile;
   const subject = SUBJECT_LABEL[file.subject] ?? file.subject;
 
-  const access = await requireTextAi(userId);
-  if (!access.ok) throw new Error(access.error);
-  const credential = access.credential;
+  let credential;
+  if (process.argv.includes('--shared')) {
+    const shared = sharedTextCredential();
+    if (!shared) throw new Error('no shared AI key configured (SHARED_AI_API_KEY)');
+    credential = shared;
+  } else {
+    const access = await requireTextAi(userId);
+    if (!access.ok) throw new Error(access.error);
+    credential = access.credential;
+  }
+  const modelOverride = arg('--model');
+  if (modelOverride) credential = { ...credential, model: modelOverride };
 
   const todo: GuideTopic[] = [];
   for (const t of file.topics) {
