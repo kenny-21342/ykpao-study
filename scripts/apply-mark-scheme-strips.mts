@@ -59,6 +59,9 @@ const shasPath = shasIdx >= 0 ? args[shasIdx + 1] : null;
 const sourceIdx = args.indexOf('--source');
 const sourcePath = sourceIdx >= 0 && args[sourceIdx + 1] ? args[sourceIdx + 1] : 'pdf_extraction/bank/extract.db';
 const skipStorageCheck = args.includes('--no-storage-check');
+// Also fill mark schemes whose question is still awaiting review, so a question
+// an admin publishes later does not arrive with a text-only mark scheme.
+const includeHeld = args.includes('--include-held');
 
 const BATCH = 1000;
 const HEAD_CONCURRENCY = 16;
@@ -128,7 +131,8 @@ try {
   const { rows: empty } = await client.query(`
     SELECT ms.id AS ms_id, p."sourcePath" AS source_path, ms."rootNumber" AS root, p.board
     FROM bank_mark_schemes ms
-    JOIN bank_questions bq ON bq.id = ms."questionId" AND bq.status = 'published'
+    JOIN bank_questions bq ON bq.id = ms."questionId"
+      AND bq.status IN (${includeHeld ? "'published', 'needs_review'" : "'published'"})
     JOIN bank_papers p ON p.id = bq."paperId"
     WHERE ms.status = 'published'
       AND coalesce(btrim(ms."answerLetter"), '') = ''

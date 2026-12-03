@@ -29,7 +29,7 @@ try {
   const { rows: empty } = await client.query(`
     SELECT p."sourcePath" path, q."rootNumber" root FROM bank_mark_schemes ms
     JOIN bank_questions q ON q.id = ms."questionId" JOIN bank_papers p ON p.id = q."paperId"
-    WHERE ms.status='published' AND q.status='published' AND coalesce(btrim(ms."answerLetter"),'')=''
+    WHERE ms.status='published' AND q.status IN (${process.argv.includes('--include-held') ? "'published','needs_review'" : "'published'"}) AND coalesce(btrim(ms."answerLetter"),'')=''
       AND NOT EXISTS (SELECT 1 FROM bank_mark_scheme_strips s WHERE s."markSchemeId"=ms.id)`);
   const want = new Map();
   const q = src.prepare(`SELECT a.sha256,a.kind,a.relative_path,a.width,a.height,a.byte_size,a.source_page,a.bbox,a.source_dpi
