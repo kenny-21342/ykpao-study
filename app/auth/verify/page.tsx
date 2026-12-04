@@ -153,7 +153,7 @@ function VerifyView() {
       title="Confirm your email"
       subtitle={
         status === 'failed'
-          ? 'That link has already been used or has expired.'
+          ? 'Sign in, or send yourself a new link.'
           : 'Enter your address and we will send you a new link.'
       }
     >
