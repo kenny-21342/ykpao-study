@@ -5,6 +5,7 @@
  *   node --env-file=.env scripts/apply-retag.mjs RESULTS.jsonl            # report only
  *   node --env-file=.env scripts/apply-retag.mjs RESULTS.jsonl --trial    # first batches, rolled back
  *   node --env-file=.env scripts/apply-retag.mjs RESULTS.jsonl --apply
+ *   node --env-file=.env scripts/apply-retag.mjs RESULTS.jsonl --apply --from 24   # resume
  *
  * Kenny, 28 Nov: "tag all past questions against current guide, or if not
  * possible, tag it as 'Retired syllabus content'". So unlike
@@ -51,7 +52,8 @@ const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}
 const results = new Map();
 for (const line of readFileSync(source, 'utf8').split('\n')) {
   if (!line.trim()) continue;
-  const row = JSON.parse(line);
+  // Postgres text cannot hold NUL, and a model rationale occasionally carries one.
+  const row = JSON.parse(line, (_, v) => (typeof v === 'string' ? v.replaceAll('\u0000', '') : v));
   results.set(row.questionId, row);
 }
 const work = [];
@@ -64,7 +66,9 @@ for (const row of results.values()) {
   }
   if (weights.size === 0) { noTopic += 1; continue; }
   const total = [...weights.values()].reduce((a, b) => a + b, 0);
-  const realParts = (row.parts ?? []).filter((p) => p.label !== WHOLE);
+  // A result can repeat a label (a misread paper); there is one row per label, so the first wins.
+  const seen = new Set();
+  const realParts = (row.parts ?? []).filter((p) => p.label !== WHOLE && !seen.has(p.label) && seen.add(p.label));
   work.push({
     id: row.questionId,
     topics: [...weights].map(([name, w]) => ({ name, confidence: Math.round((w / total) * 1000) / 1000 })),
@@ -85,7 +89,11 @@ const batches = [];
 for (let i = 0; i < work.length; i += BATCH) batches.push(work.slice(i, i + BATCH));
 const limit = trial ? Math.min(TRIAL_BATCHES, batches.length) : apply ? batches.length : 0;
 
-for (let b = 0; b < limit; b += 1) {
+// --from N resumes at batch N (1-based) after a failure; earlier batches are already committed.
+const from = args.includes('--from') ? Number(args[args.indexOf('--from') + 1]) - 1 : 0;
+if (!Number.isInteger(from) || from < 0) { console.error('--from needs a batch number'); process.exit(1); }
+
+for (let b = from; b < limit; b += 1) {
   const batch = batches[b];
   const ids = batch.map((w) => w.id);
   await client.query('BEGIN');
