@@ -153,7 +153,7 @@ function VerifyView() {
       title="Confirm your email"
       subtitle={
         status === 'failed'
-          ? 'That link did not work. Send yourself a new one.'
+          ? 'That link has already been used or has expired.'
           : 'Enter your address and we will send you a new link.'
       }
     >
@@ -161,6 +161,26 @@ function VerifyView() {
         <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3 mb-6">
           <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
           <p className="text-sm text-danger">{error}</p>
+        </div>
+      )}
+
+      {/* A link works once: the token row is deleted as it is redeemed, so a
+          second open (phone after laptop, a double tap) cannot be told apart
+          from a bad link. Six students hit this on 3 Dec right after signing
+          up, with their accounts already confirmed -- say so before offering a
+          new link, so nobody concludes their sign-up failed. */}
+      {status === 'failed' && !sentMessage && (
+        <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg mb-6 text-sm text-accent-text">
+          <p className="font-semibold">Already opened this link once?</p>
+          <p className="mt-1 leading-relaxed">
+            Then your email is already confirmed &mdash; each link only works the first time. Just sign in.
+          </p>
+          <Link
+            href="/auth/login"
+            className="mt-3 block w-full text-center py-3 px-4 rounded-lg font-semibold text-accent-fg bg-accent hover:bg-accent-hover transition"
+          >
+            Go to sign in
+          </Link>
         </div>
       )}
 

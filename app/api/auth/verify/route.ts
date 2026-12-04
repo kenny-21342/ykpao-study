@@ -18,7 +18,7 @@ const Body = z.object({
  * tell someone holding a guessed token which guesses were interesting.
  */
 const INVALID_TOKEN =
-  'This confirmation link is invalid or has expired. Request a new one below.';
+  'This confirmation link has already been used or has expired.';
 
 /**
  * POST /api/auth/verify — redeem a confirmation link.
