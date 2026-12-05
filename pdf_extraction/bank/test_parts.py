@@ -77,7 +77,9 @@ class TopicMatchingTests(unittest.TestCase):
     def test_topic_survives_control_bytes_in_the_dash(self):
         topics = ["Depth study C: Russia, 1905\u201341", "Depth study D: The United States, 1919\u201341"]
         for answer, want in [("Depth study C: Russia, 1905\x1b[34m\u201341", topics[0]),
-                             ("Depth study D: The United States, 1919\x1f41", topics[1])]:
+                             ("Depth study D: The United States, 1919\x1f41", topics[1]),
+                             ("Depth study D: The United States, 1919\x0e1\x0341", topics[1]),
+                             ("Depth study D: The United States, 1919\x131", topics[1])]:
             parts = parse_response({"parts": [{"label": "whole", "topic": answer, "difficulty": 3}]},
                                    [{"label": "whole"}], topics)
             self.assertEqual(parts[0]["topic"], want)

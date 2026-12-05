@@ -148,6 +148,15 @@ def _match_topic(answer: Any, allowed: dict[str, str]) -> str | None:
         hits = {name for k, name in allowed.items() if k.endswith(key) or key.endswith(k)}
         if len(hits) == 1:
             return hits.pop()
+    # Last resort, letters only: the model garbles the en dash in "1919\u201341" into
+    # stray bytes and digits ("1919\\x0e1\\x0341"). Still one listed topic or nothing.
+    letters = "".join(ch for ch in key if not ch.isdigit())
+    if len(letters) >= 8:
+        hits = {name for k, name in allowed.items()
+                if (kl := "".join(ch for ch in k if not ch.isdigit())) == letters
+                or (len(letters) >= 12 and (kl.endswith(letters) or letters.endswith(kl)))}
+        if len(hits) == 1:
+            return hits.pop()
     return None
 
 
