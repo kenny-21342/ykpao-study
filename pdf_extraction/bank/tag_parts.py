@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 import time
@@ -120,17 +121,19 @@ def build_user_text(body_md: str, parts: list[dict[str, Any]], topics: list[str]
     )
 
 
-_PUNCT = str.maketrans({"\u2013": "-", "\u2014": "-", "\u2212": "-", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def _topic_key(text: str) -> str:
-    """Compare topic names the way a reader would: dash, quote and space style do not count.
+    """Compare topic names the way a reader would: only letters and digits count.
 
     The official lists use en dashes and curly apostrophes ("Russia, 1905\u201341");
-    models often answer with "-" and "'", and an exact match threw those answers
-    away -- 403 IGCSE History questions were left with no topic on 3 Dec.
+    models answer with "-" and "'", and sometimes with terminal colour codes or
+    control bytes in place of the dash ("1905\\x1b[34m\u201341", "1919\\x1f41").
+    An exact match threw all of those away -- 403 IGCSE History questions on
+    3 Dec, 266 more on 5 Dec.
     """
-    return " ".join(text.translate(_PUNCT).split()).casefold()
+    return "".join(ch for ch in _ANSI.sub("", text).casefold() if ch.isalnum())
 
 
 def _match_topic(answer: Any, allowed: dict[str, str]) -> str | None:
