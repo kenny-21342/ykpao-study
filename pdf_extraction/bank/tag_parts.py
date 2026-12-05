@@ -120,9 +120,37 @@ def build_user_text(body_md: str, parts: list[dict[str, Any]], topics: list[str]
     )
 
 
+_PUNCT = str.maketrans({"\u2013": "-", "\u2014": "-", "\u2212": "-", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+
+
+def _topic_key(text: str) -> str:
+    """Compare topic names the way a reader would: dash, quote and space style do not count.
+
+    The official lists use en dashes and curly apostrophes ("Russia, 1905\u201341");
+    models often answer with "-" and "'", and an exact match threw those answers
+    away -- 403 IGCSE History questions were left with no topic on 3 Dec.
+    """
+    return " ".join(text.translate(_PUNCT).split()).casefold()
+
+
+def _match_topic(answer: Any, allowed: dict[str, str]) -> str | None:
+    key = _topic_key(str(answer or ""))
+    if not key:
+        return None
+    if key in allowed:
+        return allowed[key]
+    # A dropped prefix ("Russia, 1905-41" for "Depth study C: Russia, 1905-41") or an
+    # added one: accept only when exactly one listed topic fits, never a guess.
+    if len(key) >= 8:
+        hits = {name for k, name in allowed.items() if k.endswith(key) or key.endswith(k)}
+        if len(hits) == 1:
+            return hits.pop()
+    return None
+
+
 def parse_response(content: dict[str, Any], parts: list[dict[str, Any]], topics: list[str]) -> list[dict[str, Any]]:
     """Keep only what the prompt licensed: known labels, listed topics, 1-5."""
-    allowed = {t.casefold(): t for t in topics}
+    allowed = {_topic_key(t): t for t in topics}
     by_label: dict[str, dict[str, Any]] = {}
     for entry in content.get("parts") or []:
         if isinstance(entry, dict) and str(entry.get("label", "")).strip():
@@ -140,7 +168,7 @@ def parse_response(content: dict[str, Any], parts: list[dict[str, Any]], topics:
             "label": part["label"],
             "ordering": order,
             "marks": part.get("marks"),
-            "topic": allowed.get(str(entry.get("topic", "")).strip().casefold()),
+            "topic": _match_topic(entry.get("topic"), allowed),
             "difficulty": difficulty,
             "rationale": str(entry.get("rationale", "") or "").strip()[:300],
         })
@@ -224,7 +252,7 @@ def run_from_json(source: Path, out: Path, *, apply: bool, concurrency: int, max
         parts = parts_for_question(row.get("parts"), row["body"] or "")
         if current:
             # Every question, not only multi-part ones: its topics are replaced.
-            found = current_syllabus_for(row["code"], row.get("level"))
+            found = current_syllabus_for(row["code"], row.get("level"), row.get("year"))
             if found is None:
                 waiting[row["code"]] = waiting.get(row["code"], 0) + 1
                 continue

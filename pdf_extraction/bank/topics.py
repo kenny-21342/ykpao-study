@@ -67,6 +67,8 @@ class Syllabus(NamedTuple):
     #: "" for the subject's base list; otherwise names the era/level it was
     #: narrowed to, so a re-tag under a different list gets its own ledger key.
     variant: str
+    #: First exam year of the guide the list came from, when known.
+    first_exam_year: int | None = None
 
 
 def syllabus_for(subject: str | None, year: int | None = None, level: str | None = None) -> Syllabus | None:
@@ -131,7 +133,7 @@ SUCCESSOR = {
 RETIRED_SUBJECTS = {"itgs", "nature-of-science"}
 
 
-def current_syllabus_for(subject: str | None, level: str | None = None) -> Syllabus | None:
+def current_syllabus_for(subject: str | None, level: str | None = None, year: int | None = None) -> Syllabus | None:
     """The CURRENT official guide's topics for a subject, plus RETIRED_TOPIC.
 
     Every past question, whatever its year, is tagged against the guide sat
@@ -165,7 +167,21 @@ def current_syllabus_for(subject: str | None, level: str | None = None) -> Sylla
             topics = [topic for topic in topics if topic not in hl_only]
             variant += "-SL"
     context = str(source.get("context") or entry.get("context") or subject)
-    return Syllabus([*topics, RETIRED_TOPIC], context, variant)
+    first = _first_exam_year(source)
+    # A paper sat under this very guide cannot contain content the guide dropped,
+    # so "retired" is not offered for it (3 Dec: a 2025 IGCSE History question on
+    # Vietnam came back retired). Older sittings keep the option.
+    if year is not None and first is not None and int(year) >= first:
+        return Syllabus(topics, context, variant + "+sat-under-guide", first)
+    return Syllabus([*topics, RETIRED_TOPIC], context, variant, first)
+
+
+def _first_exam_year(source: dict) -> int | None:
+    """An era's from_year, or the first year of a CAIE "2024-2026-syllabus" URL."""
+    if source.get("from_year"):
+        return int(source["from_year"])
+    match = re.search(r"(20\d\d)-20\d\d-syllabus", str(source.get("source") or ""))
+    return int(match.group(1)) if match else None
 
 
 def configured_subjects() -> list[str]:

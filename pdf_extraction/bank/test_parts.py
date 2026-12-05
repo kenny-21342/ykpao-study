@@ -63,5 +63,23 @@ class ParseResponseTests(unittest.TestCase):
         self.assertEqual(text["parts"], [{"label": "a", "marks": 1}, {"label": "b", "marks": 3}])
 
 
+
+class TopicMatchingTests(unittest.TestCase):
+    TOPICS = ["Depth study C: Russia, 1905\u201341", "Option B: Who was to blame for the Cold War?", "Retired syllabus content"]
+
+    def topic(self, answer):
+        out = parse_response({"parts": [{"label": "a", "topic": answer, "difficulty": 3}]}, [{"label": "a"}], self.TOPICS)
+        return out[0]["topic"]
+
+    def test_plain_hyphen_matches_en_dash(self):
+        self.assertEqual(self.topic("Depth study C: Russia, 1905-41"), self.TOPICS[0])
+
+    def test_dropped_prefix_matches_one_topic(self):
+        self.assertEqual(self.topic("russia, 1905-41"), self.TOPICS[0])
+
+    def test_unlisted_topic_stays_empty(self):
+        self.assertIsNone(self.topic("Depth study E: China, 1930-1990"))
+
+
 if __name__ == "__main__":
     unittest.main()

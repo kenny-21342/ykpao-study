@@ -58,8 +58,17 @@ class CurrentSyllabusFor(unittest.TestCase):
         self.assertEqual(current_syllabus_for("itgs").topics, [RETIRED_TOPIC])
 
     def test_unsourced_list_waits_for_its_guide(self):
-        self.assertIsNone(current_syllabus_for("sports-exercise-and-health-science", "SL"))
-        self.assertIsNone(current_syllabus_for("mathematics", "HL"))
+        # Every configured subject had a sourced list by 30 Nov, so only an unknown code waits now.
+        self.assertIsNone(current_syllabus_for("no-such-subject", "SL"))
+
+    def test_paper_sat_under_the_guide_cannot_be_retired(self):
+        self.assertNotIn(RETIRED_TOPIC, current_syllabus_for("0470", None, 2025).topics)
+        self.assertNotIn(RETIRED_TOPIC, current_syllabus_for("chemistry", "HL", 2025).topics)
+
+    def test_older_sitting_keeps_retired(self):
+        self.assertIn(RETIRED_TOPIC, current_syllabus_for("0470", None, 2019).topics)
+        self.assertIn(RETIRED_TOPIC, current_syllabus_for("chemistry", "HL", 2024).topics)
+        self.assertIn(RETIRED_TOPIC, current_syllabus_for("chemistry", "HL").topics)
 
 
 if __name__ == "__main__":

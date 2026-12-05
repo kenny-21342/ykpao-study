@@ -4,6 +4,7 @@
  *   node --env-file=.env --import tsx scripts/repair-bank-text.mts --limit 20              # report only
  *   node --env-file=.env --import tsx scripts/repair-bank-text.mts --limit 500 --apply
  *   ... --subject 0625 --concurrency 4 --ids ids.json --retry
+ *   ... --empty --ids ids.json --apply    # published questions with NO text: transcribe from scratch
  *
  * For each published question with textAudit = 'major' (and no open
  * text_audit_major flag, unless --retry):
@@ -26,6 +27,10 @@
  * Changed question ids go to backups/text-repair-changed-*.json; re-index them
  * with: npx tsx scripts/reindex-bank.ts --all --ids <that file>
  *
+ * --empty (5 Dec): 658 published questions had never been transcribed, so
+ * they had no text to tag. Same path from step 2 with an empty transcription;
+ * the audit still decides whether the text is kept, and a failure is queued.
+ *
  * Run it on the VPS, like the audit (needs SHARED_AI_* vision credentials).
  */
 import { mkdirSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
@@ -47,6 +52,8 @@ const flag = (name: string) => args.indexOf(name);
 const value = (name: string) => (flag(name) >= 0 ? args[flag(name) + 1] : undefined);
 const apply = args.includes('--apply');
 const retry = args.includes('--retry');
+const empty = args.includes('--empty');
+const EMPTY_ISSUE = 'No transcription exists yet: transcribe the whole question from the image(s).';
 const limit = Number(value('--limit') ?? 20);
 const concurrency = Math.max(1, Math.min(12, Number(value('--concurrency') ?? 4)));
 const subject = value('--subject');
@@ -69,14 +76,14 @@ const { rows: todo } = await client.query<Row>(
      FROM bank_questions q
      JOIN bank_papers p ON p.id = q."paperId"
      JOIN bank_subjects s ON s.id = p."subjectId"
-    WHERE q.status = 'published' AND q."textAudit" = 'major' AND length(trim(q."bodyMd")) > 0
+    WHERE q.status = 'published' AND ${empty ? `length(trim(q."bodyMd")) = 0` : `q."textAudit" = 'major' AND length(trim(q."bodyMd")) > 0`}
       ${subject ? 'AND s.code = $2' : ''}
       ${onlyIds ? `AND q.id = ANY('{${onlyIds.join(',')}}'::int[])` : ''}
       ${retry ? '' : `AND NOT EXISTS (SELECT 1 FROM bank_review_flags f WHERE f."questionId" = q.id AND f."issueType" = '${ISSUE}' AND f.status = 'open')`}
     ORDER BY q.id LIMIT $1`,
   params,
 );
-console.log(`${todo.length} major questions with ${credential.model} (${apply ? 'APPLYING' : 'report only'}, concurrency ${concurrency})`);
+console.log(`${todo.length} ${empty ? 'untranscribed' : 'major'} questions with ${credential.model} (${apply ? 'APPLYING' : 'report only'}, concurrency ${concurrency})`);
 
 mkdirSync('backups', { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -141,10 +148,10 @@ async function one(row: Row) {
     [row.id],
   );
   const paths = rows.map((r) => bankAssetKey(r.sha256)).filter((k): k is string => Boolean(k)).map((k) => `/${k}`);
-  let issues = (row.note ?? '').split(' | ').map((i) => i.trim()).filter(Boolean);
+  let issues = empty ? [EMPTY_ISSUE] : (row.note ?? '').split(' | ').map((i) => i.trim()).filter(Boolean);
   if (paths.length === 0) return queue(row, 'No source strip to check against', issues);
 
-  if (paths.length > OLD_AUDIT_IMAGES) {
+  if (!empty && paths.length > OLD_AUDIT_IMAGES) {
     const verdict = await audit(paths, row.bodyMd);
     if (!verdict) { tally.skipped += 1; return; }
     if (verdict.level !== 'major') {
