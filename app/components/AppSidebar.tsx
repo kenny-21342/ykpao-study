@@ -36,6 +36,7 @@ import {
   Library,
   LogIn,
   LogOut,
+  MessageSquarePlus,
   MessagesSquare,
   Search,
   Settings,
@@ -46,6 +47,7 @@ import {
 
 import { FEATURE_READINESS, isFeatureVisible } from '@/lib/feature-readiness';
 import GlobalSearchPalette from './GlobalSearchPalette';
+import FeedbackDialog from './FeedbackDialog';
 
 export type SidebarTab =
   | 'dashboard'
@@ -180,6 +182,7 @@ export default function AppSidebar({
 }: Props) {
   const { data: session, status } = useSession();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Cmd+K (or Ctrl+K on Windows/Linux) opens the global search palette from
@@ -373,6 +376,17 @@ export default function AppSidebar({
                       <User className="w-4 h-4" />
                       <span>Account Settings</span>
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        setFeedbackOpen(true);
+                      }}
+                      className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors"
+                    >
+                      <MessageSquarePlus className="w-4 h-4" />
+                      <span>Send Feedback</span>
+                    </button>
                     <a
                       href="/usage"
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors"
@@ -408,6 +422,7 @@ export default function AppSidebar({
                 </div>
               </>
             )}
+            {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           </div>
         ) : (
           <div className="space-y-2">
