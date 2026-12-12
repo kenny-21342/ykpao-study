@@ -21,6 +21,22 @@ function scorePassword(password: string): 'weak' | 'medium' | 'strong' {
   return 'weak';
 }
 
+/**
+ * A near miss of the school's mail domain. On 3 Dec a student signed up as
+ * `…@ykpaoschool.com`; the confirmation bounced and the account could never be
+ * activated. Only addresses that already mention "ykpao" are second-guessed,
+ * so personal Gmail/163/Outlook addresses are left alone.
+ */
+const SCHOOL_DOMAINS = ['ykpaoschool.cn', 'stu.ykpaoschool.cn'];
+function schoolDomainSuggestion(email: string): string | null {
+  const at = email.trim().toLowerCase().lastIndexOf('@');
+  if (at < 1) return null;
+  const local = email.trim().slice(0, at);
+  const domain = email.trim().toLowerCase().slice(at + 1);
+  if (!domain.includes('ykpao') || SCHOOL_DOMAINS.includes(domain)) return null;
+  return `${local}@${domain.startsWith('stu.') ? 'stu.' : ''}ykpaoschool.cn`;
+}
+
 export default function SignupPage() {
   const [formData, setFormData] = useState({
     name: '',
@@ -244,6 +260,21 @@ export default function SignupPage() {
                     autoComplete="email"
                     required
                   />
+                  {schoolDomainSuggestion(formData.email) && (
+                    <p className="mt-2 text-sm text-warning">
+                      Did you mean{' '}
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() =>
+                          setFormData({ ...formData, email: schoolDomainSuggestion(formData.email) ?? formData.email })
+                        }
+                      >
+                        {schoolDomainSuggestion(formData.email)}
+                      </button>
+                      ? School addresses end in <span className="font-semibold">@ykpaoschool.cn</span>.
+                    </p>
+                  )}
                 </div>
               )}
             </Field>
