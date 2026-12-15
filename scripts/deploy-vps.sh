@@ -39,7 +39,7 @@ MIGRATE=0
 
 SHA=$(git rev-parse --short HEAD)
 DIRTY=""
-[[ -n "$(git status --porcelain -- . ':!logs' ':!pdf_extraction')" ]] && DIRTY="-dirty"
+[[ -n "$(git status --porcelain -- . ':!logs' ':!pdf_extraction' ':!tmp' ':!tmp-*')" ]] && DIRTY="-dirty"
 REL="$(date -u +%Y%m%d%H%M%S)-${SHA}${DIRTY}"
 echo "release $REL"
 
@@ -58,6 +58,7 @@ rsync -az --delete --partial \
   --exclude='gold-set/' --exclude='generated/' --exclude='.env*' --exclude='*.tsbuildinfo' \
   --exclude='.vercel/' --exclude='e2e/' --exclude='data/' --exclude='docs/' --exclude='design/' \
   --exclude='tests/' --exclude='.venv-bank/' --exclude='.DS_Store' \
+  --exclude='/tmp/' --exclude='/tmp-*' \
   ./ "$HOST:$BASE/releases/$REL/"
 
 # Reinstall dependencies only if the lockfile moved.
