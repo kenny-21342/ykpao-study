@@ -87,3 +87,13 @@ class NotesPages(unittest.TestCase):
         from .spans import ms_notes_cutoffs
         evidence = self._evidence([(5, [("3. (b) Accept answers using error carried forward (ECF).", 100)])])
         self.assertEqual(ms_notes_cutoffs(evidence), {})
+
+    def test_maths_instructions_are_dropped_until_the_first_printed_mark_total(self):
+        from .spans import ms_notes_cutoffs
+        evidence = self._evidence([
+            (3, [("1 General", 60), ("2 Method and Answer/Accuracy marks", 120), ("Correct answer seen", 600), ("1.", 640)]),
+            (4, [("3 Implied marks", 60), ("4 Follow through marks (only applied after an error is made)", 200)]),
+            (5, [("1. (a) attempt to use the chain rule", 80), ("[4 marks]", 300)]),
+            (6, [("Alternative methods", 60), ("2. (a) x = 3", 90)]),
+        ])
+        self.assertEqual(ms_notes_cutoffs(evidence), {3: float("inf"), 4: float("inf")})

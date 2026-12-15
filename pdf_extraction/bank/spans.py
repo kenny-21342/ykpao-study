@@ -406,6 +406,21 @@ _NOTES_PHRASES = re.compile(
     r"may have more marking points than the total allows)",
     re.IGNORECASE,
 )
+# IB mathematics opens with the same kind of pages in other words: numbered
+# sections "1 General", "2 Method of Marking", "3 N marks", "4 Implied marks"...
+# and an example table whose rows are numbered "1." and "2.". 1,134 published
+# questions showed one of those sections as their answer.
+_MATHS_NOTES_HEADING = re.compile(
+    r"^\s*(?:\d{1,2}\s*\.?\s+)?(?:Instructions to Examiners|Abbreviations|Using the markscheme|Method of marking|"
+    r"Method and (?:Answer/)?Accuracy marks|(?:\(?M\)?/?\w* )?N marks|Implied (?:and must be seen )?marks|Must be seen marks|"
+    r"Follow[- ]?through(?: \(ft\))? marks.*|Mis-?read|Discretionary marks.*|Alternative (?:methods|forms)|"
+    r"Accuracy of answers|Graphic display calculators|Calculators?|Calculator notation|Crossed out work|Style|Candidate work|"
+    r"Presentation of candidate work|More than one solution)\s*$",
+    re.IGNORECASE,
+)
+_MATHS_EXAMPLE_TABLE = re.compile(r"Correct answer seen|Further working seen", re.IGNORECASE)
+# Printed after every answer and never in the instructions.
+_MARKS_PRINTED = re.compile(r"[\[(]\s*\d{1,2}\s*marks?\s*[\])]|^\s*Total\b.*\d", re.IGNORECASE)
 # The answer grid's header row, which is where the answers begin when the notes
 # end part-way down a page.
 _ANSWER_TABLE_HEADER = re.compile(r"^\s*Question\b.*\bAnswers\b", re.IGNORECASE)
@@ -418,11 +433,19 @@ def ms_notes_cutoffs(evidence: DocumentEvidence) -> dict[int, float]:
     the answer table's header if it starts on that page, else the whole page.
     A page counts as notes when it has the "Subject Details" title or at least
     two of the instructions' stock phrases -- one phrase alone also appears in
-    real answers ("Accept ... ECF").
+    real answers ("Accept ... ECF"). Mathematics notes pages have their own
+    section headings, and are only looked for before the first page that prints
+    a mark total.
     """
     cutoffs: dict[int, float] = {}
+    answers_begun = False
     for page in evidence.pages:
         texts = [line.text for line in page.lines]
+        answers_begun = answers_begun or any(_MARKS_PRINTED.search(text) for text in texts)
+        if not answers_begun and any(
+                _MATHS_NOTES_HEADING.match(text) or _MATHS_EXAMPLE_TABLE.search(text) for text in texts):
+            cutoffs[page.number] = float("inf")
+            continue
         titled = any(_NOTES_TITLE.match(text) for text in texts)
         phrases = sum(1 for text in texts if _NOTES_PHRASES.search(text))
         if not titled and phrases < 2:
