@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getSessionUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { requireTextAi } from '@/lib/ai-credentials';
@@ -10,6 +11,11 @@ import { selectBankQuestions, selectByRules, selectByTemplate, totalMarksOf } fr
 import { currentPaperRules, needsSections } from '@/lib/paper-rules';
 import { chooseTemplate, loadPaperTemplatesForCatalogCode } from '@/lib/paper-templates';
 import { toBankSubjectCodes } from '@/lib/bank-questions';
+import {
+  CUSTOM_MAX_MARKS, CUSTOM_MAX_MINUTES, CUSTOM_MIN_MARKS, CUSTOM_MIN_MINUTES,
+  paperListLabel, selectCustomPaper, topicListLabel,
+} from '@/lib/custom-paper';
+import { loadCustomPaper, seenInMocks } from '@/lib/custom-paper-pool';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +44,90 @@ async function selectByTemplateInEra(
   return inEra.length > 0 || !era ? inEra : selectByTemplate({ subjectCodes, template });
 }
 
+const CustomBody = z.object({
+  level: z.string().max(20).nullish(),
+  paperNumbers: z.array(z.number().int().min(0).max(99)).min(1).max(10),
+  topics: z.array(z.string().max(300)).max(300),
+  totalMarks: z.number().int().min(CUSTOM_MIN_MARKS).max(CUSTOM_MAX_MARKS),
+  durationMinutes: z.number().int().min(CUSTOM_MIN_MINUTES).max(CUSTOM_MAX_MINUTES),
+});
+
+/**
+ * A paper from the student's own choice of papers and topics.
+ *
+ * No template and no cover rules: a combined Paper 2 and 3 on one topic is not
+ * a paper any board sets, so each source paper becomes a section of its own
+ * and every question counts. Real past questions only, and a shorter paper
+ * rather than off-topic ones when the bank runs out.
+ */
+async function generateCustom(
+  userId: string,
+  subject: { code: string; name: string },
+  custom: z.infer<typeof CustomBody>,
+  title: string | undefined,
+) {
+  const [{ options, pool }, seen] = await Promise.all([
+    loadCustomPaper({ userId, subjectCode: subject.code, level: custom.level }),
+    seenInMocks(userId),
+  ]);
+  const known = new Set(options.groups.flatMap((group) => group.topics));
+  const topics = [...new Set(custom.topics)].filter((topic) => known.has(topic));
+  // Dropping every topic would quietly build an all-topics paper instead.
+  const picked = custom.topics.length > 0 && topics.length === 0
+    ? null
+    : selectCustomPaper({
+        // Random order, so building it again gives a different paper.
+        pool: pool.map((q) => ({ q, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map(({ q }) => q),
+        papers: options.papers.filter((paper) => custom.paperNumbers.includes(paper.paperNumber)),
+        topics,
+        targetMarks: custom.totalMarks,
+        maxItems: MAX_KEYED_EXAM_ITEMS,
+        maxUnkeyedItems: MAX_EXAM_ITEMS,
+        seen,
+      });
+  if (!picked || picked.papers.length === 0) return null;
+
+  const paperLabel = paperListLabel(picked.papers.map((paper) => paper.paperNumber));
+  const topicLabel = topicListLabel(options.groups, topics);
+  const questions = picked.papers.flatMap((paper) =>
+    paper.questions.map((question) => ({ id: question.id, sectionTitle: `Paper ${paper.paperNumber} questions` })));
+  // The clock was set for the marks asked for; a shorter paper gets less time.
+  const minutes = picked.totalMarks < custom.totalMarks
+    ? Math.max(CUSTOM_MIN_MINUTES, Math.round((custom.durationMinutes * picked.totalMarks) / custom.totalMarks / 5) * 5)
+    : custom.durationMinutes;
+
+  return prisma.mockExam.create({
+    data: {
+      userId,
+      // The exam list prints the subject under the title, and cuts long titles off.
+      title: title || `${paperLabel}: ${topicLabel}`.slice(0, 200),
+      description:
+        `${questions.length} past questions from ${paperLabel}, ${picked.totalMarks} marks, ${minutes} minutes.`
+        + (topics.length > 0
+          ? ` ${Math.round((100 * picked.onTopicMarks) / picked.totalMarks)}% of the marks are on your topics.`
+          : ''),
+      subjectCode: subject.code,
+      durationMinutes: minutes,
+      totalMarks: picked.totalMarks,
+      sections: picked.papers.map((paper) => ({
+        title: `Paper ${paper.paperNumber} questions`,
+        instruction: 'Answer all questions.',
+        answer: 'all' as const,
+        marks: paper.marks,
+      })),
+      topics,
+      difficulty: 'mixed',
+      status: 'generated',
+      items: {
+        create: questions.map((question, order) => ({
+          bankQuestionId: question.id, sectionTitle: question.sectionTitle, order,
+        })),
+      },
+    },
+    include: { items: true },
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const user = await getSessionUser();
@@ -58,6 +148,7 @@ export async function POST(req: Request) {
       mode = 'mock',
       paperNumber,
       level: requestedLevel,
+      custom: customBody,
     } = body as {
       subjectCode?: string;
       courseId?: string;
@@ -71,6 +162,8 @@ export async function POST(req: Request) {
       paperNumber?: number;
       /** The level of the paper card the student picked ("HL"); wins over the active course's. */
       level?: string;
+      /** The student's own choice of papers and topics; plain mocks only. */
+      custom?: unknown;
     };
 
     let learnerContext;
@@ -90,6 +183,22 @@ export async function POST(req: Request) {
     const subject = await prisma.subject.findUnique({ where: { code: resolvedSubjectCode } });
     if (!subject) {
       return NextResponse.json({ error: `Unknown subject code: ${resolvedSubjectCode}` }, { status: 404 });
+    }
+
+    if (customBody && mode === 'mock') {
+      const custom = CustomBody.safeParse(customBody);
+      if (!custom.success) {
+        return NextResponse.json({ error: 'Choose at least one paper, a mark total and a time.' }, { status: 400 });
+      }
+      const cleanTitle = typeof title === 'string' ? title.trim().slice(0, 200) : '';
+      const exam = await generateCustom(user.id, subject, custom.data, cleanTitle || undefined);
+      if (!exam) {
+        return NextResponse.json(
+          { error: 'No past questions match those papers and topics. Add a paper or more topics.' },
+          { status: 404 },
+        );
+      }
+      return NextResponse.json({ exam, resolvedCourse: learnerContext.activeCourse });
     }
 
     const bankSubjectCodes = toBankSubjectCodes([resolvedSubjectCode]);

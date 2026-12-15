@@ -6,6 +6,7 @@ import Link from 'next/link';
 import NoticeDialog from './NoticeDialog';
 import { useConfirm } from './useConfirm';
 import PreviewNotice from './PreviewNotice';
+import CustomPaperBuilder, { useCustomPaper } from './CustomPaperBuilder';
 import HandwrittenAnswer, { AnswerModeToggle, useAnswerMode } from './HandwrittenAnswer';
 import { useScreenContext } from './ScreenContext';
 import toast from 'react-hot-toast';
@@ -14,7 +15,7 @@ import { hasStudentAnswer } from '@/lib/mock-exam-answers';
 import { sectionMarks, type ExamSection } from '@/lib/paper-rules-shape';
 import { Plus, Clock, Award, Trash2, Play, ArrowRight, ArrowLeft,
   CheckCircle2, XCircle, Sparkles, FileText, ChevronRight, Loader2, AlertCircle, Target, RefreshCw, X, Lightbulb, Flag,
-  Image as ImageIcon,
+  Image as ImageIcon, Download,
 } from 'lucide-react';
 import { Badge, Button, Card, CardRow, PageHeader, type BadgeTone } from './ui';
 import { readUploadResult } from '@/lib/upload-client';
@@ -138,6 +139,8 @@ type ExamItem = {
   sectionTitle: string;
   order: number;
   questionId: number;
+  /** Set when the question comes from the crop-first bank. */
+  bankQuestionId?: number | null;
   number: number;
   part: string;
   subPart: string;
@@ -477,6 +480,38 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
   );
 }
 
+/**
+ * The paper as a printable PDF, through the question bank's own worksheet export.
+ * The mark scheme goes in only once the paper has been handed in.
+ */
+async function downloadExamPdf(exam: ExamListItem): Promise<void> {
+  const detail = await fetch(`/api/mock-exams/${exam.id}`).then((res) => (res.ok ? res.json() : null)).catch(() => null);
+  const ids = ((detail?.exam?.items ?? []) as ExamItem[])
+    .flatMap((item) => (item.bankQuestionId ? [item.bankQuestionId] : []));
+  if (ids.length === 0) throw new Error('This paper cannot be saved as a PDF.');
+  const res = await fetch('/api/bank/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, title: exam.title.slice(0, 100), includeMarkScheme: exam.status === 'completed' }),
+  });
+  // Read as text first: a platform error (timeout, size) is not JSON.
+  const raw = await res.text();
+  let data: { url?: string; dataBase64?: string; filename?: string; error?: string } | null = null;
+  try { data = JSON.parse(raw); } catch { /* not JSON */ }
+  if (!res.ok || !data) throw new Error(data?.error || 'Could not build the PDF. Try again.');
+  const link = document.createElement('a');
+  if (data.url) {
+    link.href = data.url;
+  } else if (data.dataBase64) {
+    const bytes = Uint8Array.from(atob(data.dataBase64), (c) => c.charCodeAt(0));
+    link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    link.download = data.filename ?? 'mock-exam.pdf';
+  } else {
+    throw new Error('Could not build the PDF. Try again.');
+  }
+  link.click();
+}
+
 function ExamCard({
   exam, onOpen, onViewResults, onDelete,
 }: {
@@ -486,6 +521,17 @@ function ExamCard({
   onDelete: () => void;
 }) {
   const meta = STATUS_META[exam.status];
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadExamPdf(exam);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not build the PDF');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const pct =
     exam.status === 'completed' && exam.score !== null && exam.totalMarks > 0
       ? Math.round((exam.score / exam.totalMarks) * 100)
@@ -510,8 +556,8 @@ function ExamCard({
   ].filter(Boolean).join(' · ');
 
   return (
-    <CardRow className="items-start gap-4 px-5 py-4">
-      <div className="min-w-0 flex-1">
+    <CardRow className="flex-wrap items-start gap-4 px-5 py-4 sm:flex-nowrap">
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-lg font-semibold tracking-tight text-primary truncate">
             {exam.title}
@@ -563,6 +609,16 @@ function ExamCard({
           <Button variant="primary" size="sm" onClick={onOpen} icon={Play}>
             {exam.status === 'in_progress' ? 'Resume' : 'Start'}
           </Button>
+        )}
+        {exam.status !== 'failed' && exam.status !== 'generating' && exam.questionCount > 0 && (
+          <button
+            onClick={() => void downloadPdf()}
+            disabled={pdfBusy}
+            className="p-2 text-muted hover:text-primary hover:bg-surface-hover rounded-md transition-colors disabled:opacity-60"
+            title="Download as PDF" aria-label={`Download ${exam.title} as PDF`}
+          >
+            {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          </button>
         )}
         <button
           onClick={onDelete}
@@ -670,6 +726,8 @@ function ConfigureView({
    * mark total, which is what every generated paper used to be.
    */
   const [formats, setFormats] = useState<PaperFormat[]>([]);
+  /** The subject `formats` was loaded for; behind `subjectCode` while a new one loads. */
+  const [formatsFor, setFormatsFor] = useState('');
   const [paperNumber, setPaperNumber] = useState<number | null>(null);
   // With the paper number, because an IB subject offers HL and SL papers of the
   // same number side by side; the number alone selected both cards.
@@ -748,6 +806,8 @@ function ConfigureView({
         // A format list we cannot load is not a reason to block generation --
         // the mark-total path still works and is what the form did before.
         if (!cancelled) { setFormats([]); setPaperNumber(null); }
+      } finally {
+        if (!cancelled) setFormatsFor(subjectCode);
       }
     })();
     return () => { cancelled = true; };
@@ -758,17 +818,29 @@ function ConfigureView({
   const selectedFormat = formats.find(isSelected) ?? null;
   // Name the level on each card only when the subject has more than one.
   const showLevels = new Set(formats.map((f) => f.level)).size > 1;
-  const canGenerate = !!subjectCode && !generating;
+  // A plain mock with no paper card chosen is the student's own mix of papers
+  // and topics. A predicted paper keeps the plain mark-total form.
+  const isCustom = mode === 'mock' && paperNumber === null;
+  // Until the paper cards are in, "no card chosen" means nothing: the form
+  // would open on the custom controls and swap them for a card mid-sentence.
+  const formatsLoading = !!subjectCode && formatsFor !== subjectCode;
+  const custom = useCustomPaper(subjectCode, isCustom && !formatsLoading);
+  const canGenerate = !!subjectCode && !generating && !formatsLoading
+    && (!isCustom || (!custom.reading && (custom.ready || custom.unread)));
 
-  // Controls that only the model-curated path can act on. For a bank-backed
-  // subject the paper is drawn by query over image crops, with no topic table
-  // and no difficulty tagging, so these would be inert.
+  // Controls that only the model-curated path can act on.
   const curatedPrediction =
     subjects.find((s) => s.code === subjectCode)?.curatedPrediction ?? false;
   const showPredictionSteering = mode === 'predicted' && curatedPrediction;
 
   const handleGenerate = async () => {
     if (!subjectCode) return;
+    // Text still waiting in the box is read first, and shown, rather than
+    // ignored: building from the old settings would look like it was used.
+    if (isCustom && custom.unread) {
+      await custom.readRequest();
+      return;
+    }
     setGenerating(true);
     setError(null);
     const topics = topicsRaw
@@ -805,6 +877,7 @@ function ConfigureView({
           mode,
           // Omitted for a custom mark total, which is what the server treats
           // as "pack to the total" rather than "shape it like a real paper".
+          ...(isCustom ? { custom: custom.body } : {}),
           ...(paperNumber === null ? {} : { paperNumber, ...(selectedFormat ? { level: selectedFormat.level } : {}) }),
         }),
       });
@@ -925,12 +998,9 @@ function ConfigureView({
                 )}
               </Field>
 
-              {/* No published bank question carries a difficulty and no bank
-                  topic has been tagged at all, so neither control can steer a
-                  paper assembled by query -- it would sit there looking like it
-                  worked. Only a model-curated prediction, which reads the
-                  legacy corpus's question text, can act on them. Both come back
-                  for everything once the tagging pass has run. */}
+              {/* Only a model-curated prediction acts on these two. A plain mock
+                  takes its topics from the custom form, and nothing drawn by
+                  query is steered by difficulty yet. */}
               {showPredictionSteering && (
               <Field label="Difficulty">
                 <div className="grid grid-cols-4 gap-2">
@@ -996,7 +1066,7 @@ function ConfigureView({
                     >
                       <span className="block text-sm font-semibold">Custom</span>
                       <span className={`block text-xs ${paperNumber === null ? 'text-white/80' : 'text-muted'}`}>
-                        Choose your own mark total
+                        {mode === 'mock' ? 'Your own papers and topics' : 'Choose your own mark total'}
                       </span>
                     </button>
                   </div>
@@ -1023,6 +1093,14 @@ function ConfigureView({
                 </Field>
               )}
 
+              {formatsLoading && (
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading papers…
+                </p>
+              )}
+              {isCustom && !formatsLoading && subjectCode && <CustomPaperBuilder paper={custom} />}
+
+              {!isCustom && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* The mark total only means anything when no paper shape is
                     chosen -- a Paper 4 is 70 marks because that is what a
@@ -1072,6 +1150,7 @@ function ConfigureView({
                   </Field>
                 )}
               </div>
+              )}
 
               {showPredictionSteering && (
                 <Field label="Topics (comma-separated, optional)">
@@ -1113,7 +1192,7 @@ function ConfigureView({
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> {mode === 'predicted' ? 'Generate Predicted Paper' : 'Generate Exam'}
+                <Sparkles className="w-4 h-4" /> {mode === 'predicted' ? 'Generate Predicted Paper' : isCustom && custom.unread ? 'Read my description' : 'Generate Exam'}
               </>
             )}
           </button>

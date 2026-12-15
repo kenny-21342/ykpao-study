@@ -152,7 +152,7 @@ export async function selectBankQuestions(options: {
     Array<{ id: number; marks: number; paperId: number; year: number; keyed: boolean; topicId: number | null }>
   >(Prisma.sql`
     SELECT q.id,
-           COALESCE(m."totalMarks", q."totalMarks") AS marks,
+           COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") AS marks,
            p.id AS "paperId", p.year,
            (m."answerLetter" IS NOT NULL) AS keyed,
            qt."topicId" AS "topicId"
@@ -173,7 +173,7 @@ export async function selectBankQuestions(options: {
     ) qt ON TRUE
     WHERE q.status = 'published'
       AND m.status = 'published'
-      AND COALESCE(m."totalMarks", q."totalMarks") > 0
+      AND COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") > 0
       AND p."docType" = 'qp'
       AND s.code IN (${Prisma.join(subjectCodes)})
       ${typeof paperNumber === 'number' ? Prisma.sql`AND p."paperNumber" = ${paperNumber}` : Prisma.empty}
@@ -290,7 +290,7 @@ async function measureTopicWeights(subjectCodes: string[]): Promise<TopicWeight[
     Array<{ topicId: number | null; marks: number; questions: number }>
   >(Prisma.sql`
     SELECT qt."topicId" AS "topicId",
-           SUM(COALESCE(m."totalMarks", q."totalMarks"))::int AS marks,
+           SUM(COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks"))::int AS marks,
            COUNT(*)::int AS questions
     FROM bank_questions q
     JOIN bank_papers p ON p.id = q."paperId"
@@ -308,7 +308,7 @@ async function measureTopicWeights(subjectCodes: string[]): Promise<TopicWeight[
     ) qt ON TRUE
     WHERE q.status = 'published'
       AND m.status = 'published'
-      AND COALESCE(m."totalMarks", q."totalMarks") > 0
+      AND COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") > 0
       AND p."docType" = 'qp'
       AND s.code IN (${Prisma.join(subjectCodes)})
     GROUP BY qt."topicId"
@@ -356,7 +356,7 @@ export async function listServableSubjects(
     JOIN bank_mark_schemes m ON m."questionId" = q.id
     WHERE q.status = 'published'
       AND m.status = 'published'
-      AND COALESCE(m."totalMarks", q."totalMarks") > 0
+      AND COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") > 0
       AND p."docType" = 'qp'
       ${subjectCodes ? Prisma.sql`AND s.code IN (${Prisma.join(subjectCodes)})` : Prisma.empty}
     ORDER BY s.name ASC
@@ -392,7 +392,7 @@ export async function selectByTemplate(options: {
     Array<{ id: number; marks: number; paperId: number; year: number; keyed: boolean; topicId: number | null }>
   >(Prisma.sql`
     SELECT q.id,
-           COALESCE(m."totalMarks", q."totalMarks") AS marks,
+           COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") AS marks,
            p.id AS "paperId", p.year,
            (m."answerLetter" IS NOT NULL) AS keyed,
            qt."topicId" AS "topicId"
@@ -412,7 +412,7 @@ export async function selectByTemplate(options: {
       LIMIT 1
     ) qt ON TRUE
     WHERE q.status = 'published'
-      AND COALESCE(m."totalMarks", q."totalMarks") > 0
+      AND COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") > 0
       AND p."docType" = 'qp'
       AND p."paperNumber" = ${template.paperNumber}
       AND s.code IN (${Prisma.join(subjectCodes)})
@@ -477,9 +477,9 @@ export async function selectByRules(options: {
            (q.status = 'published') AS published,
            EXISTS (SELECT 1 FROM bank_question_topics rt JOIN bank_topics rn ON rn.id = rt."topicId"
                     WHERE rt."questionId" = q.id AND rn.name = ${RETIRED_TOPIC}) AS retired,
-           COALESCE(m."totalMarks", q."totalMarks") AS marks,
+           COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") AS marks,
            (m."answerLetter" IS NOT NULL) AS keyed,
-           (m.id IS NOT NULL AND COALESCE(m."totalMarks", q."totalMarks") > 0) AS drawable,
+           (m.id IS NOT NULL AND COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") > 0) AS drawable,
            qt."topicId" AS "topicId"
     FROM bank_questions q
     JOIN bank_papers p ON p.id = q."paperId"

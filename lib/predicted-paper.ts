@@ -360,7 +360,7 @@ async function buildBankBlueprint(subjectCodes: string[], requestedPaperNumber?:
     )
     SELECT r.id AS "paperId",
            r."paperNumber",
-           COALESCE(m."totalMarks", q."totalMarks", 0)::int AS marks
+           COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks", 0)::int AS marks
     FROM recent r
     JOIN bank_questions q ON q."paperId" = r.id AND q.status = 'published'
     LEFT JOIN bank_mark_schemes m ON m."questionId" = q.id AND m.status = 'published'

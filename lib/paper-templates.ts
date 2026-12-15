@@ -59,7 +59,7 @@ export async function measureSubject(subjectCode: string): Promise<TemplateRow[]
     WITH q AS (
       SELECT s.level, p."paperNumber" AS pn, p.id AS paper_id,
              q."rootNumber" AS position,
-             COALESCE(m."totalMarks", q."totalMarks") AS marks,
+             COALESCE(NULLIF(q."totalMarks", 0), m."totalMarks") AS marks,
              (m."answerLetter" IS NOT NULL) AS keyed
       FROM bank_questions q
       JOIN bank_papers p ON p.id = q."paperId"

@@ -114,9 +114,10 @@ export function normalizeExamItem(
       subPart: null,
       content: bank.bodyMd,
       latex: null,
-      // Marks live on the mark scheme for crop-first questions; the question's
-      // own `totalMarks` is set for only a few dozen rows in the whole corpus.
-      marks: markScheme?.totalMarks ?? bank.totalMarks ?? 0,
+      // The question's printed total first. A mark scheme's total was read from
+      // the answer and is often wrong: 0 on an IB History essay, 1 where one
+      // worked example was taken for the answer. Selection counts it this way too.
+      marks: bank.totalMarks || markScheme?.totalMarks || 0,
       strips: toStrips(bank.strips),
       markschemeContent: markScheme?.answerMd?.trim() ? markScheme.answerMd : null,
       markschemeStrips: markScheme ? toStrips(markScheme.strips) : [],
