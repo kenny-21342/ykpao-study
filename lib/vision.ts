@@ -141,6 +141,9 @@ type RetryOpts = {
 
 const DEFAULT_MAX_TOKENS = 2048;
 
+/** Eight dense mark-scheme strips run past 2048 tokens, and a transcript cut there is saved as if whole. */
+const TRANSCRIBE_MAX_TOKENS = 8192;
+
 const DEFAULT_DELAYS = [2, 5, 12, 20, 30];
 
 /**
@@ -247,8 +250,8 @@ type ProviderResult = { content: string; usage: ProviderUsage | null };
  * Bank questions are stored as cropped strips: the corpus averages 1.85 per
  * question and the 95th percentile is 5, so this clears the real distribution
  * with room to spare. The tail runs to 25 strips, and those are not worth the
- * image tokens -- a question that long is a whole page of sub-parts, and
- * truncating it costs less than paying for every one on every call.
+ * image tokens on every call. Transcription is the exception: it runs once and
+ * its text is kept, so `transcribeStrips` sends the rest in further calls.
  */
 export const MAX_VISION_IMAGES = 8;
 
@@ -733,7 +736,7 @@ async function transcribeStrips(
   // the whole call -- a question missing its last crop still transcribes
   // better than nothing -- but if none resolve there is nothing to send.
   const resolved: ResolvedImage[] = [];
-  for (const url of stripUrls.slice(0, MAX_VISION_IMAGES)) {
+  for (const url of stripUrls) {
     const image = await resolveTrustedImage(url);
     if (image) resolved.push(image);
   }
@@ -742,15 +745,35 @@ async function transcribeStrips(
     return null;
   }
 
-  const result =
-    credential.provider === "gemini"
-      ? await callGemini(credential, resolved, systemPrompt, userText, opts)
-      : await callOpenAiCompatible(credential, resolved, systemPrompt, userText, {
-          maxRetries: credential.source === "user" ? 2 : 5,
-          ...opts,
-        });
-  if (!result) return null;
-  return { text: result.content, usage: result.usage };
+  // A transcript is saved and then read as the whole question, so every strip
+  // has to be sent: groups of what one call takes, one at a time (the shared
+  // gateway refuses parallel calls), all inside the caller's one budget. If any
+  // group fails there is no transcript -- a partial one looks complete and
+  // would never be read again.
+  const deadline = Date.now() + (opts.budgetMs ?? DEFAULT_VISION_BUDGET_MS);
+  const texts: string[] = [];
+  const usage: ProviderUsage = {};
+  for (let start = 0; start < resolved.length; start += MAX_VISION_IMAGES) {
+    const group = resolved.slice(start, start + MAX_VISION_IMAGES);
+    const callOpts: RetryOpts = {
+      maxTokens: TRANSCRIBE_MAX_TOKENS,
+      ...opts,
+      budgetMs: deadline - Date.now(),
+    };
+    const result =
+      credential.provider === "gemini"
+        ? await callGemini(credential, group, systemPrompt, userText, callOpts)
+        : await callOpenAiCompatible(credential, group, systemPrompt, userText, {
+            maxRetries: credential.source === "user" ? 2 : 5,
+            ...callOpts,
+          });
+    if (!result) return null;
+    texts.push(result.content);
+    if (result.usage?.tokensIn !== undefined) usage.tokensIn = (usage.tokensIn ?? 0) + result.usage.tokensIn;
+    if (result.usage?.tokensOut !== undefined) usage.tokensOut = (usage.tokensOut ?? 0) + result.usage.tokensOut;
+  }
+  const reported = usage.tokensIn !== undefined || usage.tokensOut !== undefined;
+  return { text: texts.join("\n\n"), usage: reported ? usage : null };
 }
 
 const ASK_REGION_SYSTEM = `You are a patient exam tutor. The student has selected part of a page (a question, a diagram, a graph or a mark scheme) and is asking about it. Answer the question they ask about exactly what is in the image. Describe what you see only as far as needed to answer. If the selected area is cut off, blurry or does not contain what they ask about, say so plainly instead of guessing. If it shows a mark scheme, explain the reasoning but do not invent marks that are not shown. Use markdown, and LaTeX in $...$ or $$...$$ for any maths. Keep display equations plain, one per $$...$$. Be concise.`;
