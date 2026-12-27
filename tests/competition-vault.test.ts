@@ -75,8 +75,8 @@ test('typing into a field clears the buffer rather than merely skipping it', asy
   );
 });
 
-test('the vault gates on the unlock, and the gate is server-side', async () => {
+test('the competition endpoint requires an authenticated session and is open to all users', async () => {
   const step = await read('app/api/step/route.ts');
   assert.match(step, /getSessionUser/, 'must require a session');
-  assert.match(step, /unlocks\s*\?\?\s*\[\]\)\.includes\(COMPETITION_KEY\)/);
+  assert.doesNotMatch(step, /unlocks\s*\?\?\s*\[\]\)\.includes\(/, 'competitions are open to every authenticated user');
 });

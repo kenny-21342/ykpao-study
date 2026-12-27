@@ -129,6 +129,11 @@ export const COURSE_CATALOG: CatalogCourse[] = [
   // disambiguate them.
   cambridge('Computer Science (9618)', 'CS-AL', 'Computer Science', 'A Level', '9618'),
   cambridge('Computer Science (9608, retired)', 'CS-9608-AL', 'Computer Science', 'A Level', '9608'),
+  cambridge('Chemistry', 'CHEM-AL', 'Chemistry', 'A Level', '9701'),
+  cambridge('Biology', 'BIO-AL', 'Biology', 'A Level', '9700'),
+  cambridge('Business', 'BUS-AL', 'Business', 'A Level', '9609'),
+  cambridge('Psychology', 'PSYCH-AL', 'Psychology', 'A Level', '9990'),
+  cambridge('Accounting', 'ACCT-AL', 'Accounting', 'A Level', '9706'),
 
   // ---- IB Diploma, as taught (18 of the 22 on the syllabus) ----
   ib('Biology', 'BIO-IB', 'Biology', 'ib-biology'),
@@ -138,6 +143,7 @@ export const COURSE_CATALOG: CatalogCourse[] = [
   ib('Environmental Systems and Societies', 'ESS-IB', 'Science', 'ib-environmental-systems-and-societies'),
   ib('Mathematics: Analysis and Approaches', 'MATH-AA-IB', 'Mathematics', 'ib-mathematics-analysis-and-approaches'),
   ib('Mathematics: Applications and Interpretation', 'MATH-AI-IB', 'Mathematics', 'ib-mathematics-applications-and-interpretation'),
+  ib('Mathematics (2016–2020, legacy)', 'MATH-LEGACY-IB', 'Mathematics', 'ib-mathematics'),
   ib('Computer Science', 'CS-IB', 'Computer Science', 'ib-computer-science'),
   ib('Economics', 'ECON-IB', 'Economics', 'ib-economics'),
   ib('Business Management', 'BUS-IB', 'Business', 'ib-business-management'),
@@ -170,16 +176,28 @@ export function subjectNameForCode(subjectCode: string): string | null {
 }
 
 /**
+ * Competition & admissions past-paper subjects surfaced in the Past Paper Browser
+ * under the Competitions section (separate from formal school courses in COURSE_CATALOG).
+ */
+export const COMPETITION_PAPER_SUBJECT_CODES = [
+  'step-1',
+  'step-2',
+  'step-3',
+  'step-all',
+] as const;
+
+/**
  * The `subjects.code` values the site publishes.
  *
  * The catalogue is the single definition of what exists here, so the paper
  * browser filters on this rather than showing every subject that happens to
  * have rows -- which is what surfaced the retired IB syllabuses nobody sits.
- * Named for what it is: published, not taught. A Level is published and not
- * taught.
+ * Named for what it is: published, not taught. A Level and competitions are
+ * published and not taught as school courses.
  */
 export function publishedSubjectCodes(): Set<string> {
-  return new Set(
-    COURSE_CATALOG.flatMap((entry) => entry.scopes.map((scope) => scope.subjectCode)),
-  );
+  return new Set([
+    ...COURSE_CATALOG.flatMap((entry) => entry.scopes.map((scope) => scope.subjectCode)),
+    ...COMPETITION_PAPER_SUBJECT_CODES,
+  ]);
 }

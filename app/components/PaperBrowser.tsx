@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -13,14 +14,16 @@ import {
   Loader2,
   Music,
   RotateCcw,
+  Trophy,
 } from 'lucide-react';
-import { documentLabel, type PaperInstance } from '@/lib/paper-catalogue';
+import { documentLabel, type CurriculumCategory, type PaperInstance } from '@/lib/paper-catalogue';
 
 type Curriculum = {
   id: string;
   board: string;
   qualification: string;
   label: string;
+  category?: CurriculumCategory;
   subjectCount: number;
   paperCount: number;
 };
@@ -105,7 +108,7 @@ function parseStoredSelection(raw: string | null): Selection | null {
     const session = text(value.session, 30);
     const year = value.year;
     if (curriculum === undefined || subject === undefined || session === undefined) return null;
-    if (year !== null && !(Number.isInteger(year) && (year as number) >= 1990 && (year as number) <= 2100)) return null;
+    if (year !== null && !(Number.isInteger(year) && (year as number) >= 1980 && (year as number) <= 2100)) return null;
     return { curriculum, subject, year: year as number | null, session };
   } catch {
     return null;
@@ -152,6 +155,7 @@ function Step({
 }
 
 export default function PaperBrowser() {
+  const tr = useTranslations();
   const { data: authSession, status: sessionStatus } = useSession();
   const userId = authSession?.user?.id ?? null;
   const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
@@ -268,7 +272,7 @@ export default function PaperBrowser() {
     setLoadingCatalogue(true);
     fetch(`/api/papers/catalogue?${params.toString()}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error((await response.json()).error ?? 'Failed to load');
+        if (!response.ok) throw new Error((await response.json()).error ?? tr('Failed to load'));
         return response.json() as Promise<CatalogueResponse>;
       })
       .then((data) => {
@@ -283,7 +287,7 @@ export default function PaperBrowser() {
       });
 
     return () => controller.abort();
-  }, [selectionKey]);
+  }, [selectionKey, tr]);
 
   useEffect(() => {
     const current: Selection = JSON.parse(selectionKey);
@@ -303,7 +307,7 @@ export default function PaperBrowser() {
     setLoadingPapers(true);
     fetch(`/api/papers/catalogue/papers?${params.toString()}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error((await response.json()).error ?? 'Failed to load');
+        if (!response.ok) throw new Error((await response.json()).error ?? tr('Failed to load'));
         return response.json() as Promise<{ instances: PaperInstance[] }>;
       })
       .then((data) => {
@@ -318,18 +322,20 @@ export default function PaperBrowser() {
       });
 
     return () => controller.abort();
-  }, [selectionKey]);
+  }, [selectionKey, tr]);
 
   const activeCurriculum = catalogue.curricula.find((c) => c.id === selection.curriculum);
   const activeSubject = catalogue.subjects.find((s) => s.code === selection.subject);
+  const formalCurricula = catalogue.curricula.filter((c) => (c.category ?? 'formal') === 'formal');
+  const competitionCurricula = catalogue.curricula.filter((c) => c.category === 'competition');
 
   return (
     <div className="space-y-8 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-primary">Past Papers</h1>
+          <h1 className="text-2xl font-bold text-primary">{tr("Past Papers")}</h1>
           <p className="text-sm text-muted">
-            Browse complete papers by curriculum, subject, year and exam series.
+            {tr("Browse complete papers by curriculum, subject, year and exam series.")}
           </p>
         </div>
         {(selection.curriculum || selection.subject) && (
@@ -341,7 +347,7 @@ export default function PaperBrowser() {
             className="inline-flex items-center gap-1.5 rounded-md border border-strong px-3 py-1.5 text-sm text-secondary hover:bg-surface-hover"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Start over
+            {tr("Start over")}
           </button>
         )}
       </header>
@@ -354,7 +360,7 @@ export default function PaperBrowser() {
               onClick={() => update({ subject: null, year: null, session: null })}
               className="rounded-sm px-2 py-1 hover:bg-surface-hover"
             >
-              {activeCurriculum.label}
+              {tr(activeCurriculum.label)}
             </button>
           )}
           {activeSubject && (
@@ -384,47 +390,99 @@ export default function PaperBrowser() {
 
       {error && (
         <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger">
-          {error}
+          {tr(error)}
         </div>
       )}
 
-      {/* 1. Curriculum */}
-      <Step index={1} title="Curriculum" innerRef={(node) => { stepRefs.current[1] = node; }}>
+      {/* 1. Curriculum — split clearly between formal school curriculums and competitions */}
+      <Step index={1} title={tr("Curriculum")} innerRef={(node) => { stepRefs.current[1] = node; }}>
         {loadingCatalogue && catalogue.curricula.length === 0 ? (
           <Skeleton count={3} />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {catalogue.curricula.map((curriculum) => (
-              <button
-                key={curriculum.id}
-                onClick={() =>
-                  update({
-                    curriculum: curriculum.id,
-                    subject: null,
-                    year: null,
-                    session: null,
-                  })
-                }
-                className={`${selection.curriculum === curriculum.id ? CARD_ACTIVE : CARD} p-4`}
-              >
+          <div className="space-y-5">
+            {formalCurricula.length > 0 && (
+              <div className="space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-accent-text" />
-                  <span className="font-semibold text-primary">
-                    {curriculum.label}
+                  <GraduationCap className="h-4 w-4 text-accent-text" />
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    {tr("Formal Curriculums")}
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {formalCurricula.map((curriculum) => (
+                    <button
+                      key={curriculum.id}
+                      onClick={() =>
+                        update({
+                          curriculum: curriculum.id,
+                          subject: null,
+                          year: null,
+                          session: null,
+                        })
+                      }
+                      className={`${selection.curriculum === curriculum.id ? CARD_ACTIVE : CARD} p-4`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <GraduationCap className="h-5 w-5 text-accent-text" />
+                        <span className="font-semibold text-primary">
+                          {tr(curriculum.label)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        {curriculum.subjectCount} {tr("subjects ·")} {curriculum.paperCount.toLocaleString()} {tr("papers")}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {competitionCurricula.length > 0 && (
+              <div className="space-y-2.5 pt-3 border-t border-subtle">
+                <div className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-warning" />
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    {tr("Competitions & Admissions")}
+                  </h3>
+                  <span className="rounded-full bg-warning-subtle border border-warning-border px-2 py-0.5 text-[11px] font-medium text-warning">
+                    {tr("Extra-curricular")}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-muted">
-                  {curriculum.subjectCount} subjects · {curriculum.paperCount.toLocaleString()} papers
-                </p>
-              </button>
-            ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {competitionCurricula.map((curriculum) => (
+                    <button
+                      key={curriculum.id}
+                      onClick={() =>
+                        update({
+                          curriculum: curriculum.id,
+                          subject: null,
+                          year: null,
+                          session: null,
+                        })
+                      }
+                      className={`${selection.curriculum === curriculum.id ? CARD_ACTIVE : CARD} p-4`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Trophy className="h-5 w-5 text-warning" />
+                        <span className="font-semibold text-primary">
+                          {tr(curriculum.label)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        {curriculum.subjectCount} {tr("subjects ·")} {curriculum.paperCount.toLocaleString()} {tr("papers")}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Step>
 
       {/* 2. Subject */}
       {selection.curriculum && (
-        <Step index={2} title="Subject" innerRef={(node) => { stepRefs.current[2] = node; }}>
+        <Step index={2} title={tr("Subject")} innerRef={(node) => { stepRefs.current[2] = node; }}>
           {loadingCatalogue && catalogue.subjects.length === 0 ? (
             <Skeleton count={8} />
           ) : (
@@ -446,8 +504,8 @@ export default function PaperBrowser() {
                       {/* Two Cambridge syllabuses share the name "Computer
                           Science", so the code is what tells them apart. */}
                       <p className="text-xs text-muted">
-                        {subject.code.startsWith('ib-') ? '' : `${subject.code} · `}
-                        {subject.paperCount} papers
+                        {subject.code.startsWith('ib-') || subject.code.startsWith('step-') ? '' : `${subject.code} · `}
+                        {subject.paperCount} {tr("papers")}
                       </p>
                     </div>
                   </div>
@@ -460,7 +518,7 @@ export default function PaperBrowser() {
 
       {/* 3. Year */}
       {selection.subject && (
-        <Step index={3} title="Year" innerRef={(node) => { stepRefs.current[3] = node; }}>
+        <Step index={3} title={tr("Year")} innerRef={(node) => { stepRefs.current[3] = node; }}>
           {loadingCatalogue && catalogue.years.length === 0 ? (
             <Skeleton count={6} height="h-12" />
           ) : (
@@ -485,7 +543,7 @@ export default function PaperBrowser() {
 
       {/* 4. Exam series */}
       {selection.year !== null && (
-        <Step index={4} title="Exam series" innerRef={(node) => { stepRefs.current[4] = node; }}>
+        <Step index={4} title={tr("Exam series")} innerRef={(node) => { stepRefs.current[4] = node; }}>
           <div className="flex flex-wrap gap-2">
             {catalogue.sessions.map((session) => (
               <button
@@ -497,7 +555,7 @@ export default function PaperBrowser() {
                     : 'border border-strong text-secondary hover:border-accent hover:text-accent-text'
                 }`}
               >
-                {session.label}
+                {tr(session.label)}
                 <span className="ml-2 text-xs opacity-70">{session.paperCount}</span>
               </button>
             ))}
@@ -507,15 +565,15 @@ export default function PaperBrowser() {
 
       {/* 5. Paper */}
       {selection.session && (
-        <Step index={5} title="Paper" innerRef={(node) => { stepRefs.current[5] = node; }}>
+        <Step index={5} title={tr("Paper")} innerRef={(node) => { stepRefs.current[5] = node; }}>
           {loadingPapers ? (
             <div className="flex items-center gap-2 py-8 text-sm text-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading papers…
+              {tr("Loading papers…")}
             </div>
           ) : instances.length === 0 ? (
             <p className="py-8 text-sm text-muted">
-              No papers found for this series.
+              {tr("No papers found for this series.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -527,9 +585,13 @@ export default function PaperBrowser() {
                   <div className="flex items-center gap-3">
                     <Layers className="h-4 w-4 text-muted" />
                     <div>
-                      <p className="font-medium text-primary">{instance.label}</p>
+                      <p className="font-medium text-primary">
+                        {instance.label === 'All Papers'
+                          ? tr('All Papers')
+                          : instance.label.replace(/^Paper /, tr('Paper') + ' ')}
+                      </p>
                       <p className="text-xs text-muted">
-                        {instance.subjectName} · {instance.year} · {instance.sessionLabel}
+                        {instance.subjectName} · {instance.year} · {tr(instance.sessionLabel)}
                       </p>
                     </div>
                   </div>
@@ -546,18 +608,18 @@ export default function PaperBrowser() {
                           ) : (
                             <FileText className="h-3.5 w-3.5" />
                           )}
-                          {documentLabel(document)}
+                          {tr(documentLabel(document))}
                           {document.pageCount ? (
                             <span className="text-xs text-muted">{document.pageCount}p</span>
                           ) : null}
                         </Link>
                         <a
                           href={`/api/papers/${document.id}/file?download=1`}
-                          title={`Download ${document.filename}${
+                          title={`${tr("Download ")}${document.filename}${
                             formatBytes(document.sizeBytes)
                               ? ` (${formatBytes(document.sizeBytes)})`
                               : ''
-                          }`} aria-label={`Download ${document.filename}${
+                          }`} aria-label={`${tr("Download ")}${document.filename}${
                             formatBytes(document.sizeBytes)
                               ? ` (${formatBytes(document.sizeBytes)})`
                               : ''

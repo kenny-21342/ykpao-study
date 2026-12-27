@@ -35,8 +35,9 @@ export async function GET(request: NextRequest) {
 
     // ---- Filter options ----
     if (action === 'filters') {
-      const subjectId = searchParams.get('subject');
-      const wherePaper = { ...(subjectId ? { subjectId: parseInt(subjectId, 10) } : {}), ...enrolledPaperWhere };
+      const subjectIdRaw = searchParams.get('subject');
+      const subjectIdNum = subjectIdRaw && /^\d+$/.test(subjectIdRaw) ? Number.parseInt(subjectIdRaw, 10) : null;
+      const wherePaper = { ...(subjectIdNum !== null ? { subjectId: subjectIdNum } : {}), ...enrolledPaperWhere };
 
       const [subjects, years, sessions, paperNumbers, topicRows] = await Promise.all([
         prisma.subject.findMany({
@@ -95,12 +96,16 @@ export async function GET(request: NextRequest) {
 
       // Question-level filter: docType separates QP rows from MS rows.
       // Paper-level filters: subject/year/session/paperNumber via the relation.
+      const optInt = (v: string | null) => (v && /^\d+$/.test(v) ? Number.parseInt(v, 10) : null);
+      const subjectIdNum = optInt(subjectId);
+      const yearNum = optInt(year);
+      const paperNumberNum = optInt(paperNumber);
       const paperWhere = {
         ...enrolledPaperWhere,
-        ...(subjectId ? { subjectId: parseInt(subjectId, 10) } : {}),
-        ...(year ? { year: parseInt(year, 10) } : {}),
+        ...(subjectIdNum !== null ? { subjectId: subjectIdNum } : {}),
+        ...(yearNum !== null ? { year: yearNum } : {}),
         ...(session ? { session } : {}),
-        ...(paperNumber ? { paperNumber: parseInt(paperNumber, 10) } : {}),
+        ...(paperNumberNum !== null ? { paperNumber: paperNumberNum } : {}),
       };
       const where = {
         docType,
@@ -179,12 +184,12 @@ export async function GET(request: NextRequest) {
     // ---- Single question + matching markscheme ----
     if (action === 'question') {
       const questionId = searchParams.get('id');
-      if (!questionId) {
-        return NextResponse.json({ error: 'Question ID required' }, { status: 400 });
+      if (!questionId || !/^\d+$/.test(questionId)) {
+        return NextResponse.json({ error: 'Valid question ID required' }, { status: 400 });
       }
 
       const question = await prisma.pastPaperQuestion.findUnique({
-        where: { id: parseInt(questionId, 10) },
+        where: { id: Number.parseInt(questionId, 10) },
         include: {
           paper: { include: { subject: true } },
           images: { select: { imagePath: true, pageNumber: true } },

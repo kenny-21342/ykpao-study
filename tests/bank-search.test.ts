@@ -111,3 +111,9 @@ test('a code that contradicts the chosen subject is named, not answered with not
   assert.equal(conflictWithSubject(parseQuestionQuery('9702/42/M/J/21'), caiePhysics), null);
   assert.match(conflictWithSubject(parseQuestionQuery('feb'), physicsSl) ?? '', /February/);
 });
+
+test('question number zero is ignored instead of matching nothing', () => {
+  assert.equal(parseQuestionQuery('0').question, undefined);
+  assert.equal(parseQuestionQuery('Q0').question, undefined);
+  assert.equal(isEmptyQuery(parseQuestionQuery('0')), true);
+});

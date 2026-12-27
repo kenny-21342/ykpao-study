@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -149,10 +150,11 @@ function ChipGroup({
   value: string;
   onChange: (next: string) => void;
 }) {
+  const tr = useTranslations();
   const chosen = value ? value.split(',') : [];
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
-      <span className="w-16 text-xs text-secondary">{label}</span>
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tr(label)}>
+      <span className="w-16 text-xs text-secondary">{tr(label)}</span>
       {options.map((option) => {
         const on = chosen.includes(option.value);
         return (
@@ -161,13 +163,13 @@ function ChipGroup({
             type="button"
             aria-pressed={on}
             aria-label={option.title ? `${label} ${option.label}: ${option.title}` : `${label} ${option.label}`}
-            title={option.title}
+            title={tr(option.title)}
             onClick={() => onChange(toggleInList(value, option.value))}
             className={`rounded-full border px-2.5 py-0.5 text-xs ${
               on ? 'border-transparent bg-accent text-white' : 'border-strong text-secondary hover:bg-surface-hover'
             }`}
           >
-            {option.label}
+            {tr(option.label)}
           </button>
         );
       })}
@@ -182,7 +184,7 @@ function hasGlimpse(glimpse: Summary['glimpse']): boolean {
   );
 }
 
-function paperLabel(paper: Summary['paper']): string {
+function paperLabel(paper: Summary['paper'], tr: ReturnType<typeof useTranslations>): string {
   // Cambridge numbers its papers 1/1, 4/2 ... ; an IB paper's variant is the
   // letter of paper 1A / 1B (the same reading `formatQuestionCode` uses), so
   // "Paper 1/1" under an IB code like 25M.1ASL read as the wrong paper.
@@ -190,7 +192,7 @@ function paperLabel(paper: Summary['paper']): string {
   const variant = paper.variant
     ? cambridge ? `/${paper.variant}` : String.fromCharCode(64 + paper.variant)
     : '';
-  return `${paper.year} ${sessionLabel(paper.session)} · Paper ${paper.paperNumber}${variant}`;
+  return `${paper.year} ${tr(sessionLabel(paper.session))} · ${tr('Paper')} ${paper.paperNumber}${variant}`;
 }
 
 /**
@@ -208,6 +210,7 @@ function paperLabel(paper: Summary['paper']): string {
  * no change here.
  */
 function AssistancePanel({ question }: { question: FullQuestion }) {
+  const tr = useTranslations();
   // Hints are kept per sub-part: a question with parts (a), (b), (c) needs a
   // nudge on one of them, not an essay about the whole thing. A single-part
   // question uses the empty key.
@@ -232,8 +235,8 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
     return (
       <p className="px-4 py-3 text-xs text-muted">
         {keyed
-          ? 'This question is stored as a scan of the printed paper, so hints aren\u2019t available for it. Your answer is still marked against the answer key.'
-          : 'This question is stored as a scan of the printed paper, so it can\u2019t be marked automatically. Answer it, then mark yourself against the mark scheme below \u2014 that is how the bank is designed to be used.'}
+          ? tr('This question is stored as a scan of the printed paper, so hints aren\u2019t available for it. Your answer is still marked against the answer key.')
+          : tr('This question is stored as a scan of the printed paper, so it can\u2019t be marked automatically. Answer it, then mark yourself against the mark scheme below \u2014 that is how the bank is designed to be used.')}
       </p>
     );
   }
@@ -255,7 +258,7 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not fetch a hint');
+      if (!res.ok) throw new Error(data?.error || tr('Could not fetch a hint'));
       setHintsByPart((current) => {
         const existing = current[asked] ?? [];
         return { ...current, [asked]: [...existing, { level: existing.length + 1, text: data.hint }] };
@@ -271,8 +274,8 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
   return (
     <div className="space-y-2 px-4 py-3">
       {parts.length > 1 && (
-        <div role="tablist" aria-label="Which part do you want a hint for?" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-muted">Hint for</span>
+        <div role="tablist" aria-label={tr("Which part do you want a hint for?")} className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-muted">{tr("Hint for")}</span>
           {parts.map((part) => {
             const count = (hintsByPart[part.label] ?? []).length;
             return (
@@ -288,7 +291,7 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
                     : 'border-strong text-secondary hover:bg-surface-hover'
                 }`}
               >
-                {part.label}
+                {tr(part.label)}
                 {part.marks ? <span className="ml-1 font-normal text-muted">[{part.marks}]</span> : null}
                 {count > 0 ? <span className="ml-1 text-warning">{'\u2022'.repeat(Math.min(count, 3))}</span> : null}
               </button>
@@ -303,14 +306,14 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
         // legacy browser renders the same hint through FormattedMessage.
         <div key={hint.level} className="rounded-md border border-warning-border bg-surface px-3 py-2">
           <p className="mb-1 text-[10px] font-bold uppercase text-warning">
-            Hint {hint.level}{what ? ` \u00b7 ${what}` : ''}
+            {tr("Hint")} {hint.level}{what ? ` \u00b7 ${what}` : ''}
           </p>
           <div className="text-sm text-secondary">
             <FormattedMessage content={hint.text} />
           </div>
         </div>
       ))}
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p className="text-sm text-danger">{tr(error)}</p>}
       <button
         type="button"
         onClick={requestHint}
@@ -319,8 +322,8 @@ function AssistancePanel({ question }: { question: FullQuestion }) {
       >
         {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {hints.length === 0
-          ? (what ? `Get a hint for ${what}` : 'Get a hint')
-          : hints.length >= 3 ? 'No more hints' : 'Another hint'}
+          ? (what ? `${tr("Get a hint for ")}${what}` : tr('Get a hint'))
+          : hints.length >= 3 ? tr('No more hints') : tr('Another hint')}
       </button>
     </div>
   );
@@ -355,6 +358,7 @@ export default function BankPractice({
   onSubjectApplied?: () => void;
   onQuestionOpened?: () => void;
 } = {}) {
+  const tr = useTranslations();
   const { data: authSession, status: sessionStatus } = useSession();
   const userId = authSession?.user?.id ?? null;
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -397,7 +401,7 @@ export default function BankPractice({
   /** Worksheet export: what is ticked, and the state of the dialog. */
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [exportOpen, setExportOpen] = useState(false);
-  const [exportTitle, setExportTitle] = useState('Practice worksheet');
+  const [exportTitle, setExportTitle] = useState(tr('Practice worksheet'));
   const [exportMarkScheme, setExportMarkScheme] = useState(false);
   const [exportOnePerPage, setExportOnePerPage] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
@@ -553,7 +557,7 @@ export default function BankPractice({
         });
         const data = await res.json();
         if (stale) return;
-        if (!res.ok) throw new Error(data?.error || 'Could not load questions');
+        if (!res.ok) throw new Error(data?.error || tr('Could not load questions'));
         setQuestions(data.questions ?? []);
         setTotal(data.total ?? 0);
         // Stepping past the end (or start) of a page from inside a question
@@ -581,7 +585,7 @@ export default function BankPractice({
       stale = true;
       controller.abort();
     };
-  }, [page, subject, year, session, paperNumber, variant, timezone, levels, sort, scope, topic, search, onlyBookmarked, hideDone, sessionStatus, restored]);
+  }, [page, subject, year, session, paperNumber, variant, timezone, levels, sort, scope, topic, search, onlyBookmarked, hideDone, sessionStatus, restored, tr]);
 
   // Typing searches 300 ms after the last keystroke. The guard against `search`
   // matters on restore: both start equal, and without it this would fire once
@@ -636,7 +640,7 @@ export default function BankPractice({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ questionId: id }),
           });
-      if (!res.ok) throw new Error('rejected');
+      if (!res.ok) throw new Error(tr('rejected'));
     } catch {
       setBookmarked((current) => {
         const next = new Set(current);
@@ -865,7 +869,7 @@ export default function BankPractice({
         `/api/bank/questions?${listQuery({ scope, subject, year, session, paperNumber, variant, timezone, levels, sort, topic, search, onlyBookmarked, hideDone }, 1, EXPORT_MAX)}`,
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not select those questions');
+      if (!res.ok) throw new Error(data?.error || tr('Could not select those questions'));
       setExportResult(null);
       setTicked((current) => {
         const next = new Set(current);
@@ -901,7 +905,7 @@ export default function BankPractice({
       const raw = await res.text();
       let data: (ExportResult & { dataBase64?: string; error?: string }) | null = null;
       try { data = JSON.parse(raw); } catch { /* not JSON */ }
-      if (!res.ok || !data) throw new Error(data?.error || 'Could not build the worksheet. Try fewer questions.');
+      if (!res.ok || !data) throw new Error(data?.error || tr('Could not build the worksheet. Try fewer questions.'));
       if (!data.url && data.dataBase64) {
         const bytes = Uint8Array.from(atob(data.dataBase64), (c) => c.charCodeAt(0));
         data.url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -925,17 +929,16 @@ export default function BankPractice({
         <div className="max-w-md text-center">
           <GraduationCap className="w-10 h-10 mx-auto text-accent-text mb-4" aria-hidden="true" />
           <h2 className="text-xl font-bold text-primary">
-            Sign in to practise
+            {tr("Sign in to practise")}
           </h2>
           <p className="text-sm text-secondary mt-2">
-            The question bank is scoped to the subjects you study, and your attempts
-            and bookmarks are saved to your account.
+            {tr("The question bank is scoped to the subjects you study, and your attempts and bookmarks are saved to your account.")}
           </p>
           <a
             href="/auth/login"
             className="inline-flex mt-5 px-4 py-2.5 bg-accent text-white text-sm font-semibold rounded-md hover:bg-accent-hover"
           >
-            Sign in
+            {tr("Sign in")}
           </a>
         </div>
       </div>
@@ -959,39 +962,39 @@ export default function BankPractice({
             }}
             className="text-sm text-accent-text hover:underline"
           >
-            ← Back to questions
+            {tr("← Back to questions")}
           </button>
           {selectedIndex >= 0 && (
             <div className="flex items-center gap-2">
               <span className="text-xs tabular-nums text-muted">
-                {(page - 1) * 20 + selectedIndex + 1} of {total.toLocaleString()}
+                {(page - 1) * 20 + selectedIndex + 1} {tr("of")} {total.toLocaleString()}
               </span>
               <button
                 type="button"
                 onClick={() => stepQuestion(-1)}
                 disabled={!hasPrevQuestion || detailLoading || listLoading}
-                title="Previous question (←)"
-                aria-label="Previous question"
+                title={tr("Previous question (←)")}
+                aria-label={tr("Previous question")}
                 className="rounded-md border border-strong px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
               >
-                ← Previous
+                {tr("← Previous")}
               </button>
               <button
                 type="button"
                 onClick={() => stepQuestion(1)}
                 disabled={!hasNextQuestion || detailLoading || listLoading}
-                title="Next question (→)"
-                aria-label="Next question"
+                title={tr("Next question (→)")}
+                aria-label={tr("Next question")}
                 className="rounded-md border border-strong px-2.5 py-1 text-xs font-semibold disabled:opacity-40"
               >
-                Next →
+                {tr("Next →")}
               </button>
             </div>
           )}
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-secondary">
-            {selected.paper.subject} · {paperLabel(selected.paper)}
+            {selected.paper.subject} · {paperLabel(selected.paper, tr)}
             <span className="ml-2 font-mono text-xs text-muted">{selected.paper.code}</span>
           </p>
           <button
@@ -1006,7 +1009,7 @@ export default function BankPractice({
               }`}
               aria-hidden="true"
             />
-            {bookmarked.has(selected.id) ? 'Starred' : 'Star'}
+            {bookmarked.has(selected.id) ? tr('Starred') : tr('Star')}
           </button>
         </div>
         <BankQuestionCard
@@ -1042,7 +1045,7 @@ export default function BankPractice({
       {/* This is the default body of the Practice tab, so it owns the page
           title. It had none: the shell bar used to label every tab, which hid
           the gap here and in the notebook half of Materials. */}
-      <PageHeader className="mb-0" title="Practice" />
+      <PageHeader className="mb-0" title={tr("Practice")} />
       <PreviewNotice feature="question-bank" />
       <div className="inline-flex rounded-md bg-surface-raised p-0.5">
         {(['enrolled', 'all'] as const).map((option) => (
@@ -1067,7 +1070,7 @@ export default function BankPractice({
                 : 'text-secondary'
             }`}
           >
-            {option === 'enrolled' ? 'My courses' : 'All subjects'}
+            {option === 'enrolled' ? tr('My courses') : tr('All subjects')}
           </button>
         ))}
         <button
@@ -1089,7 +1092,7 @@ export default function BankPractice({
             className={`h-3.5 w-3.5 ${onlyBookmarked ? 'fill-warning text-warning' : ''}`}
             aria-hidden="true"
           />
-          Starred
+          {tr("Starred")}
         </button>
         <button
           type="button"
@@ -1105,50 +1108,49 @@ export default function BankPractice({
           }`}
         >
           <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-          Hide done
+          {tr("Hide done")}
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <select
-          aria-label="Subject"
+          aria-label={tr("Subject")}
           value={subject}
           onChange={(e) => {
-            // A code only means something inside a subject, so choosing "All
-            // subjects" drops the search with it.
-            if (!e.target.value) {
-              setSearchInput('');
-              setSearch('');
-            }
+            // A code/keyword search belongs to the subject it was typed under;
+            // switching subjects clears it so a stale code cannot trigger a
+            // misleading conflict notice on the new subject.
+            setSearchInput('');
+            setSearch('');
             changeFilter(setSubject)(e.target.value);
           }}
           className="rounded-md border border-strong px-2 py-1.5 text-sm bg-surface"
         >
-          <option value="">All subjects</option>
+          <option value="">{tr("All subjects")}</option>
           {filters.subjects.map((option) => (
             <option key={option.id} value={option.id}>{option.name}</option>
           ))}
         </select>
         <select
-          aria-label="Year"
+          aria-label={tr("Year")}
           value={year}
           onChange={(e) => changeFilter(setYear)(e.target.value)}
           className="rounded-md border border-strong px-2 py-1.5 text-sm bg-surface"
         >
-          <option value="">All years</option>
+          <option value="">{tr("All years")}</option>
           {filters.years.map((option) => (
             <option key={option} value={option}>{option}</option>
           ))}
         </select>
         <select
-          aria-label="Session"
+          aria-label={tr("Session")}
           value={session}
           onChange={(e) => changeFilter(setSession)(e.target.value)}
           className="rounded-md border border-strong px-2 py-1.5 text-sm bg-surface"
         >
-          <option value="">All sessions</option>
+          <option value="">{tr("All sessions")}</option>
           {filters.sessions.map((option) => (
-            <option key={option} value={option}>{sessionLabel(option)}</option>
+            <option key={option} value={option}>{tr(sessionLabel(option))}</option>
           ))}
         </select>
         {/* Topics belong to a subject, so the control only appears once one is
@@ -1158,12 +1160,12 @@ export default function BankPractice({
           * crop-only run skips and some subjects have no topics yet. */}
         {subject && filters.topics.length > 0 && (
           <select
-            aria-label="Topic"
+            aria-label={tr("Topic")}
             value={topic}
             onChange={(e) => changeFilter(setTopic)(e.target.value)}
             className="col-span-2 rounded-md border border-strong px-2 py-1.5 text-sm bg-surface sm:col-span-3"
           >
-            <option value="">All topics</option>
+            <option value="">{tr("All topics")}</option>
             {/* A topic picked from Syllabus progress may come from a part only. */}
             {topic && !filters.topics.includes(topic) && <option value={topic}>{topic}</option>}
             {filters.topics.map((option) => (
@@ -1204,7 +1206,7 @@ export default function BankPractice({
       <div className="space-y-2 rounded-lg border border-line bg-surface p-3">
         {filters.paperNumbers.length > 0 && (
           <ChipGroup
-            label="Paper"
+            label={tr("Paper")}
             options={filters.paperNumbers.map((n) => ({ value: String(n), label: String(n) }))}
             value={paperNumber}
             onChange={changeFilter(setPaperNumber)}
@@ -1212,7 +1214,7 @@ export default function BankPractice({
         )}
         {filters.variants.length > 0 && (
           <ChipGroup
-            label="Variant"
+            label={tr("Variant")}
             options={filters.variants.map((n) => ({ value: String(n), label: String(n) }))}
             value={variant}
             onChange={changeFilter(setVariant)}
@@ -1220,11 +1222,11 @@ export default function BankPractice({
         )}
         {filters.timezones.length > 0 && (
           <ChipGroup
-            label="Time zone"
+            label={tr("Time zone")}
             options={filters.timezones.map((zone) => ({
               value: zone,
-              label: zone === 'TZ0' ? 'None' : zone,
-              title: zone === 'TZ0' ? 'Sittings with no time zone' : undefined,
+              label: zone === 'TZ0' ? tr('None') : zone,
+              title: zone === 'TZ0' ? tr('Sittings with no time zone') : undefined,
             }))}
             value={timezone}
             onChange={changeFilter(setTimezone)}
@@ -1233,13 +1235,13 @@ export default function BankPractice({
         {/* Matched against each sub-part first, so "level 4-5" finds a question
             whose part (d) is an extension even when part (a) is recall. */}
         <ChipGroup
-          label="Difficulty"
-          options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n), title: DIFFICULTY_NAMES[n] }))}
+          label={tr("Difficulty")}
+          options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n), title: tr(DIFFICULTY_NAMES[n]) }))}
           value={levels}
           onChange={changeFilter(setLevels)}
         />
         <label className="inline-flex items-center gap-1.5 text-xs text-secondary">
-          <span className="font-semibold">Order</span>
+          <span className="font-semibold">{tr("Order")}</span>
           <select
             value={sort}
             onChange={(e) => {
@@ -1248,15 +1250,15 @@ export default function BankPractice({
             }}
             className="rounded-md border border-strong bg-surface px-1.5 py-1 text-xs"
           >
-            <option value="">Paper order</option>
-            <option value="easiest">Easiest first</option>
-            <option value="hardest">Hardest first</option>
+            <option value="">{tr("Paper order")}</option>
+            <option value="easiest">{tr("Easiest first")}</option>
+            <option value="hardest">{tr("Hardest first")}</option>
           </select>
         </label>
       </div>
 
       <label className="relative block">
-        <span className="sr-only">Search by question number or keyword</span>
+        <span className="sr-only">{tr("Search by question number or keyword")}</span>
         <Search
           className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
           aria-hidden="true"
@@ -1269,8 +1271,8 @@ export default function BankPractice({
           maxLength={200}
           placeholder={
             subject
-              ? 'Question number or keyword, e.g. 21M.1SL.TZ1.22, Q22, momentum'
-              : 'Choose a subject to search by question number'
+              ? tr('Question number or keyword, e.g. 21M.1SL.TZ1.22, Q22, momentum')
+              : tr('Choose a subject to search by question number')
           }
           className="w-full rounded-md border border-strong bg-surface py-1.5 pl-8 pr-2 text-sm disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-muted"
         />
@@ -1278,7 +1280,7 @@ export default function BankPractice({
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
         <p className="text-xs text-secondary">
-          {listLoading ? 'Loading…' : `${total.toLocaleString()} questions`}
+          {listLoading ? tr('Loading…') : `${total.toLocaleString()}${tr(" questions")}`}
         </p>
         {total > 0 && (
           <button
@@ -1288,17 +1290,17 @@ export default function BankPractice({
             className="text-xs text-accent-text hover:underline disabled:opacity-50"
           >
             {selectBusy
-              ? 'Selecting…'
+              ? tr('Selecting…')
               : total > EXPORT_MAX
-                ? `Select the first ${EXPORT_MAX} matching`
-                : `Select all ${total.toLocaleString()} matching`}
+                ? `${tr("Select the first ")}${EXPORT_MAX}${tr(" matching")}`
+                : `${tr("Select all ")}${total.toLocaleString()}${tr(" matching")}`}
           </button>
         )}
       </div>
 
       {listError && (
         <p className="rounded-md bg-danger-subtle px-3 py-2 text-sm text-danger">
-          {listError}
+          {tr(listError)}
         </p>
       )}
 
@@ -1306,7 +1308,7 @@ export default function BankPractice({
         <div className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface py-12 text-secondary">
           <Search className="h-6 w-6" aria-hidden="true" />
           <p className="max-w-md text-center text-sm">
-            {notice ?? (search ? `No questions match "${search}" with those filters.` : 'No questions match those filters.')}
+            {notice ?? (search ? `${tr("No questions match \"")}${search}${tr("\" with those filters.")}` : tr('No questions match those filters.'))}
           </p>
         </div>
       )}
@@ -1335,7 +1337,7 @@ export default function BankPractice({
                 type="checkbox"
                 checked={ticked.has(question.id)}
                 onChange={() => toggleTicked(question.id)}
-                aria-label={`Select question ${question.rootNumber} for export`}
+                aria-label={`${tr("Select question ")}${question.rootNumber}${tr(" for export")}`}
                 className="h-4 w-4"
               />
             </label>
@@ -1355,17 +1357,17 @@ export default function BankPractice({
               )}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-primary">
-                  Question {question.rootNumber}
+                  {tr("Question")} {question.rootNumber}
                   {question.done && (
                     <CheckCircle2
                       className="ml-1.5 inline h-4 w-4 align-text-bottom text-accent-text"
-                      aria-label="Attempted"
+                      aria-label={tr("Attempted")}
                       role="img"
                     />
                   )}
                   {question.totalMarks !== null && question.totalMarks > 0 && (
                     <span className="ml-2 text-xs font-normal text-muted">
-                      {question.totalMarks} marks
+                      {question.totalMarks} {tr("marks")}
                     </span>
                   )}
                 </span>
@@ -1375,7 +1377,7 @@ export default function BankPractice({
                   </span>
                 )}
                 <span className="block truncate text-xs text-muted">
-                  {question.paper.subject} · {paperLabel(question.paper)}
+                  {question.paper.subject} · {paperLabel(question.paper, tr)}
                 </span>
                 <span className="block truncate font-mono text-[11px] text-muted">
                   {question.paper.code}
@@ -1383,7 +1385,7 @@ export default function BankPractice({
               </span>
               {question.hasMarkScheme && (
                 <span className="shrink-0 rounded-full bg-accent-subtle px-2 py-0.5 text-[11px] text-accent-text">
-                  Mark scheme
+                  {tr("Mark scheme")}
                 </span>
               )}
             </button>
@@ -1400,10 +1402,10 @@ export default function BankPractice({
                 }
                 aria-expanded={peeking.has(question.id)}
                 aria-controls={`peek-${question.id}`}
-                aria-label={`Peek at question ${question.rootNumber}`}
+                aria-label={`${tr("Peek at question ")}${question.rootNumber}`}
                 className="shrink-0 self-stretch px-2 text-xs text-accent-text hover:underline"
               >
-                {peeking.has(question.id) ? 'Hide' : 'Peek'}
+                {peeking.has(question.id) ? tr('Hide') : tr('Peek')}
               </button>
             )}
             <button
@@ -1412,8 +1414,8 @@ export default function BankPractice({
               aria-pressed={bookmarked.has(question.id)}
               aria-label={
                 bookmarked.has(question.id)
-                  ? `Remove star from question ${question.rootNumber}`
-                  : `Star question ${question.rootNumber}`
+                  ? `${tr("Remove star from question ")}${question.rootNumber}`
+                  : `${tr("Star question ")}${question.rootNumber}`
               }
               className="shrink-0 self-stretch px-3 text-muted hover:text-warning"
             >
@@ -1433,7 +1435,7 @@ export default function BankPractice({
               >
                 {question.glimpse.topics.length > 0 && (
                   <>
-                    <dt className="text-muted">Covers</dt>
+                    <dt className="text-muted">{tr("Covers")}</dt>
                     <dd className="flex flex-wrap gap-1">
                       {question.glimpse.topics.map((name) => (
                         <span key={name} className="rounded-full bg-accent-subtle px-2 py-0.5 text-accent-text">
@@ -1445,11 +1447,11 @@ export default function BankPractice({
                 )}
                 {question.glimpse.tags.length > 0 && (
                   <>
-                    <dt className="text-muted">Skills</dt>
+                    <dt className="text-muted">{tr("Skills")}</dt>
                     <dd className="flex flex-wrap gap-1">
                       {question.glimpse.tags.map((label) => (
                         <span key={label} className="rounded-full border border-line px-2 py-0.5 text-secondary">
-                          {label}
+                          {tr(label)}
                         </span>
                       ))}
                     </dd>
@@ -1457,30 +1459,30 @@ export default function BankPractice({
                 )}
                 {question.glimpse.commandTerms.length > 0 && (
                   <>
-                    <dt className="text-muted">Asks you to</dt>
+                    <dt className="text-muted">{tr("Asks you to")}</dt>
                     <dd className="text-primary">{question.glimpse.commandTerms.join(', ')}</dd>
                   </>
                 )}
                 {question.glimpse.difficulty !== null && (
                   <>
-                    <dt className="text-muted">Level</dt>
+                    <dt className="text-muted">{tr("Level")}</dt>
                     <dd className="text-primary">
-                      {question.glimpse.difficulty}/5 · {DIFFICULTY_NAMES[question.glimpse.difficulty] ?? ''}
-                      {question.totalMarks ? ` · ${question.totalMarks} marks` : ''}
+                      {question.glimpse.difficulty}/5 · {tr(DIFFICULTY_NAMES[question.glimpse.difficulty] ?? '')}
+                      {question.totalMarks ? ` · ${question.totalMarks}${tr(" marks")}` : ''}
                     </dd>
                   </>
                 )}
                 {question.glimpse.parts.length > 0 && (
                   <>
-                    <dt className="text-muted">Parts</dt>
+                    <dt className="text-muted">{tr("Parts")}</dt>
                     <dd>
                       <ul className="space-y-0.5">
                         {question.glimpse.parts.map((part) => (
                           <li key={part.label} className="text-primary">
-                            <span className="font-mono">({part.label})</span>
+                            <span className="font-mono">({tr(part.label)})</span>
                             {part.marks ? <span className="text-muted"> {part.marks}m</span> : null}
                             {part.difficulty !== null && (
-                              <span className="text-muted"> · {DIFFICULTY_NAMES[part.difficulty] ?? part.difficulty}</span>
+                              <span className="text-muted"> · {tr(DIFFICULTY_NAMES[part.difficulty]) ?? part.difficulty}</span>
                             )}
                             {part.topic && <span className="text-muted"> · {part.topic}</span>}
                           </li>
@@ -1491,7 +1493,7 @@ export default function BankPractice({
                 )}
                 {question.glimpse.difficultyReason && (
                   <>
-                    <dt className="text-muted">Why</dt>
+                    <dt className="text-muted">{tr("Why")}</dt>
                     <dd className="text-primary">{question.glimpse.difficultyReason}</dd>
                   </>
                 )}
@@ -1509,10 +1511,10 @@ export default function BankPractice({
             disabled={page <= 1 || listLoading}
             className="rounded-md border border-strong px-3 py-1.5 text-sm disabled:opacity-40"
           >
-            Previous
+            {tr("Previous")}
           </button>
           <span className="text-xs tabular-nums text-muted">
-            Page {page} of {lastPage.toLocaleString()}
+            {tr("Page")} {page} {tr("of")} {lastPage.toLocaleString()}
           </span>
           <button
             type="button"
@@ -1520,7 +1522,7 @@ export default function BankPractice({
             disabled={page >= lastPage || listLoading}
             className="rounded-md border border-strong px-3 py-1.5 text-sm disabled:opacity-40"
           >
-            Next
+            {tr("Next")}
           </button>
         </div>
       )}
@@ -1531,7 +1533,7 @@ export default function BankPractice({
         <div className="sticky bottom-0 border-t border-line bg-surface px-3 py-2">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 text-sm">
             <span className="tabular-nums text-primary">
-              {ticked.size} selected{ticked.size >= EXPORT_MAX ? ' (the most one worksheet holds)' : ''}
+              {ticked.size} {tr("selected")}{ticked.size >= EXPORT_MAX ? tr(' (the most one worksheet holds)') : ''}
             </span>
             <button
               type="button"
@@ -1539,20 +1541,20 @@ export default function BankPractice({
               aria-expanded={exportOpen}
               className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
             >
-              Export PDF
+              {tr("Export PDF")}
             </button>
             <button
               type="button"
               onClick={() => { setTicked(new Set()); setExportOpen(false); setExportResult(null); setExportError(null); }}
               className="text-xs text-secondary hover:underline"
             >
-              Clear
+              {tr("Clear")}
             </button>
           </div>
           {exportOpen && (
             <div className="mx-auto mt-2 max-w-5xl space-y-2 border-t border-subtle pt-2 text-sm">
               <label className="block">
-                <span className="text-xs text-muted">Title printed on every page</span>
+                <span className="text-xs text-muted">{tr("Title printed on every page")}</span>
                 <input
                   value={exportTitle}
                   onChange={(e) => setExportTitle(e.target.value)}
@@ -1562,11 +1564,11 @@ export default function BankPractice({
               </label>
               <label className="flex items-center gap-2 text-xs text-secondary">
                 <input type="checkbox" checked={exportMarkScheme} onChange={(e) => setExportMarkScheme(e.target.checked)} />
-                Add the mark schemes at the end
+                {tr("Add the mark schemes at the end")}
               </label>
               <label className="flex items-center gap-2 text-xs text-secondary">
                 <input type="checkbox" checked={exportOnePerPage} onChange={(e) => setExportOnePerPage(e.target.checked)} />
-                One question per page, with room to write
+                {tr("One question per page, with room to write")}
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -1576,7 +1578,7 @@ export default function BankPractice({
                   className="inline-flex items-center gap-1.5 rounded-md border border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-hover disabled:opacity-60"
                 >
                   {exportBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                  {exportBusy ? 'Building the PDF… this can take a minute' : 'Create PDF'}
+                  {exportBusy ? tr('Building the PDF… this can take a minute') : tr('Create PDF')}
                 </button>
                 {exportResult && (
                   <a
@@ -1586,21 +1588,21 @@ export default function BankPractice({
                     download={exportResult.filename}
                     className="text-xs font-semibold text-accent-text hover:underline"
                   >
-                    Download PDF ({exportResult.pages} {exportResult.pages === 1 ? 'page' : 'pages'})
+                    {tr("Download PDF (")}{exportResult.pages} {exportResult.pages === 1 ? tr('page') : tr('pages')})
                   </a>
                 )}
               </div>
               {exportResult && (exportResult.withoutMarkScheme > 0 || exportResult.missingImages > 0 || exportResult.questions < exportResult.requested) && (
                 <p className="text-xs text-muted">
-                  {exportResult.withoutMarkScheme > 0 && `${exportResult.withoutMarkScheme} question(s) have no mark scheme and say so in the PDF. `}
-                  {exportResult.missingImages > 0 && `${exportResult.missingImages} image(s) could not be loaded. `}
-                  {exportResult.questions < exportResult.requested && `${exportResult.requested - exportResult.questions} selected question(s) were not available. `}
+                  {exportResult.withoutMarkScheme > 0 && `${exportResult.withoutMarkScheme}${tr(" question(s) have no mark scheme and say so in the PDF. ")}`}
+                  {exportResult.missingImages > 0 && `${exportResult.missingImages}${tr(" image(s) could not be loaded. ")}`}
+                  {exportResult.questions < exportResult.requested && `${exportResult.requested - exportResult.questions}${tr(" selected question(s) were not available. ")}`}
                 </p>
               )}
-              {exportResult && <p className="text-xs text-muted">The link works for an hour.</p>}
+              {exportResult && <p className="text-xs text-muted">{tr("The link works for an hour.")}</p>}
             </div>
           )}
-          {exportError && <p className="mx-auto mt-2 max-w-5xl text-xs text-danger">{exportError}</p>}
+          {exportError && <p className="mx-auto mt-2 max-w-5xl text-xs text-danger">{tr(exportError)}</p>}
         </div>
       )}
     </div>

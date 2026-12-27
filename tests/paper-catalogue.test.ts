@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  curriculumCategory,
   curriculumLabel,
   docTypeLabel,
   documentLabel,
@@ -194,4 +195,31 @@ test('a document that is not audio keeps its type label', () => {
 
 test('an unnumbered track falls back to the type label rather than showing nothing', () => {
   assert.equal(documentLabel({ docType: 'au', filename: 'listening.mp3' }), 'Audio');
+});
+
+test('formal curriculums and competitions are categorised distinctly', () => {
+  assert.equal(curriculumCategory('CAIE'), 'formal');
+  assert.equal(curriculumCategory('IB'), 'formal');
+  assert.equal(curriculumCategory('STEP'), 'competition');
+  assert.equal(curriculumLabel('STEP', 'STEP Mathematics'), 'STEP Mathematics');
+  assert.equal(sessionLabel('jun'), 'June');
+  assert.equal(sessionLabel('spec'), 'Specimen');
+  assert.equal(docTypeLabel('sol'), 'Worked Solutions');
+  assert.equal(docTypeLabel('er'), "Examiner's Report");
+  assert.equal(
+    instanceLabel({ paperNumber: 0, paperCode: '', variant: 0, level: '', timezone: '' }),
+    'All Papers',
+  );
+});
+
+test('competition paper codes stay out of formal COURSE_CATALOG (no timed mock exams)', async () => {
+  const { COURSE_CATALOG, COMPETITION_PAPER_SUBJECT_CODES, publishedSubjectCodes } = await import(
+    '../lib/course-catalog-data.ts'
+  );
+  const formalCodes = new Set(COURSE_CATALOG.flatMap((c) => c.scopes.map((s) => s.subjectCode)));
+  const published = publishedSubjectCodes();
+  for (const code of COMPETITION_PAPER_SUBJECT_CODES) {
+    assert.equal(formalCodes.has(code), false, `${code} must not be in formal COURSE_CATALOG`);
+    assert.equal(published.has(code), true, `${code} must be browseable in past papers`);
+  }
 });

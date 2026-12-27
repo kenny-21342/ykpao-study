@@ -13,15 +13,20 @@ export const SESSION_LABELS: Record<string, string> = {
   // IB
   may: 'May',
   nov: 'November',
+  // Competitions (STEP, etc.)
+  jun: 'June',
+  spec: 'Specimen',
 };
 
 /** Chronological order within a year, for sorting exam series. */
-const SESSION_ORDER: Record<string, number> = { m: 0, may: 1, s: 1, nov: 2, w: 2 };
+const SESSION_ORDER: Record<string, number> = { m: 0, may: 1, s: 1, jun: 1, nov: 2, w: 2, spec: 3 };
 
 export const DOC_TYPE_LABELS: Record<string, string> = {
   qp: 'Question Paper',
   au: 'Audio',
   ms: 'Mark Scheme',
+  sol: 'Worked Solutions',
+  er: "Examiner's Report",
   in: 'Insert',
   rb: 'Resource Booklet',
   qb: 'Question Booklet',
@@ -31,10 +36,10 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
 
 /**
  * Tab order in the viewer: the paper first, then its audio, then the mark
- * scheme, then extras. Audio outranks the mark scheme because a listening
- * paper cannot be attempted without it.
+ * scheme, worked solutions, examiner's report, then extras. Audio outranks the
+ * mark scheme because a listening paper cannot be attempted without it.
  */
-const DOC_TYPE_ORDER = ['qp', 'au', 'ms', 'in', 'rb', 'qb', 'tb', 'cs'];
+const DOC_TYPE_ORDER = ['qp', 'au', 'ms', 'sol', 'er', 'in', 'rb', 'qb', 'tb', 'cs'];
 
 export function sessionLabel(session: string): string {
   return SESSION_LABELS[session] ?? session;
@@ -73,7 +78,16 @@ export function docTypeOrder(docType: string): number {
 export const BOARD_LABELS: Record<string, string> = {
   CAIE: 'Cambridge',
   IB: 'IB',
+  STEP: 'STEP',
 };
+
+export type CurriculumCategory = 'formal' | 'competition';
+
+const COMPETITION_BOARDS = new Set(['STEP', 'AMC', 'AIME', 'COMP']);
+
+export function curriculumCategory(board: string): CurriculumCategory {
+  return COMPETITION_BOARDS.has(board.toUpperCase()) ? 'competition' : 'formal';
+}
 
 export function curriculumId(board: string, qualification: string): string {
   return `${board}|${qualification}`;
@@ -87,8 +101,11 @@ export function parseCurriculumId(id: string): { board: string; qualification: s
 
 export function curriculumLabel(board: string, qualification: string): string {
   const boardLabel = BOARD_LABELS[board] ?? board;
+  // Avoid "STEP STEP Mathematics" when the qualification already starts with the board label.
+  if (!qualification) return boardLabel;
+  if (qualification.toLowerCase().startsWith(boardLabel.toLowerCase())) return qualification;
   // "IB Diploma Programme" reads better than "IB · Diploma Programme".
-  return qualification ? `${boardLabel} ${qualification}` : boardLabel;
+  return `${boardLabel} ${qualification}`;
 }
 
 export type PaperDocument = {
@@ -143,8 +160,12 @@ export function instanceLabel(row: {
 }): string {
   // paperCode carries CAIE's paper+variant digits ("42"), which would read as
   // "Paper 42"; IB uses it for genuinely lettered papers such as "1A".
-  const number = /[A-Za-z]/.test(row.paperCode) ? row.paperCode : String(row.paperNumber);
-  const parts = [`Paper ${number}`];
+  // Combined booklets (e.g. STEP all-papers solutions) store paperNumber = 0.
+  const hasLetters = /[A-Za-z]/.test(row.paperCode);
+  const parts =
+    !hasLetters && row.paperNumber === 0
+      ? ['All Papers']
+      : [`Paper ${hasLetters ? row.paperCode : String(row.paperNumber)}`];
   if (row.variant) parts.push(`Variant ${row.variant}`);
   if (row.timezone) parts.push(row.timezone);
   if (row.level) parts.push(row.level);

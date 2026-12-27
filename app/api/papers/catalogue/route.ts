@@ -5,11 +5,13 @@ import { getSessionUser } from '@/lib/auth';
 import { reportError } from '@/lib/error-reporting';
 import { publishedSubjectCodes } from '@/lib/course-catalog';
 import {
+  curriculumCategory,
   curriculumId,
   curriculumLabel,
   parseCurriculumId,
   sessionLabel,
   sessionOrder,
+  type CurriculumCategory,
 } from '@/lib/paper-catalogue';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +19,7 @@ export const dynamic = 'force-dynamic';
 const QuerySchema = z.object({
   curriculum: z.string().trim().min(1).optional(),
   subject: z.string().trim().min(1).optional(),
-  year: z.coerce.number().int().min(1990).max(2100).optional(),
+  year: z.coerce.number().int().min(1980).max(2100).optional(),
 });
 
 /**
@@ -68,7 +70,15 @@ export async function GET(request: NextRequest) {
 
     const curriculaMap = new Map<
       string,
-      { id: string; board: string; qualification: string; label: string; subjectCount: number; paperCount: number }
+      {
+        id: string;
+        board: string;
+        qualification: string;
+        label: string;
+        category: CurriculumCategory;
+        subjectCount: number;
+        paperCount: number;
+      }
     >();
     for (const subject of subjectRows) {
       const id = curriculumId(subject.board, subject.qualification);
@@ -77,6 +87,7 @@ export async function GET(request: NextRequest) {
         board: subject.board,
         qualification: subject.qualification,
         label: curriculumLabel(subject.board, subject.qualification),
+        category: curriculumCategory(subject.board),
         subjectCount: 0,
         paperCount: 0,
       };
@@ -84,7 +95,11 @@ export async function GET(request: NextRequest) {
       entry.paperCount += subject._count.papers;
       curriculaMap.set(id, entry);
     }
-    const curricula = [...curriculaMap.values()].sort((a, b) => a.label.localeCompare(b.label));
+    const curricula = [...curriculaMap.values()].sort(
+      (a, b) =>
+        (a.category === b.category ? 0 : a.category === 'formal' ? -1 : 1) ||
+        a.label.localeCompare(b.label),
+    );
 
     // Step 2 -- subjects within the chosen curriculum.
     const subjects = curriculum

@@ -77,6 +77,7 @@ model User {
   ragDocuments            RagDocument[]
   aiCredential            UserAiCredential?
   pageDrawings            PageDrawing[]
+  competitionAttempts     CompetitionAttempt[]
 
   // Orphaned alongside syncToken above; nothing queries this index any more.
   @@index([syncToken])
@@ -1396,27 +1397,57 @@ model DailyChallengeAttempt {
 // Currently populated with the STEP database (1986 Specimen – 2018), with room to
 // grow to AMC/AIME/USAMO etc. via the `competition` discriminator.
 model CompetitionQuestion {
-  id          Int      @id @default(autoincrement())
-  competition String   @default("STEP") // STEP | AMC10 | AMC12 | AIME | ...
-  code        String // e.g. "16-S1-Q1", "2024-AMC12-P22"
-  yearLabel   String // e.g. "16", "Spec", "2024"
-  paper       String // e.g. "S1" | "P22"
-  number      Int // question number within the paper
-  title       String // human label, same as code for STEP
-  body        String   @default("") // HTML body (description + embedded img)
-  labels      String[] @default([]) // topic tags, e.g. ["Inequalities", "Complex numbers"]
-  imageUrl    String? // local path under /public, e.g. "/step-images/Spec-S1-Q1.png"
-  pdfUrl      String? // link to the full paper PDF on the source site
-  texUrl      String? // link to the .tex source on the source site
-  sourceSite  String   @default("stepdatabase.maths.org")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  competition      String   @default("STEP") // STEP | AMC8 | AMC10 | AMC12 | AIME | ...
+  code             String // e.g. "16-S1-Q1", "2024-AMC12A-Q22", "2025-AIME-I-Q10"
+  yearLabel        String // e.g. "16", "Spec", "2024"
+  year             Int? // 4-digit exam year (1983..2026), null for Specimen
+  paper            String // e.g. "S1" | "A" | "B" | "I" | "II" | "AMC8"
+  number           Int // question number within the paper
+  title            String // human label, same as code for STEP
+  body             String   @default("") // legacy HTML body (STEP 1987-2018)
+  bodyMd           String? // Markdown + LaTeX problem statement
+  choices          Json? // string[] of 5 choices (A..E) for AMC; null for STEP/AIME
+  answerKey        String? // "A".."E" for AMC, "000".."999" for AIME, null for STEP
+  solutionMd       String? // worked solution / mark scheme in Markdown + LaTeX
+  solutionImageUrl String? // R2 or local URL for cropped mark scheme image
+  hintMd           String? // optional progressive hint
+  section          String? // Pure | Mechanics | Stats | Algebra | Geometry | NT | Combo
+  difficulty       Int? // 1..5
+  labels           String[] @default([]) // topic tags, e.g. ["Inequalities", "Complex numbers"]
+  imageUrl         String? // local path or R2 URL for question image/diagram
+  pdfUrl           String? // link to the full paper PDF
+  texUrl           String? // link to the .tex source on the source site
+  sourceSite       String   @default("stepdatabase.maths.org")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  attempts CompetitionAttempt[]
 
   @@unique([competition, code])
   @@index([competition])
   @@index([yearLabel])
   @@index([paper])
+  @@index([competition, year])
+  @@index([competition, paper])
   @@map("competition_questions")
+}
+
+model CompetitionAttempt {
+  id           Int      @id @default(autoincrement())
+  userId       String
+  questionId   Int
+  userAnswer   String?
+  isCorrect    Boolean?
+  timeSpentSec Int?
+  createdAt    DateTime @default(now())
+
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question CompetitionQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, questionId])
+  @@index([userId, createdAt])
+  @@map("competition_attempts")
 }
 
 // Cloud-synced document — the shared format for cross-platform note sync.

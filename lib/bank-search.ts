@@ -199,11 +199,13 @@ export function parseQuestionQuery(query: string): ParsedQuery {
 
     // "Q3", "q 3", "Q3(a)" -- the part letters are ignored: the list is root questions.
     if ((match = /^q\.?(\d{1,3})(?:\(?[a-z]{1,2}\)?(?:\([ivx]+\))?)?$/i.exec(token))) {
-      take({ question: Number(match[1]) });
+      const n = Number(match[1]);
+      if (n >= 1) take({ question: n });
       continue;
     }
     if (/^q$/i.test(token) && /^\d{1,3}$/.test(tokens[index + 1] ?? '')) {
-      take({ question: Number(tokens[index + 1]) });
+      const n = Number(tokens[index + 1]);
+      if (n >= 1) take({ question: n });
       index += 1;
       continue;
     }
@@ -249,9 +251,10 @@ export function parseQuestionQuery(query: string): ParsedQuery {
       take({ month: month[1] });
       continue;
     }
-    // A bare number is a question number: `22`.
+    // A bare positive number is a question number: `22`. Zero is ignored.
     if (/^\d{1,3}$/.test(token)) {
-      take({ question: Number(token) });
+      const n = Number(token);
+      if (n >= 1) take({ question: n });
       continue;
     }
 

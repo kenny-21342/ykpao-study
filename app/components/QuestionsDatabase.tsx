@@ -1,10 +1,11 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
-import { Search, Filter, BookOpen, FileText, Eye, Image as ImageIcon, Pencil, CheckCircle2, XCircle, Clock, Trophy, Star, Lock, Lightbulb, Loader2, Brain, AlertCircle, ChevronLeft } from 'lucide-react';
+import { Search, Filter, BookOpen, FileText, Eye, Image as ImageIcon, Pencil, CheckCircle2, XCircle, Clock, Trophy, Star, Lightbulb, Loader2, Brain, AlertCircle, ChevronLeft } from 'lucide-react';
 import FormattedMessage from '../components/FormattedMessage';
 import UnlockWidget from './UnlockWidget';
 import AiNotice from './AiNotice';
@@ -77,6 +78,7 @@ export default function QuestionsDatabase({
   initialMode?: 'browse' | 'practice';
   onQuestionOpened?: () => void;
 }) {
+  const tr = useTranslations();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [filters, setFilters] = useState<FilterOptions>({
     subjects: [],
@@ -108,8 +110,7 @@ export default function QuestionsDatabase({
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-  // Vault state — STEP/competition questions shown only after easter-egg unlock.
-  const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  // Competitions view (STEP, AMC 8/10/12, AIME) — open to every user.
   const [showVault, setShowVault] = useState(false);
   // Top search box (free-text across question code + topic).
   const [searchBox, setSearchBox] = useState('');
@@ -156,7 +157,7 @@ export default function QuestionsDatabase({
     return true;
   };
 
-  // Check competition vault unlock status on mount.
+  // Restore practice scope preference on mount.
   useEffect(() => {
     const stored = window.localStorage.getItem('scope:practice');
     if (stored === 'all' || stored === 'enrolled') window.setTimeout(() => setScope(stored), 0);
@@ -168,19 +169,13 @@ export default function QuestionsDatabase({
     setPage(1);
   };
 
-  useEffect(() => {
-    fetch('/api/unlock').then((r) => (r.ok ? r.json() : null)).then((d) => {
-      if (d?.competition) setVaultUnlocked(true);
-    }).catch(() => {});
-  }, []);
-
   const fetchFilters = useCallback(async () => {
     try {
       const params = new URLSearchParams();
       if (selectedSubject) params.append('subject', selectedSubject);
       params.set('scope', scope);
       const res = await fetch(`/api/questions?action=filters&${params}`);
-      if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+      if (!res.ok) throw new Error(`${tr("Request failed with status ")}${res.status}`);
       const data = await res.json();
 
       // Guard against malformed responses so a failed request can't nullify
@@ -197,7 +192,7 @@ export default function QuestionsDatabase({
     } catch (error) {
       console.error('Failed to fetch filters:', error);
     }
-  }, [scope, selectedSubject]);
+  }, [scope, selectedSubject, tr]);
 
   // Re-fetch filters (for the topic list) when the subject changes.
   useEffect(() => {
@@ -232,8 +227,8 @@ export default function QuestionsDatabase({
         setQuestions([]);
         setLoadError(
           res.status === 401
-            ? 'Sign in to browse the question bank.'
-            : data?.error ?? 'The question bank could not be loaded. Please try again.',
+            ? tr('Sign in to browse the question bank.')
+            : data?.error ?? tr('The question bank could not be loaded. Please try again.'),
         );
         return;
       }
@@ -245,11 +240,11 @@ export default function QuestionsDatabase({
     } catch (error) {
       console.error('Failed to fetch questions:', error);
       setQuestions([]);
-      setLoadError('Could not reach the server. Check your connection and try again.');
+      setLoadError(tr('Could not reach the server. Check your connection and try again.'));
     } finally {
       setLoading(false);
     }
-  }, [onlyBookmarked, page, scope, searchBox, selectedPaper, selectedSession, selectedSubject, selectedTopic, selectedYear]);
+  }, [onlyBookmarked, page, scope, searchBox, selectedPaper, selectedSession, selectedSubject, selectedTopic, selectedYear, tr]);
 
   // Load questions when filters change.
   useEffect(() => {
@@ -280,7 +275,7 @@ export default function QuestionsDatabase({
     // Update screen context so the AI assistant knows what question is open.
     screenCtx.update({
       tab: 'practice',
-      description: `Viewing question ${formatQuestionCode(question)} in Practice`,
+      description: `${tr("Viewing question ")}${formatQuestionCode(question)}${tr(" in Practice")}`,
       data: {
         questionId: question.id,
         questionCode: formatQuestionCode(question),
@@ -352,7 +347,7 @@ export default function QuestionsDatabase({
     let cancelled = false;
     fetch(`/api/questions?action=question&id=${initialQuestionId}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error('Question could not be opened.');
+        if (!res.ok) throw new Error(tr('Question could not be opened.'));
         return res.json();
       })
       .then((data) => {
@@ -362,7 +357,7 @@ export default function QuestionsDatabase({
         onQuestionOpened?.();
       })
       .catch((error) => {
-        if (!cancelled) setSubmitError(error instanceof Error ? error.message : 'Question could not be opened.');
+        if (!cancelled) setSubmitError(error instanceof Error ? error.message : tr('Question could not be opened.'));
       });
     return () => { cancelled = true; };
     // `viewQuestion` intentionally uses the current practice state when a new ID arrives.
@@ -386,10 +381,10 @@ export default function QuestionsDatabase({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Hint could not be generated.');
+      if (!res.ok) throw new Error(data.error || tr('Hint could not be generated.'));
       setHints((current) => [...current, { level, text: data.hint, grounded: data.grounded }]);
     } catch (error) {
-      setHintError(error instanceof Error ? error.message : 'Hint could not be generated.');
+      setHintError(error instanceof Error ? error.message : tr('Hint could not be generated.'));
     } finally {
       setHintLoading(false);
     }
@@ -420,7 +415,7 @@ export default function QuestionsDatabase({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to grade answer');
+        throw new Error(data.error || tr('Failed to grade answer'));
       }
       setGrade(data.attempt);
       if (Array.isArray(data.aiNotices) && data.aiNotices.length > 0) {
@@ -444,8 +439,8 @@ export default function QuestionsDatabase({
             <div className="flex items-center gap-3">
               <Brain className="w-5 h-5 text-accent-text flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">Added to your review queue{count ? ` (${count} due)` : ''}</p>
-                <p className="text-xs text-muted">See it in Study → Review</p>
+                <p className="font-semibold">{tr("Added to your review queue")}{count ? ` (${count}${tr(" due)")}` : ''}</p>
+                <p className="text-xs text-muted">{tr("See it in Study → Review")}</p>
               </div>
               <button
                 onClick={() => {
@@ -454,7 +449,7 @@ export default function QuestionsDatabase({
                 }}
                 className="text-xs font-semibold text-accent-text hover:text-accent-text flex-shrink-0"
               >
-                Review now
+                {tr("Review now")}
               </button>
             </div>
           ),
@@ -462,7 +457,7 @@ export default function QuestionsDatabase({
         );
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Submission failed');
+      setSubmitError(err instanceof Error ? err.message : tr('Submission failed'));
     } finally {
       setSubmitting(false);
     }
@@ -480,7 +475,7 @@ export default function QuestionsDatabase({
       const data = await readUploadResult(res);
       setUploadedImageUrl(data.fileUrl);
     } catch (err) {
-      setOcrError(err instanceof Error ? err.message : 'Upload failed');
+      setOcrError(err instanceof Error ? err.message : tr('Upload failed'));
     }
   };
 
@@ -496,16 +491,16 @@ export default function QuestionsDatabase({
         body: JSON.stringify({ image: imageUrl, questionId: selectedQuestion.id }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Transcription failed');
+      if (!res.ok) throw new Error(data.error || tr('Transcription failed'));
       const transcript = (data.text || '').trim();
-      if (!transcript) throw new Error('No text detected in the image');
+      if (!transcript) throw new Error(tr('No text detected in the image'));
       setAnswer((prev) => {
         const stamp = '\n\n[Transcribed from handwritten work]\n';
         return prev.trim() ? `${prev.trim()}${stamp}${transcript}` : transcript;
       });
-      toast.success('Transcription added — review and edit before submitting.');
+      toast.success(tr('Transcription added — review and edit before submitting.'));
     } catch (err) {
-      setOcrError(err instanceof Error ? err.message : 'Transcription failed');
+      setOcrError(err instanceof Error ? err.message : tr('Transcription failed'));
     } finally {
       setOcrLoading(false);
     }
@@ -545,13 +540,13 @@ export default function QuestionsDatabase({
           <div className="space-y-2">
             {parsed.answer && (
               <div className="mb-3">
-                <strong className="text-accent-text">Answer: </strong>
+                <strong className="text-accent-text">{tr("Answer:")} </strong>
                 <FormattedMessage content={parsed.answer} />
               </div>
             )}
             {parsed.marking_points.length > 0 && (
               <div>
-                <strong className="text-accent-text">Marking Points:</strong>
+                <strong className="text-accent-text">{tr("Marking Points:")}</strong>
                 <ul className="list-disc list-inside mt-2 space-y-1">
                   {parsed.marking_points.map((point: string, idx: number) => (
                     <li key={idx}>
@@ -572,53 +567,47 @@ export default function QuestionsDatabase({
 
   return (
     <div className="h-full flex flex-col bg-surface-raised relative">
-      {/* Easter-egg unlock dot + drawer */}
-      <UnlockWidget onUnlocked={() => { setVaultUnlocked(true); setShowVault(true); }} />
+      {/* Easter-egg unlock dot + drawer (kept for compatibility; competitions are now open to all) */}
+      <UnlockWidget onUnlocked={() => { setShowVault(true); }} />
 
       {/* Header */}
       <div className="bg-surface border-b border-line px-6 py-3">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-primary">Practice</h1>
-            {/* The second line said "Browse past-paper questions and switch
-                into practice mode" on every visit. A student who clicked
-                Practice knows. It survives only for the vault, where it is not
-                an explanation but a statement of which mode is on screen. */}
+            <h1 className="text-xl font-semibold tracking-tight text-primary">{tr("Practice")}</h1>
             {showVault && (
-              <p className="text-sm text-secondary mt-0.5">STEP / Competition vault</p>
+              <p className="text-sm text-secondary mt-0.5">{tr("Competitions: STEP · AMC 8/10/12 · AIME")}</p>
             )}
           </div>
           <div className="flex items-center space-x-3 flex-shrink-0">
-            {/* Vault toggle — only visible once unlocked. */}
-            {vaultUnlocked && (
-              <div className="flex bg-surface-raised rounded-md p-1">
-                <button
-                  onClick={() => setShowVault(false)}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
-                    !showVault
-                      ? 'bg-surface text-primary'
-                      : 'text-secondary hover:text-primary'
-                  }`}
-                >
-                  Past Papers
-                </button>
-                <button
-                  onClick={() => setShowVault(true)}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1 ${
-                    showVault
-                      ? 'bg-surface text-primary'
-                      : 'text-secondary hover:text-primary'
-                  }`}
-                >
-                  <Lock className="w-3 h-3" /> Vault
-                </button>
-              </div>
-            )}
+            {/* Formal Curriculums vs Competitions toggle — open to every user */}
+            <div className="flex bg-surface-raised rounded-md p-1">
+              <button
+                onClick={() => setShowVault(false)}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                  !showVault
+                    ? 'bg-surface text-primary'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                {tr("Curriculum")}
+              </button>
+              <button
+                onClick={() => setShowVault(true)}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all flex items-center gap-1.5 ${
+                  showVault
+                    ? 'bg-surface text-primary'
+                    : 'text-secondary hover:text-primary'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5 text-warning" /> {tr("Competitions")}
+              </button>
+            </div>
             {/* Past-paper mode toggle — hidden when viewing the vault. */}
             {!showVault && (
-              <div className="flex bg-surface-raised rounded-md p-1" role="group" aria-label="Content scope">
-                <button onClick={() => changeScope('enrolled')} className={`px-3 py-1.5 rounded-md text-xs font-medium ${scope === 'enrolled' ? 'bg-surface text-primary' : 'text-secondary'}`}>My courses</button>
-                <button onClick={() => changeScope('all')} className={`px-3 py-1.5 rounded-md text-xs font-medium ${scope === 'all' ? 'bg-surface text-primary' : 'text-secondary'}`}>All subjects</button>
+              <div className="flex bg-surface-raised rounded-md p-1" role="group" aria-label={tr("Content scope")}>
+                <button onClick={() => changeScope('enrolled')} className={`px-3 py-1.5 rounded-md text-xs font-medium ${scope === 'enrolled' ? 'bg-surface text-primary' : 'text-secondary'}`}>{tr("My courses")}</button>
+                <button onClick={() => changeScope('all')} className={`px-3 py-1.5 rounded-md text-xs font-medium ${scope === 'all' ? 'bg-surface text-primary' : 'text-secondary'}`}>{tr("All subjects")}</button>
               </div>
             )}
             {!showVault && (
@@ -631,7 +620,7 @@ export default function QuestionsDatabase({
                       : 'text-secondary hover:text-primary'
                   }`}
                 >
-                  Browse
+                  {tr("Browse")}
                 </button>
                 <button
                   onClick={() => { setMode('practice'); screenCtx.updateData({ practiceMode: 'practice' }); }}
@@ -641,7 +630,7 @@ export default function QuestionsDatabase({
                       : 'text-secondary hover:text-primary'
                   }`}
                 >
-                  Practice
+                  {tr("Practice")}
                 </button>
               </div>
             )}
@@ -651,7 +640,7 @@ export default function QuestionsDatabase({
                 className="flex items-center space-x-2 px-4 py-2 bg-surface-raised hover:bg-surface-active rounded-md transition-colors"
               >
                 <Filter className="w-4 h-4" />
-                <span>{showFilters ? 'Hide' : 'Filters'}</span>
+                <span>{showFilters ? tr('Hide') : tr('Filters')}</span>
               </button>
             )}
           </div>
@@ -670,7 +659,7 @@ export default function QuestionsDatabase({
                   e.preventDefault();
                 }
               }}
-              placeholder="Search by question code (e.g. 0610-S25-P21-Q2) or topic (e.g. Inheritance)…"
+              placeholder={tr("Search by question code (e.g. 0610-S25-P21-Q2) or topic (e.g. Inheritance)…")}
               className="w-full pl-9 pr-3 py-2 bg-surface-raised border border-line rounded-md text-sm text-primary focus:outline-none focus:ring-2 focus:ring-ring/25"
             />
           </div>
@@ -681,9 +670,7 @@ export default function QuestionsDatabase({
              outright: AI is off by default for every new account, and this
              line sat directly above an empty grade with no explanation. */
           <p className="mt-2 text-xs text-accent-text">
-            Practice mode: pick a question, write your answer, and submit. It is
-            marked automatically if you have added an API key, and saved against
-            the mark scheme either way. Sign in to track progress.
+            {tr("Practice mode: pick a question, write your answer, and submit. It is marked automatically if you have added an API key, and saved against the mark scheme either way. Sign in to track progress.")}
           </p>
         )}
         {/* The vault is separate content, so the bank's readiness notice does
@@ -706,17 +693,17 @@ export default function QuestionsDatabase({
           // toggle, so on a small screen they take the screen and the list
           // steps aside until they are dismissed.
           <div className="w-full md:w-80 md:shrink-0 bg-surface border-r border-line p-4 md:p-6 overflow-y-auto">
-            <h3 className="text-lg font-bold text-primary mb-4">Filters</h3>
+            <h3 className="text-lg font-bold text-primary mb-4">{tr("Filters")}</h3>
 
             {/* Subject Filter */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-secondary mb-2">Subject</label>
+              <label className="block text-sm font-medium text-secondary mb-2">{tr("Subject")}</label>
               <select
                 value={selectedSubject}
                 onChange={(e) => { setSelectedSubject(e.target.value); setSelectedTopic(''); setPage(1); }}
                 className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
               >
-                <option value="">All Subjects</option>
+                <option value="">{tr("All Subjects")}</option>
                 {filters.subjects.map((subject) => (
                   <option key={subject.id} value={subject.id}>
                     {subject.name} ({subject.code})
@@ -727,13 +714,13 @@ export default function QuestionsDatabase({
 
             {/* Year Filter */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-secondary mb-2">Year</label>
+              <label className="block text-sm font-medium text-secondary mb-2">{tr("Year")}</label>
               <select
                 value={selectedYear}
                 onChange={(e) => { setSelectedYear(e.target.value); setPage(1); }}
                 className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
               >
-                <option value="">All Years</option>
+                <option value="">{tr("All Years")}</option>
                 {filters.years.map((year) => (
                   <option key={year} value={year}>{year}</option>
                 ))}
@@ -742,13 +729,13 @@ export default function QuestionsDatabase({
 
             {/* Session Filter */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-secondary mb-2">Session</label>
+              <label className="block text-sm font-medium text-secondary mb-2">{tr("Session")}</label>
               <select
                 value={selectedSession}
                 onChange={(e) => { setSelectedSession(e.target.value); setPage(1); }}
                 className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
               >
-                <option value="">All Sessions</option>
+                <option value="">{tr("All Sessions")}</option>
                 {filters.sessions.map((session) => (
                   <option key={session} value={session}>{session}</option>
                 ))}
@@ -757,15 +744,15 @@ export default function QuestionsDatabase({
 
             {/* Paper Number Filter */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-secondary mb-2">Paper</label>
+              <label className="block text-sm font-medium text-secondary mb-2">{tr("Paper")}</label>
               <select
                 value={selectedPaper}
                 onChange={(e) => { setSelectedPaper(e.target.value); setPage(1); }}
                 className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
               >
-                <option value="">All Papers</option>
+                <option value="">{tr("All Papers")}</option>
                 {filters.paperNumbers.map((paper) => (
-                  <option key={paper} value={paper}>Paper {paper}</option>
+                  <option key={paper} value={paper}>{tr("Paper")} {paper}</option>
                 ))}
               </select>
             </div>
@@ -773,13 +760,13 @@ export default function QuestionsDatabase({
             {/* Topic Filter */}
             {filters.topics && filters.topics.length > 0 && (
               <div className="mb-6">
-                <label className="block text-sm font-medium text-secondary mb-2">Topic / Sub-subject</label>
+                <label className="block text-sm font-medium text-secondary mb-2">{tr("Topic / Sub-subject")}</label>
                 <select
                   value={selectedTopic}
                   onChange={(e) => { setSelectedTopic(e.target.value); setPage(1); }}
                   className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
                 >
-                  <option value="">All Topics</option>
+                  <option value="">{tr("All Topics")}</option>
                   {filters.topics.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
@@ -797,7 +784,7 @@ export default function QuestionsDatabase({
                 className="w-4 h-4 rounded-sm border-strong text-accent-text focus:ring-ring/25"
               />
               <label htmlFor="only-bookmarked" className="text-sm font-medium text-secondary flex items-center gap-1 cursor-pointer">
-                <Star className="w-3.5 h-3.5" /> Starred only
+                <Star className="w-3.5 h-3.5" /> {tr("Starred only")}
               </label>
             </div>
 
@@ -814,7 +801,7 @@ export default function QuestionsDatabase({
               }}
               className="w-full px-4 py-2 bg-surface-raised hover:bg-surface-active rounded-md transition-colors text-sm font-medium"
             >
-              Clear All Filters
+              {tr("Clear All Filters")}
             </button>
           </div>
         )}
@@ -839,21 +826,21 @@ export default function QuestionsDatabase({
               <div className="flex flex-col items-center justify-center h-64 px-6 text-center text-secondary">
                 <AlertCircle className="w-12 h-12 mb-4 text-danger" />
                 <p className="font-semibold text-primary">
-                  Couldn&apos;t load questions
+                  {tr("Couldn't load questions")}
                 </p>
-                <p className="mt-1 text-sm max-w-sm">{loadError}</p>
+                <p className="mt-1 text-sm max-w-sm">{tr(loadError)}</p>
                 <button
                   onClick={() => void fetchQuestions()}
                   className="mt-4 px-4 py-2 text-sm font-medium rounded-md bg-accent text-white hover:bg-accent-hover"
                 >
-                  Try again
+                  {tr("Try again")}
                 </button>
               </div>
             ) : questions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-muted">
                 <BookOpen className="w-16 h-16 mb-4" />
-                <p>No questions found</p>
-                <p className="text-sm">Try adjusting your filters</p>
+                <p>{tr("No questions found")}</p>
+                <p className="text-sm">{tr("Try adjusting your filters")}</p>
               </div>
             ) : (
               <ul className="divide-y divide-subtle">
@@ -881,7 +868,7 @@ export default function QuestionsDatabase({
                         <Star className="w-3 h-3 text-warning fill-warning" />
                       )}
                       {question.marks > 0 && (
-                        <span className="text-[10px] text-muted">[{question.marks} marks]</span>
+                        <span className="text-[10px] text-muted">[{question.marks} {tr("marks]")}</span>
                       )}
                     </div>
                     {/* Row 2: labels (topic + subject) */}
@@ -896,7 +883,7 @@ export default function QuestionsDatabase({
                       )}
                       {question.has_diagram === 1 && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-raised text-secondary flex items-center gap-0.5">
-                          <Eye className="w-2.5 h-2.5" /> diagram
+                          <Eye className="w-2.5 h-2.5" /> {tr("diagram")}
                         </span>
                       )}
                     </div>
@@ -914,17 +901,17 @@ export default function QuestionsDatabase({
                   disabled={page === 1}
                   className="px-4 py-2 bg-surface border border-strong rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-hover"
                 >
-                  Previous
+                  {tr("Previous")}
                 </button>
                 <span className="text-sm text-secondary">
-                  Page {page} of {totalPages}
+                  {tr("Page")} {page} {tr("of")} {totalPages}
                 </span>
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
                   className="px-4 py-2 bg-surface border border-strong rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-hover"
                 >
-                  Next
+                  {tr("Next")}
                 </button>
               </div>
             )}
@@ -941,7 +928,7 @@ export default function QuestionsDatabase({
                 className="md:hidden mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-secondary"
               >
                 <ChevronLeft className="w-4 h-4" />
-                All questions
+                {tr("All questions")}
               </button>
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-4">
@@ -958,7 +945,7 @@ export default function QuestionsDatabase({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => toggleBookmark(selectedQuestion)}
-                      title={selectedQuestion.bookmarked ? 'Remove from starred' : 'Star this question'} aria-label={selectedQuestion.bookmarked ? 'Remove from starred' : 'Star this question'}
+                      title={selectedQuestion.bookmarked ? tr('Remove from starred') : tr('Star this question')} aria-label={selectedQuestion.bookmarked ? tr('Remove from starred') : tr('Star this question')}
                       className={`p-1.5 rounded-md transition-colors ${selectedQuestion.bookmarked ? 'text-warning hover:bg-warning-subtle' : 'text-muted hover:text-warning hover:bg-surface-hover'}`}
                     >
                       <Star className={`w-5 h-5 ${selectedQuestion.bookmarked ? 'fill-warning' : ''}`} />
@@ -979,11 +966,11 @@ export default function QuestionsDatabase({
                   <span>•</span>
                   <span>{selectedQuestion.session}</span>
                   <span>•</span>
-                  <span>Paper {selectedQuestion.paper_number}</span>
+                  <span>{tr("Paper")} {selectedQuestion.paper_number}</span>
                   {selectedQuestion.marks > 0 && (
                     <>
                       <span>•</span>
-                      <span className="font-medium text-accent-text">[{selectedQuestion.marks} marks]</span>
+                      <span className="font-medium text-accent-text">[{selectedQuestion.marks} {tr("marks]")}</span>
                     </>
                   )}
                 </div>
@@ -999,14 +986,14 @@ export default function QuestionsDatabase({
                   <div className="mt-4">
                     <h4 className="text-sm font-semibold text-secondary mb-3 flex items-center space-x-2">
                       <ImageIcon className="w-4 h-4" />
-                      <span>Figures for this question:</span>
+                      <span>{tr("Figures for this question:")}</span>
                     </h4>
                     <div className="grid grid-cols-1 gap-4">
                       {paperImages.map((imgUrl, idx) => (
                         <div key={idx} className="border border-strong rounded-md overflow-hidden bg-surface p-2">
                           <Image
                             src={imgUrl}
-                            alt={`Figure ${idx + 1}`}
+                            alt={`${tr("Figure ")}${idx + 1}`}
                             width={1200}
                             height={1200}
                             unoptimized
@@ -1025,7 +1012,7 @@ export default function QuestionsDatabase({
                 {selectedQuestion.has_diagram === 1 && paperImages.length === 0 && (
                   <div className="mt-4 p-3 bg-surface-raised border border-line rounded-md">
                     <p className="text-sm text-secondary">
-                      📷 This question references a diagram, but no figure has been linked to it yet.
+                      {tr("📷 This question references a diagram, but no figure has been linked to it yet.")}
                     </p>
                   </div>
                 )}
@@ -1038,7 +1025,7 @@ export default function QuestionsDatabase({
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Lightbulb className="w-4 h-4 text-warning" />
-                        <h4 className="text-sm font-bold text-primary">Progressive hints</h4>
+                        <h4 className="text-sm font-bold text-primary">{tr("Progressive hints")}</h4>
                       </div>
                       <button
                         onClick={requestHint}
@@ -1046,27 +1033,27 @@ export default function QuestionsDatabase({
                         className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-warning text-white text-xs font-semibold disabled:opacity-50"
                       >
                         {hintLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lightbulb className="w-3.5 h-3.5" />}
-                        {hints.length >= 3 ? 'All hints shown' : `Hint ${hints.length + 1} of 3`}
+                        {hints.length >= 3 ? tr('All hints shown') : `${tr("Hint ")}${hints.length + 1}${tr(" of 3")}`}
                       </button>
                     </div>
                     {hints.length > 0 && (
                       <div className="mt-3 space-y-2">
                         {hints.map((hint) => (
                           <div key={hint.level} className="p-3 bg-surface border border-warning-border rounded-md">
-                            <p className="text-[10px] font-bold uppercase text-warning mb-1">Level {hint.level}</p>
+                            <p className="text-[10px] font-bold uppercase text-warning mb-1">{tr("Level")} {hint.level}</p>
                             <FormattedMessage content={hint.text} />
                           </div>
                         ))}
                       </div>
                     )}
-                    {hintError && <p className="mt-2 text-xs text-danger">{hintError}</p>}
+                    {hintError && <p className="mt-2 text-xs text-danger">{tr(hintError)}</p>}
                   </div>
 
                   {/* Drawing canvas + photo upload toggle */}
                   <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
                     <h4 className="text-lg font-bold text-primary flex items-center space-x-2">
                       <Pencil className="w-5 h-5 text-accent-text" />
-                      <span>Your Answer</span>
+                      <span>{tr("Your Answer")}</span>
                     </h4>
                     <div className="flex items-center gap-2 flex-wrap">
                       {uploadedImageUrl && (
@@ -1076,7 +1063,7 @@ export default function QuestionsDatabase({
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md bg-warning text-white hover:bg-warning disabled:opacity-60 transition-all"
                         >
                           {ocrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
-                          {ocrLoading ? 'Transcribing…' : 'Transcribe'}
+                          {ocrLoading ? tr('Transcribing…') : tr('Transcribe')}
                         </button>
                       )}
                       <button
@@ -1084,7 +1071,7 @@ export default function QuestionsDatabase({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md bg-surface-raised text-secondary hover:bg-surface-hover transition-all"
                       >
                         <ImageIcon className="w-4 h-4" />
-                        Upload photo
+                        {tr("Upload photo")}
                       </button>
                       <input
                         ref={imageInputRef}
@@ -1104,19 +1091,19 @@ export default function QuestionsDatabase({
 
                   {ocrError && (
                     <div className="mb-3 p-2.5 rounded-md bg-warning-subtle border border-warning-border text-xs text-warning">
-                      {ocrError}
+                      {tr(ocrError)}
                     </div>
                   )}
 
                   {uploadedImageUrl && (
                     <div className="mb-3 flex items-center gap-3 p-2.5 rounded-md border border-line bg-surface-raised">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={uploadedImageUrl} alt="Uploaded answer" className="w-16 h-16 object-cover rounded-md border border-line" />
+                      <img src={uploadedImageUrl} alt={tr("Uploaded answer")} className="w-16 h-16 object-cover rounded-md border border-line" />
                       <div className="flex-1 min-w-0 text-xs text-secondary">
-                        <p className="font-semibold text-secondary">Photo attached</p>
-                        <p>Transcribe it or submit as-is.</p>
+                        <p className="font-semibold text-secondary">{tr("Photo attached")}</p>
+                        <p>{tr("Transcribe it or submit as-is.")}</p>
                       </div>
-                      <button onClick={() => setUploadedImageUrl(null)} className="text-xs font-medium text-danger hover:text-danger">Remove</button>
+                      <button onClick={() => setUploadedImageUrl(null)} className="text-xs font-medium text-danger hover:text-danger">{tr("Remove")}</button>
                     </div>
                   )}
 
@@ -1134,30 +1121,30 @@ export default function QuestionsDatabase({
                     <RichTextEditor
                       content={answer}
                       onChange={setAnswer}
-                      placeholder="Explain your steps and use Σ for LaTeX math."
+                      placeholder={tr("Explain your steps and use Σ for LaTeX math.")}
                     />
                   )}
 
                   <div className="mt-3 flex items-center justify-between">
                     <p className="text-xs text-muted">
                       {answer.trim().length === 0 && !hasInk
-                        ? 'Type or write an answer to get AI feedback.'
+                        ? tr('Type or write an answer to get AI feedback.')
                         : answerMode === 'write'
-                          ? 'Your handwriting and anything typed are marked together.'
-                          : `${answer.trim().length} chars`}
+                          ? tr('Your handwriting and anything typed are marked together.')
+                          : `${answer.trim().length}${tr(" chars")}`}
                     </p>
                     <button
                       onClick={submitAnswer}
                       disabled={submitting || (answer.trim().length === 0 && !hasInk)}
                       className="px-5 py-2 bg-accent text-white rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >
-                      {submitting ? 'Grading…' : 'Submit & Grade'}
+                      {submitting ? tr('Grading…') : tr('Submit & Grade')}
                     </button>
                   </div>
 
                   {submitError && (
                     <div className="mt-4 p-3 bg-danger-subtle border border-danger-border rounded-md text-sm text-danger">
-                      {submitError}
+                      {tr(submitError)}
                     </div>
                   )}
 
@@ -1165,7 +1152,7 @@ export default function QuestionsDatabase({
                     <div className="mt-6 space-y-4">
                       {grade && (
                         <div className={`inline-flex rounded-sm px-2 py-1 text-xs font-semibold ${grade.gradingStatus === 'official' ? 'bg-accent-subtle text-accent-text' : 'bg-warning-subtle text-warning'}`}>
-                          {grade.gradingStatus === 'official' ? 'Official mark-scheme grading' : grade.gradingStatus === 'ungraded' ? 'Ungraded attempt' : 'Provisional AI feedback'}
+                          {grade.gradingStatus === 'official' ? tr('Official mark-scheme grading') : grade.gradingStatus === 'ungraded' ? tr('Ungraded attempt') : tr('Provisional AI feedback')}
                         </div>
                       )}
                       {grade && markscheme && (
@@ -1176,7 +1163,7 @@ export default function QuestionsDatabase({
                               onClick={() => setFeedbackView(v)}
                               className={`px-2.5 py-1 rounded-md transition-colors ${feedbackView === v ? 'bg-surface text-accent-text' : 'text-muted hover:text-secondary'}`}
                             >
-                              {v === 'ai' ? 'AI feedback' : v === 'markscheme' ? 'Mark scheme' : 'Both'}
+                              {v === 'ai' ? tr('AI feedback') : v === 'markscheme' ? tr('Mark scheme') : tr('Both')}
                             </button>
                           ))}
                         </div>
@@ -1184,9 +1171,9 @@ export default function QuestionsDatabase({
                       {feedbackView === 'split' && grade && markscheme ? (
                         <div className="grid gap-4 lg:grid-cols-2">
                           <div>
-                            <h5 className="text-xs font-bold uppercase tracking-wider text-muted mb-2">AI explanation</h5>
+                            <h5 className="text-xs font-bold uppercase tracking-wider text-muted mb-2">{tr("AI explanation")}</h5>
                             <div className={`p-4 rounded-md border ${grade.isCorrect ? 'bg-accent-subtle border-accent-border' : 'bg-warning-subtle border-warning-border'}`}>
-                              <span className="font-semibold text-primary">Score: {grade.score ?? 0}{grade.maxScore ? ` / ${grade.maxScore}` : ''} marks</span>
+                              <span className="font-semibold text-primary">{tr("Score:")} {grade.score ?? 0}{grade.maxScore ? ` / ${grade.maxScore}` : ''} {tr("marks")}</span>
                             </div>
                             {grade.explanation && (
                               <div className="mt-2 p-3 bg-surface-raised rounded-md text-sm">
@@ -1195,7 +1182,7 @@ export default function QuestionsDatabase({
                             )}
                           </div>
                           <div>
-                            <h5 className="text-xs font-bold uppercase tracking-wider text-muted mb-2">Official mark scheme</h5>
+                            <h5 className="text-xs font-bold uppercase tracking-wider text-muted mb-2">{tr("Official mark scheme")}</h5>
                             <div className="p-4 bg-accent-subtle rounded-md border border-accent-border prose dark:prose-invert max-w-none">
                               {parseMarkschemeContent(markscheme.content)}
                             </div>
@@ -1210,11 +1197,11 @@ export default function QuestionsDatabase({
                       ) : grade ? (
                         <div>
                           <div className={`p-4 rounded-md border ${grade.isCorrect ? 'bg-accent-subtle border-accent-border' : 'bg-warning-subtle border-warning-border'}`}>
-                            <span className="font-semibold text-primary">Score: {grade.score ?? 0}{grade.maxScore ? ` / ${grade.maxScore}` : ''} marks</span>
+                            <span className="font-semibold text-primary">{tr("Score:")} {grade.score ?? 0}{grade.maxScore ? ` / ${grade.maxScore}` : ''} {tr("marks")}</span>
                           </div>
                           {grade.strengths && grade.strengths.length > 0 && (
                             <div className="mt-3">
-                              <h5 className="text-sm font-semibold text-accent-text mb-2">What you did well</h5>
+                              <h5 className="text-sm font-semibold text-accent-text mb-2">{tr("What you did well")}</h5>
                               <ul className="list-disc list-inside space-y-1 text-sm text-secondary">
                                 {grade.strengths.map((s, i) => <li key={i}><FormattedMessage content={s} /></li>)}
                               </ul>
@@ -1222,7 +1209,7 @@ export default function QuestionsDatabase({
                           )}
                           {grade.weaknesses && grade.weaknesses.length > 0 && (
                             <div className="mt-3">
-                              <h5 className="text-sm font-semibold text-warning mb-2">What to improve</h5>
+                              <h5 className="text-sm font-semibold text-warning mb-2">{tr("What to improve")}</h5>
                               <ul className="list-disc list-inside space-y-1 text-sm text-secondary">
                                 {grade.weaknesses.map((w, i) => <li key={i}><FormattedMessage content={w} /></li>)}
                               </ul>
@@ -1230,7 +1217,7 @@ export default function QuestionsDatabase({
                           )}
                           {grade.explanation && (
                             <div className="mt-3">
-                              <h5 className="text-sm font-semibold text-secondary mb-2">Explanation</h5>
+                              <h5 className="text-sm font-semibold text-secondary mb-2">{tr("Explanation")}</h5>
                               <div className="p-3 bg-surface-raised rounded-md text-sm">
                                 <FormattedMessage content={grade.explanation} />
                               </div>
@@ -1238,7 +1225,7 @@ export default function QuestionsDatabase({
                           )}
                           {grade.modelAnswer && (
                             <div className="mt-3">
-                              <h5 className="text-sm font-semibold text-secondary mb-2">Model answer</h5>
+                              <h5 className="text-sm font-semibold text-secondary mb-2">{tr("Model answer")}</h5>
                               <div className="p-3 bg-surface-raised border border-line rounded-md text-sm">
                                 <FormattedMessage content={grade.modelAnswer} />
                               </div>
@@ -1253,7 +1240,7 @@ export default function QuestionsDatabase({
                     <div className="mt-6">
                       <h5 className="text-sm font-semibold text-secondary mb-2 flex items-center space-x-2">
                         <Trophy className="w-4 h-4 text-warning" />
-                        <span>Your previous attempts</span>
+                        <span>{tr("Your previous attempts")}</span>
                       </h5>
                       <div className="space-y-1">
                         {recentAttempts.map((a) => (

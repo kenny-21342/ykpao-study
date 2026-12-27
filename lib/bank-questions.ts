@@ -525,13 +525,12 @@ export async function getBankSubject(subjectId: number) {
 const KEYWORD_ARM_CAP = 3000;
 
 /**
- * Questions in `base` whose topic name or text contains every word.
+ * Questions in `base` whose topic name, tag label, summary, or text contains every word.
  *
- * Each word is two separate queries -- one through the topic link, one over the
- * question text -- unioned by id, and the words are intersected. It is not one
- * query with an OR across both tables: that shape forced a join over the whole
- * topic table and was the cause of every slow search so far, and splitting the
- * arms is what made them fast.
+ * Each word is separate single-table queries unioned by id, and the words are
+ * intersected. It is not one query with an OR across joined tables: that shape
+ * forced a slow join over the whole topic table, and splitting the arms keeps
+ * searches fast while covering tags and summaries too.
  */
 async function idsMatchingWords(
   base: Record<string, unknown>,
@@ -539,19 +538,33 @@ async function idsMatchingWords(
 ): Promise<number[]> {
   let ids: number[] | null = null;
   for (const word of words) {
-    const [byTopic, byBody] = await Promise.all([
+    const [byTopic, byTag, bySummary, byBody] = await Promise.all([
       prisma.bankQuestion.findMany({
         where: { ...base, topics: { some: { topic: { name: { contains: word, mode: 'insensitive' } } } } },
         select: { id: true },
+        orderBy: { id: 'asc' },
+        take: KEYWORD_ARM_CAP,
+      }),
+      prisma.bankQuestion.findMany({
+        where: { ...base, tags: { some: { tag: { label: { contains: word, mode: 'insensitive' } } } } },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: KEYWORD_ARM_CAP,
+      }),
+      prisma.bankQuestion.findMany({
+        where: { ...base, summary: { contains: word, mode: 'insensitive' } },
+        select: { id: true },
+        orderBy: { id: 'asc' },
         take: KEYWORD_ARM_CAP,
       }),
       prisma.bankQuestion.findMany({
         where: { ...base, bodyMd: { contains: word, mode: 'insensitive' } },
         select: { id: true },
+        orderBy: { id: 'asc' },
         take: KEYWORD_ARM_CAP,
       }),
     ]);
-    const matched = new Set<number>([...byTopic, ...byBody].map((row) => row.id));
+    const matched = new Set<number>([...byTopic, ...byTag, ...bySummary, ...byBody].map((row) => row.id));
     const kept: number[] = ids === null ? [...matched] : ids.filter((id) => matched.has(id));
     ids = kept;
     if (kept.length === 0) break;
@@ -618,6 +631,18 @@ export async function listBankQuestions(options: {
 
   const extraQuestionClauses = questionClauses({ topic: options.topic, levels: options.levels });
 
+  const extraPaperClauses = paperClauses({
+    paperNumbers: options.paperNumbers,
+    variants: options.variants,
+    timezones: options.timezones,
+  });
+  const mergedPaperAnd = [
+    ...(Array.isArray(extraPaperClauses.AND) ? (extraPaperClauses.AND as Array<Record<string, unknown>>) : []),
+    ...(Object.keys(searchPaper).length ? [searchPaper] : []),
+  ];
+  const { AND: _ignoredPaperAnd, ...restPaperClauses } = extraPaperClauses;
+  void _ignoredPaperAnd;
+
   const baseWhere = {
     status: 'published',
     ...(options.bookmarkedBy
@@ -633,10 +658,8 @@ export async function listBankQuestions(options: {
       ...(options.year ? { year: options.year } : {}),
       ...(options.session ? { session: options.session } : {}),
       ...(options.paperNumber ? { paperNumber: options.paperNumber } : {}),
-      ...paperClauses({
-        paperNumbers: options.paperNumbers, variants: options.variants, timezones: options.timezones,
-      }),
-      ...(Object.keys(searchPaper).length ? { AND: [searchPaper] } : {}),
+      ...restPaperClauses,
+      ...(mergedPaperAnd.length ? { AND: mergedPaperAnd } : {}),
     },
     ...(extraQuestionClauses.length ? { AND: extraQuestionClauses } : {}),
   };

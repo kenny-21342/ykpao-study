@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const QuerySchema = z.object({
   subject: z.string().trim().min(1),
-  year: z.coerce.number().int().min(1990).max(2100),
+  year: z.coerce.number().int().min(1980).max(2100),
   session: z.string().trim().min(1),
 });
 
