@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Trash2, Pin, PinOff, Lock, LockOpen, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -35,6 +36,7 @@ const TABS: { key: ContentType; label: string }[] = [
 ];
 
 export default function ContentModeration() {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const [type, setType] = useState<ContentType>('threads');
   const [data, setData] = useState<Response | null>(null);
@@ -55,21 +57,21 @@ export default function ContentModeration() {
       const res = await adminFetch<Response>(`/api/admin/content?${params}`);
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : tr('Failed to load'));
     } finally {
       setLoading(false);
     }
-  }, [type, page, debouncedQ]);
+  }, [type, page, debouncedQ, tr]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   const remove = async (id: string) => {
     const ok = await confirm({
-      title: 'Delete this permanently?',
+      title: tr('Delete this permanently?'),
       message:
-        'This removes another person\u2019s content for good \u2014 they are not told, and it cannot be undone.',
-      confirmLabel: 'Delete permanently',
+        tr('This removes another person\u2019s content for good \u2014 they are not told, and it cannot be undone.'),
+      confirmLabel: tr('Delete permanently'),
     });
     if (!ok) return;
     setActionLoading(id);
@@ -77,7 +79,7 @@ export default function ContentModeration() {
       await adminFetch(`/api/admin/content?type=${type}&id=${id}`, { method: 'DELETE' });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      setError(e instanceof Error ? e.message : tr('Delete failed'));
     } finally {
       setActionLoading(null);
     }
@@ -89,7 +91,7 @@ export default function ContentModeration() {
       await adminFetch('/api/admin/content', { method: 'PATCH', body: JSON.stringify({ type: 'threads', id, action }) });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed');
+      setError(e instanceof Error ? e.message : tr('Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -99,8 +101,8 @@ export default function ContentModeration() {
     <div className="space-y-6 max-w-5xl mx-auto">
       {confirmDialog}
       <header>
-        <h1 className="text-2xl font-bold">Content Moderation</h1>
-        <p className="text-sm text-muted mt-1">Review and moderate all user-generated content.</p>
+        <h1 className="text-2xl font-bold">{tr("Content Moderation")}</h1>
+        <p className="text-sm text-muted mt-1">{tr("Review and moderate all user-generated content.")}</p>
       </header>
 
       {error && <ErrorBox message={error} />}
@@ -117,7 +119,7 @@ export default function ContentModeration() {
                 : 'border-transparent text-muted hover:text-secondary'
             }`}
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -129,7 +131,7 @@ export default function ContentModeration() {
           type="text"
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(1); }}
-          placeholder="e.g. spam report, calculus thread, or @maria"
+          placeholder={tr("e.g. spam report, calculus thread, or @maria")}
           className="w-full pl-9 pr-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none"
         />
       </div>
@@ -141,7 +143,7 @@ export default function ContentModeration() {
         <>
           <div className="space-y-3">
             {data.items.length === 0 ? (
-              <p className="text-sm text-muted italic py-8 text-center">No content found.</p>
+              <p className="text-sm text-muted italic py-8 text-center">{tr("No content found.")}</p>
             ) : (
               data.items.map((item) => {
                 const author = item.author ?? item.user ?? item.uploader;
@@ -151,17 +153,17 @@ export default function ContentModeration() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          {item.pinned && <span className="text-[10px] px-1.5 py-0.5 bg-surface-raised text-secondary rounded-sm">PINNED</span>}
-                          {item.locked && <span className="text-[10px] px-1.5 py-0.5 bg-danger-subtle text-danger rounded-sm">LOCKED</span>}
+                          {item.pinned && <span className="text-[10px] px-1.5 py-0.5 bg-surface-raised text-secondary rounded-sm">{tr("PINNED")}</span>}
+                          {item.locked && <span className="text-[10px] px-1.5 py-0.5 bg-danger-subtle text-danger rounded-sm">{tr("LOCKED")}</span>}
                           <span className="text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</span>
                         </div>
                         <p className="text-sm font-medium line-clamp-2">{preview}</p>
                         <p className="text-xs text-muted mt-1">
-                          by {author?.name ?? author?.email ?? 'Unknown'}
-                          {item.thread && <> · in <span className="text-secondary">{item.thread.title}</span></>}
-                          {item._count && <> · {item._count.posts} replies</>}
-                          {item.views != null && <> · {item.views} views</>}
-                          {item.downloads != null && <> · {item.downloads} downloads</>}
+                          {tr("by")} {author?.name ?? author?.email ?? tr('Unknown')}
+                          {item.thread && <> {tr("· in")} <span className="text-secondary">{item.thread.title}</span></>}
+                          {item._count && <> · {item._count.posts} {tr("replies")}</>}
+                          {item.views != null && <> · {item.views} {tr("views")}</>}
+                          {item.downloads != null && <> · {item.downloads} {tr("downloads")}</>}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
@@ -170,7 +172,7 @@ export default function ContentModeration() {
                             <button
                               onClick={() => patchThread(item.id, item.pinned ? 'unpin' : 'pin')}
                               disabled={actionLoading === item.id + (item.pinned ? 'unpin' : 'pin')}
-                              title={item.pinned ? 'Unpin' : 'Pin'} aria-label={item.pinned ? 'Unpin' : 'Pin'}
+                              title={item.pinned ? tr('Unpin') : tr('Pin')} aria-label={item.pinned ? tr('Unpin') : tr('Pin')}
                               className="p-1.5 rounded-md text-muted hover:bg-surface-hover"
                             >
                               {item.pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
@@ -178,7 +180,7 @@ export default function ContentModeration() {
                             <button
                               onClick={() => patchThread(item.id, item.locked ? 'unlock' : 'lock')}
                               disabled={actionLoading === item.id + (item.locked ? 'unlock' : 'lock')}
-                              title={item.locked ? 'Unlock' : 'Lock'} aria-label={item.locked ? 'Unlock' : 'Lock'}
+                              title={item.locked ? tr('Unlock') : tr('Lock')} aria-label={item.locked ? tr('Unlock') : tr('Lock')}
                               className="p-1.5 rounded-md text-muted hover:bg-surface-hover"
                             >
                               {item.locked ? <LockOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -188,7 +190,7 @@ export default function ContentModeration() {
                         <button
                           onClick={() => remove(item.id)}
                           disabled={actionLoading === item.id}
-                          title="Delete" aria-label="Delete"
+                          title={tr("Delete")} aria-label={tr("Delete")}
                           className="p-1.5 rounded-md text-danger hover:bg-danger-subtle disabled:opacity-30"
                         >
                           {actionLoading === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
@@ -203,7 +205,7 @@ export default function ContentModeration() {
 
           {data.totalPages > 1 && (
             <div className="flex items-center justify-between">
-              <p className="text-xs text-muted">Page {data.page} of {data.totalPages} · {data.total} items</p>
+              <p className="text-xs text-muted">{tr("Page")} {data.page} {tr("of")} {data.totalPages} · {data.total} {tr("items")}</p>
               <div className="flex gap-1">
                 <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="p-2 rounded-md border border-line hover:bg-surface-hover disabled:opacity-30">
                   <ChevronLeft className="w-4 h-4" />

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { Download, X, Share, Plus } from 'lucide-react';
@@ -17,6 +18,7 @@ const DISMISS_KEY = 'pwa-install-dismissed';
  * Mounted once at the app root via app/layout.tsx so it is always available.
  */
 export default function PWAInstall() {
+  const tr = useTranslations();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIOSHint, setShowIOSHint] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -112,7 +114,7 @@ export default function PWAInstall() {
         <button
           onClick={dismiss}
           className="absolute top-2 right-2 text-muted hover:text-secondary"
-          aria-label="Dismiss"
+          aria-label={tr("Dismiss")}
         >
           <X className="w-4 h-4" />
         </button>
@@ -121,15 +123,15 @@ export default function PWAInstall() {
             <Download className="w-5 h-5 text-white" />
           </div>
           <div>
-            <p className="text-sm font-bold text-primary">Install YKPao Study</p>
+            <p className="text-sm font-bold text-primary">{tr("Install YKPao Study")}</p>
             <p className="text-xs text-muted mt-0.5">
-              Add to your home screen for offline access to notes and review cards.
+              {tr("Add to your home screen for offline access to notes and review cards.")}
             </p>
             <button
               onClick={install}
               className="mt-2 w-full py-2 text-sm font-semibold bg-accent text-white rounded-md"
             >
-              Install
+              {tr("Install")}
             </button>
           </div>
         </div>
@@ -144,7 +146,7 @@ export default function PWAInstall() {
         <button
           onClick={dismiss}
           className="absolute top-2 right-2 text-muted hover:text-secondary"
-          aria-label="Dismiss"
+          aria-label={tr("Dismiss")}
         >
           <X className="w-4 h-4" />
         </button>
@@ -153,10 +155,10 @@ export default function PWAInstall() {
             <Download className="w-5 h-5 text-white" />
           </div>
           <div>
-            <p className="text-sm font-bold text-primary">Install YKPao Study</p>
+            <p className="text-sm font-bold text-primary">{tr("Install YKPao Study")}</p>
             <p className="text-xs text-muted mt-1">
-              Tap <Share className="inline w-3 h-3" /> then &ldquo;Add to Home Screen&rdquo;{' '}
-              <Plus className="inline w-3 h-3" /> to study offline.
+              {tr("Tap")} <Share className="inline w-3 h-3" /> {tr("then “Add to Home Screen”")}{' '}
+              <Plus className="inline w-3 h-3" /> {tr("to study offline.")}
             </p>
           </div>
         </div>

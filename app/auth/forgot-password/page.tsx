@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -7,6 +8,7 @@ import AuthBackground from '@/app/components/AuthBackground';
 import { GraduationCap, Mail, AlertCircle, MailCheck } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
+  const tr = useTranslations();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -26,7 +28,7 @@ export default function ForgotPasswordPage() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setError(data?.error ?? 'Something went wrong. Please try again.');
+        setError(data?.error ?? tr('Something went wrong. Please try again.'));
         setLoading(false);
         return;
       }
@@ -36,7 +38,7 @@ export default function ForgotPasswordPage() {
       setSent(true);
       setLoading(false);
     } catch {
-      setError('Unable to send the reset link. Please try again.');
+      setError(tr('Unable to send the reset link. Please try again.'));
       setLoading(false);
     }
   };
@@ -52,12 +54,12 @@ export default function ForgotPasswordPage() {
               <GraduationCap className="w-8 h-8 text-accent-fg" />
             </div>
             <h1 className="text-3xl font-bold text-primary mb-2">
-              Forgot Password
+              {tr("Forgot Password")}
             </h1>
             <p className="text-secondary">
               {sent
-                ? 'Check your inbox for the next step'
-                : "Enter your email and we'll send you a reset link"}
+                ? tr('Check your inbox for the next step')
+                : tr("Enter your email and we'll send you a reset link")}
             </p>
           </div>
 
@@ -66,21 +68,19 @@ export default function ForgotPasswordPage() {
               <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg flex items-start space-x-3">
                 <MailCheck className="w-5 h-5 text-accent-text flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-accent-text">
-                  If that email belongs to an account, a password reset link is on its
-                  way. It expires in 60 minutes and can only be used once. Remember to
-                  check your spam folder.
+                  {tr("If that email belongs to an account, a password reset link is on its way. It expires in 60 minutes and can only be used once. Remember to check your spam folder.")}
                 </p>
               </div>
               <Link
                 href="/auth/login"
                 className="block w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all text-center"
               >
-                Back to Sign In
+                {tr("Back to Sign In")}
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              <Field label="Email Address" required>
+              <Field label={tr("Email Address")} required>
                 {({ id }) => (
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
               {error && (
                 <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3">
                   <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-danger">{error}</p>
+                  <p className="text-sm text-danger">{tr(error)}</p>
                 </div>
               )}
 
@@ -111,27 +111,26 @@ export default function ForgotPasswordPage() {
                 disabled={loading}
                 className="w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Sending...' : 'Send Reset Link'}
+                {loading ? tr('Sending...') : tr('Send Reset Link')}
               </button>
             </form>
           )}
 
           <div className="mt-6 text-center">
             <p className="text-sm text-secondary">
-              Remembered it?{' '}
+              {tr("Remembered it?")}{' '}
               <Link
                 href="/auth/login"
                 className="text-accent-text font-semibold hover:text-accent-text transition-colors"
               >
-                Sign In
+                {tr("Sign In")}
               </Link>
             </p>
           </div>
 
           <div className="mt-8 text-center text-xs text-muted">
             <p>
-              Signing in with Google? That account has no password — use the Google
-              button on the sign-in page.
+              {tr("Signing in with Google? That account has no password — use the Google button on the sign-in page.")}
             </p>
           </div>
         </div>

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Ban, CheckCircle, Trash2, Shield, Loader2, ChevronLeft, ChevronRight, X, KeyRound, Copy, MailCheck, MailX } from 'lucide-react';
@@ -29,6 +30,7 @@ type AdminUser = {
 type UsersResponse = { users: AdminUser[]; total: number; page: number; pageSize: number; totalPages: number };
 
 export default function UserManagement() {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const [data, setData] = useState<UsersResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,11 +56,11 @@ export default function UserManagement() {
       const res = await adminFetch<UsersResponse>(`/api/admin/users?${params}`);
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load users');
+      setError(e instanceof Error ? e.message : tr('Failed to load users'));
     } finally {
       setLoading(false);
     }
-  }, [debouncedQ, roleFilter, page]);
+  }, [debouncedQ, roleFilter, page, tr]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
@@ -69,7 +71,7 @@ export default function UserManagement() {
       await adminFetch('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ userId, role }) });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Update failed');
+      setError(e instanceof Error ? e.message : tr('Update failed'));
     } finally {
       setActionLoading(null);
     }
@@ -84,7 +86,7 @@ export default function UserManagement() {
       });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed');
+      setError(e instanceof Error ? e.message : tr('Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -101,28 +103,24 @@ export default function UserManagement() {
   const toggleVerified = async (user: AdminUser) => {
     const verified = Boolean(user.emailVerified);
     const ok = await confirm({
-      title: verified ? 'Remove this verification?' : 'Mark this address verified?',
+      title: verified ? tr('Remove this verification?') : tr('Mark this address verified?'),
       message: verified ? (
         <>
           <p>
-            <span className="font-semibold">{user.email}</span> will be blocked at sign-in
-            until they confirm the address again. Any session they already have stays live
-            until it expires.
+            <span className="font-semibold">{user.email}</span> {tr("will be blocked at sign-in until they confirm the address again. Any session they already have stays live until it expires.")}
           </p>
         </>
       ) : (
         <>
           <p>
-            <span className="font-semibold">{user.email}</span> will be able to sign in
-            without clicking a confirmation link.
+            <span className="font-semibold">{user.email}</span> {tr("will be able to sign in without clicking a confirmation link.")}
           </p>
           <p className="mt-2">
-            Only do this once you know the address reaches the person asking — confirming it
-            for them is exactly the check you are skipping.
+            {tr("Only do this once you know the address reaches the person asking — confirming it for them is exactly the check you are skipping.")}
           </p>
         </>
       ),
-      confirmLabel: verified ? 'Remove verification' : 'Mark verified',
+      confirmLabel: verified ? tr('Remove verification') : tr('Mark verified'),
       destructive: verified,
     });
     if (!ok) return;
@@ -135,7 +133,7 @@ export default function UserManagement() {
       });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed');
+      setError(e instanceof Error ? e.message : tr('Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -143,19 +141,18 @@ export default function UserManagement() {
 
   const resetPassword = async (user: AdminUser) => {
     const ok = await confirm({
-      title: 'Reset this password?',
+      title: tr('Reset this password?'),
       message: (
         <>
           <p>
-            <span className="font-semibold">{user.email}</span> will be signed out of every
-            device immediately, and their current password stops working.
+            <span className="font-semibold">{user.email}</span> {tr("will be signed out of every device immediately, and their current password stops working.")}
           </p>
           <p className="mt-2">
-            You will be shown a temporary password once, to pass on to them.
+            {tr("You will be shown a temporary password once, to pass on to them.")}
           </p>
         </>
       ),
-      confirmLabel: 'Reset password',
+      confirmLabel: tr('Reset password'),
     });
     if (!ok) return;
     setActionLoading(user.id);
@@ -167,7 +164,7 @@ export default function UserManagement() {
       // Shown once — the server only ever stores the hash.
       setTempPassword({ email: res.email, password: res.temporaryPassword });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Password reset failed');
+      setError(e instanceof Error ? e.message : tr('Password reset failed'));
     } finally {
       setActionLoading(null);
     }
@@ -175,18 +172,16 @@ export default function UserManagement() {
 
   const deleteUser = async (user: AdminUser) => {
     const ok = await confirm({
-      title: 'Permanently delete this account?',
+      title: tr('Permanently delete this account?'),
       message: (
         <>
           <p>
-            <span className="font-semibold">{user.email}</span> and everything they have
-            made will be removed for good: notes, attempts, marks, drawings, uploads and
-            posts.
+            <span className="font-semibold">{user.email}</span> {tr("and everything they have made will be removed for good: notes, attempts, marks, drawings, uploads and posts.")}
           </p>
-          <p className="mt-2">This cannot be undone. Consider suspending the account instead.</p>
+          <p className="mt-2">{tr("This cannot be undone. Consider suspending the account instead.")}</p>
         </>
       ),
-      confirmLabel: 'Delete permanently',
+      confirmLabel: tr('Delete permanently'),
     });
     if (!ok) return;
     setActionLoading(user.id);
@@ -194,7 +189,7 @@ export default function UserManagement() {
       await adminFetch(`/api/admin/users?userId=${user.id}`, { method: 'DELETE' });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      setError(e instanceof Error ? e.message : tr('Delete failed'));
     } finally {
       setActionLoading(null);
     }
@@ -204,8 +199,8 @@ export default function UserManagement() {
     <div className="space-y-6 max-w-7xl mx-auto">
       {confirmDialog}
       <header>
-        <h1 className="text-2xl font-bold">User Management</h1>
-        <p className="text-sm text-muted mt-1">Manage accounts, roles, and access.</p>
+        <h1 className="text-2xl font-bold">{tr("User Management")}</h1>
+        <p className="text-sm text-muted mt-1">{tr("Manage accounts, roles, and access.")}</p>
       </header>
 
       {error && <ErrorBox message={error} />}
@@ -218,7 +213,7 @@ export default function UserManagement() {
             type="text"
             value={q}
             onChange={(e) => { setQ(e.target.value); setPage(1); }}
-            placeholder="e.g. Alex Chen, student@example.com, or editor"
+            placeholder={tr("e.g. Alex Chen, student@example.com, or editor")}
             className="w-full pl-9 pr-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none"
           />
         </div>
@@ -227,10 +222,10 @@ export default function UserManagement() {
           onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
           className="px-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none"
         >
-          <option value="all">All roles</option>
-          <option value="student">Students</option>
-          <option value="teacher">Teachers</option>
-          <option value="admin">Admins</option>
+          <option value="all">{tr("All roles")}</option>
+          <option value="student">{tr("Students")}</option>
+          <option value="teacher">{tr("Teachers")}</option>
+          <option value="admin">{tr("Admins")}</option>
         </select>
       </div>
 
@@ -244,11 +239,11 @@ export default function UserManagement() {
               <table className="w-full text-sm">
                 <thead className="bg-surface-raised text-muted text-xs uppercase">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium">User</th>
-                    <th className="text-left px-4 py-3 font-medium">Role</th>
-                    <th className="text-left px-4 py-3 font-medium">Activity</th>
-                    <th className="text-left px-4 py-3 font-medium">Joined</th>
-                    <th className="text-right px-4 py-3 font-medium">Actions</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("User")}</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("Role")}</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("Activity")}</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("Joined")}</th>
+                    <th className="text-right px-4 py-3 font-medium">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-subtle">
@@ -259,7 +254,7 @@ export default function UserManagement() {
                           <Avatar name={u.name} image={u.image} />
                           <div className="min-w-0">
                             <p className="font-medium truncate flex items-center gap-1.5">
-                              {u.name ?? 'Unnamed'}
+                              {u.name ?? tr('Unnamed')}
                               {u.effectiveAdmin && <Shield className="w-3.5 h-3.5 text-secondary" />}
                             </p>
                             <p className="text-xs text-muted truncate">{u.email}</p>
@@ -273,24 +268,24 @@ export default function UserManagement() {
                           onChange={(e) => updateRole(u.id, e.target.value)}
                           className="text-xs px-2 py-1 bg-surface-raised border border-line rounded-md focus:ring-1 focus:ring-ring/25 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
                         >
-                          <option value="student">student</option>
-                          <option value="teacher">teacher</option>
-                          <option value="admin">admin</option>
+                          <option value="student">{tr("student")}</option>
+                          <option value="teacher">{tr("teacher")}</option>
+                          <option value="admin">{tr("admin")}</option>
                         </select>
-                        {u.banned && <span className="ml-2 text-[10px] text-danger font-medium">BANNED</span>}
-                        {!u.emailVerified && <span className="ml-2 text-[10px] text-warning font-medium">UNVERIFIED</span>}
+                        {u.banned && <span className="ml-2 text-[10px] text-danger font-medium">{tr("BANNED")}</span>}
+                        {!u.emailVerified && <span className="ml-2 text-[10px] text-warning font-medium">{tr("UNVERIFIED")}</span>}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted">
-                        {u._count.posts} posts · {u._count.notes} notes · {u._count.mockExams} exams
+                        {u._count.posts} {tr("posts ·")} {u._count.notes} {tr("notes ·")} {u._count.mockExams} {tr("exams")}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted">{new Date(u.createdAt).toLocaleDateString()}</td>
+                      <td className="px-4 py-3 text-xs text-muted">{new Date(u.createdAt).toLocaleDateString(tr.locale)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => toggleVerified(u)}
                             disabled={actionLoading === u.id}
-                            title={u.emailVerified ? 'Remove verification' : 'Mark verified'}
-                            aria-label={u.emailVerified ? `Remove email verification for ${u.email}` : `Mark ${u.email} verified`}
+                            title={u.emailVerified ? tr('Remove verification') : tr('Mark verified')}
+                            aria-label={u.emailVerified ? `${tr("Remove email verification for ")}${u.email}` : `${tr("Mark ")}${u.email}${tr(" verified")}`}
                             className={`p-1.5 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
                               u.emailVerified
                                 ? 'text-muted hover:bg-surface-hover'
@@ -302,8 +297,8 @@ export default function UserManagement() {
                           <button
                             onClick={() => resetPassword(u)}
                             disabled={actionLoading === u.id}
-                            title="Reset password"
-                            aria-label={`Reset password for ${u.email}`}
+                            title={tr("Reset password")}
+                            aria-label={`${tr("Reset password for ")}${u.email}`}
                             className="p-1.5 rounded-md text-secondary hover:bg-surface-hover transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <KeyRound className="w-4 h-4" />
@@ -311,7 +306,7 @@ export default function UserManagement() {
                           <button
                             onClick={() => toggleBan(u)}
                             disabled={u.effectiveAdmin || actionLoading === u.id}
-                            title={u.banned ? 'Unban' : 'Ban'} aria-label={u.banned ? 'Unban' : 'Ban'}
+                            title={u.banned ? tr('Unban') : tr('Ban')} aria-label={u.banned ? tr('Unban') : tr('Ban')}
                             className={`p-1.5 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
                               u.banned
                                 ? 'text-accent-text hover:bg-accent-subtle'
@@ -323,8 +318,8 @@ export default function UserManagement() {
                           <button
                             onClick={() => deleteUser(u)}
                             disabled={u.effectiveAdmin || actionLoading === u.id}
-                            title="Delete user"
-                            aria-label={`Delete ${u.email}`}
+                            title={tr("Delete user")}
+                            aria-label={`${tr("Delete ")}${u.email}`}
                             className="p-1.5 rounded-md text-danger hover:bg-danger-subtle transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -341,7 +336,7 @@ export default function UserManagement() {
           {/* Pagination */}
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted">
-              {data.users.length} of {data.total} users · Page {data.page} of {data.totalPages}
+              {data.users.length} {tr("of")} {data.total} {tr("users · Page")} {data.page} {tr("of")} {data.totalPages}
             </p>
             <div className="flex gap-1">
               <button
@@ -371,27 +366,27 @@ export default function UserManagement() {
               <div className="flex items-center gap-3">
                 <Avatar name={detailUser.name} image={detailUser.image} size="lg" />
                 <div>
-                  <h3 className="font-bold">{detailUser.name ?? 'Unnamed'}</h3>
+                  <h3 className="font-bold">{detailUser.name ?? tr('Unnamed')}</h3>
                   <p className="text-sm text-muted">{detailUser.email}</p>
                 </div>
               </div>
               <button onClick={() => setDetailUser(null)} className="p-1 text-muted hover:text-secondary"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-2 text-sm">
-              <DetailRow label="Role" value={detailUser.role} />
-              <DetailRow label="Effective Admin" value={detailUser.effectiveAdmin ? 'Yes (env allowlist or role)' : 'No'} />
-              <DetailRow label="Banned" value={detailUser.banned ? `Yes — ${detailUser.bannedReason ?? 'no reason'}` : 'No'} />
-              <DetailRow label="Email verified" value={detailUser.emailVerified ? new Date(detailUser.emailVerified).toLocaleString() : 'Not verified — sign-in is blocked'} />
-              <DetailRow label="Joined" value={new Date(detailUser.createdAt).toLocaleString()} />
-              <DetailRow label="Onboarded" value={detailUser.onboardedAt ? new Date(detailUser.onboardedAt).toLocaleString() : 'Not yet'} />
+              <DetailRow label={tr("Role")} value={tr(detailUser.role)} />
+              <DetailRow label={tr("Effective Admin")} value={tr(detailUser.effectiveAdmin ? 'Yes (env allowlist or role)' : 'No')} />
+              <DetailRow label={tr("Banned")} value={detailUser.banned ? `${tr('Yes')} — ${detailUser.bannedReason ?? tr('no reason')}` : tr('No')} />
+              <DetailRow label={tr("Email verified")} value={detailUser.emailVerified ? new Date(detailUser.emailVerified).toLocaleString() : tr('Not verified — sign-in is blocked')} />
+              <DetailRow label={tr("Joined")} value={new Date(detailUser.createdAt).toLocaleString()} />
+              <DetailRow label={tr("Onboarded")} value={detailUser.onboardedAt ? new Date(detailUser.onboardedAt).toLocaleString() : tr('Not yet')} />
               <hr className="border-subtle my-2" />
-              <DetailRow label="Notes" value={detailUser._count.notes} />
-              <DetailRow label="Threads" value={detailUser._count.threads} />
-              <DetailRow label="Posts" value={detailUser._count.posts} />
-              <DetailRow label="Mock Exams" value={detailUser._count.mockExams} />
-              <DetailRow label="Past-Paper Attempts" value={detailUser._count.pastPaperAttempts} />
-              <DetailRow label="School Resources" value={detailUser._count.schoolResources} />
-              <DetailRow label="AI Requests" value={detailUser._count.usageRecords} />
+              <DetailRow label={tr("Notes")} value={detailUser._count.notes} />
+              <DetailRow label={tr("Threads")} value={detailUser._count.threads} />
+              <DetailRow label={tr("Posts")} value={detailUser._count.posts} />
+              <DetailRow label={tr("Mock Exams")} value={detailUser._count.mockExams} />
+              <DetailRow label={tr("Past-Paper Attempts")} value={detailUser._count.pastPaperAttempts} />
+              <DetailRow label={tr("School Resources")} value={detailUser._count.schoolResources} />
+              <DetailRow label={tr("AI Requests")} value={detailUser._count.usageRecords} />
             </div>
           </div>
         </div>
@@ -410,20 +405,18 @@ export default function UserManagement() {
             <div className="flex items-start justify-between mb-3">
               <h3 id="temp-password-title" className="font-bold flex items-center gap-2">
                 <KeyRound className="w-5 h-5 text-secondary" />
-                Temporary password set
+                {tr("Temporary password set")}
               </h3>
               <button
                 onClick={() => setTempPassword(null)}
-                aria-label="Close"
+                aria-label={tr("Close")}
                 className="p-1 text-muted hover:text-secondary"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-sm text-secondary">
-              Give this to <span className="font-medium">{tempPassword.email}</span>.
-              It is shown once — after you close this dialog it cannot be retrieved,
-              only reset again.
+              {tr("Give this to")} <span className="font-medium">{tempPassword.email}</span>{tr(". It is shown once — after you close this dialog it cannot be retrieved, only reset again.")}
             </p>
             <div className="mt-4 flex items-center gap-2">
               <code className="flex-1 px-3 py-2.5 rounded-md bg-surface-raised font-mono text-base tracking-wider select-all break-all">
@@ -433,22 +426,21 @@ export default function UserManagement() {
                 onClick={() => {
                   void navigator.clipboard?.writeText(tempPassword.password);
                 }}
-                title="Copy to clipboard"
-                aria-label="Copy temporary password to clipboard"
+                title={tr("Copy to clipboard")}
+                aria-label={tr("Copy temporary password to clipboard")}
                 className="p-2.5 rounded-md border border-line hover:bg-surface-hover"
               >
                 <Copy className="w-4 h-4" />
               </button>
             </div>
             <p className="mt-3 text-xs text-warning">
-              Ask them to sign in and change it from Account Settings. Devices already
-              signed in as this user stay signed in until their session expires.
+              {tr("Ask them to sign in and change it from Account Settings. Devices already signed in as this user stay signed in until their session expires.")}
             </p>
             <button
               onClick={() => setTempPassword(null)}
               className="mt-5 w-full py-2.5 rounded-md bg-surface-inverse text-inverse font-medium"
             >
-              Done
+              {tr("Done")}
             </button>
           </div>
         </div>
@@ -469,9 +461,10 @@ function Avatar({ name, image, size = 'sm' }: { name: string | null; image: stri
 }
 
 function DetailRow({ label, value }: { label: string; value: string | number }) {
+  const tr = useTranslations();
   return (
     <div className="flex justify-between">
-      <span className="text-muted">{label}</span>
+      <span className="text-muted">{tr(label)}</span>
       <span className="font-medium">{typeof value === 'number' ? value.toLocaleString() : value}</span>
     </div>
   );

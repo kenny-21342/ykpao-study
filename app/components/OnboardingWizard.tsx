@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect } from 'react';
 import { GraduationCap, Loader2, Check, X, Sparkles } from 'lucide-react';
@@ -19,6 +20,7 @@ type Course = {
 const LEVELS = ['All', 'IGCSE', 'A Level', 'IB'];
 
 export default function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
+  const tr = useTranslations();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [levelFilter, setLevelFilter] = useState('All');
@@ -83,7 +85,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
 
   const handleFinish = async () => {
     if (totalSelected === 0) {
-      setError('Please pick at least one subject.');
+      setError(tr('Please pick at least one subject.'));
       return;
     }
     setSubmitting(true);
@@ -102,10 +104,10 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save');
+      if (!res.ok) throw new Error(data.error || tr('Failed to save'));
       onComplete();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save');
+      setError(e instanceof Error ? e.message : tr('Failed to save'));
       setSubmitting(false);
     }
   };
@@ -128,15 +130,15 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Welcome to YKPao Study!</h2>
-              <p className="text-xs text-white/80">Let&apos;s personalize your experience ({step + 1}/2)</p>
+              <h2 className="text-lg font-bold">{tr("Welcome to YKPao Study!")}</h2>
+              <p className="text-xs text-white/80">{tr("Let's personalize your experience (")}{step + 1}/2)</p>
             </div>
           </div>
           <button
             onClick={() => void handleSkip()}
             className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-md transition-colors"
-            title="Skip for now"
-            aria-label="Skip setup for now"
+            title={tr("Skip for now")}
+            aria-label={tr("Skip setup for now")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -155,9 +157,9 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
           {step === 0 && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-xl font-bold text-primary">What should we call you?</h3>
+                <h3 className="text-xl font-bold text-primary">{tr("What should we call you?")}</h3>
                 <p className="text-sm text-muted mt-1">
-                  Your name helps us greet you across the app. You can change it later.
+                  {tr("Your name helps us greet you across the app. You can change it later.")}
                 </p>
               </div>
 
@@ -165,7 +167,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Alex Chen (optional)"
+                placeholder={tr("e.g. Alex Chen (optional)")}
                 className="w-full px-4 py-3 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                 autoFocus
               />
@@ -175,9 +177,9 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-xl font-bold text-primary">Which subjects do you study?</h3>
+                <h3 className="text-xl font-bold text-primary">{tr("Which subjects do you study?")}</h3>
                 <p className="text-sm text-muted mt-1">
-                  We&apos;ll filter the dashboard, notes, and questions to the subjects you pick.
+                  {tr("We'll filter the dashboard, notes, and questions to the subjects you pick.")}
                 </p>
               </div>
 
@@ -185,14 +187,14 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 <input
                   value={targetGrade}
                   onChange={(event) => setTargetGrade(event.target.value)}
-                  placeholder="Target grade (optional)"
+                  placeholder={tr("Target grade (optional)")}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                 />
                 <input
                   type="date"
                   value={examDate}
                   onChange={(event) => setExamDate(event.target.value)}
-                  aria-label="Exam date (optional)"
+                  aria-label={tr("Exam date (optional)")}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                 />
               </div>
@@ -209,7 +211,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                         : 'bg-surface-raised text-secondary hover:bg-surface-active'
                     }`}
                   >
-                    {lvl}
+                    {tr(lvl)}
                   </button>
                 ))}
               </div>
@@ -217,13 +219,13 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
               {/* Controlled course catalog */}
               {visibleCourses.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-muted uppercase mb-2">Courses and curriculum</p>
+                  <p className="text-xs font-semibold text-muted uppercase mb-2">{tr("Courses and curriculum")}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {visibleCourses.map((c) => (
                       <SubjectChip
                         key={c.id}
                         label={c.name}
-                        sub={`${c.scopes?.[0]?.subjectCode ?? 'Mapping needed'} • ${c.level}`}
+                        sub={`${c.scopes?.[0]?.subjectCode ?? tr('Mapping needed')} • ${c.level}`}
                         selected={selectedCourseIds.has(c.id)}
                         onClick={() => toggleCourse(c.id)}
                       />
@@ -232,11 +234,11 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 </div>
               )}
 
-              {visibleCourses.length === 0 && <p className="text-sm text-muted">No courses are available for this level yet.</p>}
+              {visibleCourses.length === 0 && <p className="text-sm text-muted">{tr("No courses are available for this level yet.")}</p>}
 
               {error && (
                 <div className="p-3 bg-danger-subtle border border-danger-border rounded-lg text-sm text-danger">
-                  {error}
+                  {tr(error)}
                 </div>
               )}
             </div>
@@ -248,7 +250,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
           <div className="text-xs text-muted">
             {step === 1 && totalSelected > 0 && (
               <span className="inline-flex items-center gap-1">
-                <Check className="w-3.5 h-3.5 text-accent-text" /> {totalSelected} selected
+                <Check className="w-3.5 h-3.5 text-accent-text" /> {totalSelected} {tr("selected")}
               </span>
             )}
           </div>
@@ -259,7 +261,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 disabled={submitting}
                 className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors"
               >
-                Back
+                {tr("Back")}
               </button>
             )}
             {step < 1 ? (
@@ -267,7 +269,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 onClick={() => setStep((s) => s + 1)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
               >
-                Next
+                {tr("Next")}
               </button>
             ) : (
               <button
@@ -276,7 +278,7 @@ export default function OnboardingWizard({ onComplete }: { onComplete: () => voi
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                {submitting ? 'Saving…' : 'Get Started'}
+                {submitting ? tr('Saving…') : tr('Get Started')}
               </button>
             )}
           </div>
@@ -297,6 +299,7 @@ function SubjectChip({
   selected: boolean;
   onClick: () => void;
 }) {
+  const tr = useTranslations();
   return (
     <button
       onClick={onClick}
@@ -314,7 +317,7 @@ function SubjectChip({
         {selected && <Check className="w-3.5 h-3.5" />}
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-medium text-primary truncate">{label}</p>
+        <p className="text-sm font-medium text-primary truncate">{tr(label)}</p>
         <p className="text-xs text-muted truncate">{sub}</p>
       </div>
     </button>

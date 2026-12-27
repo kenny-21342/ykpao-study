@@ -61,24 +61,11 @@ test('the syllabus count is stated once and counted the same way everywhere', as
   const { fileURLToPath } = await import('node:url');
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-  // The question-bank banner now appears on the signed-out landing page,
-  // beside a live count of the same thing. They must agree.
-  //
-  // They did not: a `bank_subjects` row is (board, code, level), so counting
-  // rows gave 82 while the banner said 41 -- two different numbers for the
-  // platform's own size, on one page, to a stranger deciding whether to trust
-  // it. Both now count distinct syllabus codes.
   const stated = /(\d+)\s+syllabuses/.exec(FEATURE_READINESS['question-bank'].body);
   assert.ok(stated, 'the question-bank copy must state a syllabus count');
 
-  for (const file of ['app/components/LandingPage.tsx', 'app/api/platform-stats/route.ts']) {
-    const src = await readFile(join(root, file), 'utf8');
-    assert.match(
-      src,
-      /distinct: \['code'\]/,
-      `${file} must count distinct syllabus codes, not bank_subjects rows`,
-    );
-  }
+  const src = await readFile(join(root, 'app/api/platform-stats/route.ts'), 'utf8');
+  assert.match(src, /distinct: \['code'\]/, 'count distinct syllabus codes, not bank_subjects rows');
 });
 
 test('the bank copy tracks what the corpus actually has', () => {

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { Activity, DollarSign, HardDrive, Cpu, AlertTriangle } from 'lucide-react';
@@ -28,6 +29,7 @@ type SystemData = {
 };
 
 export default function SystemMonitor() {
+  const tr = useTranslations();
   const [data, setData] = useState<SystemData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,35 +48,35 @@ export default function SystemMonitor() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <header>
-        <h1 className="text-2xl font-bold">System Health</h1>
-        <p className="text-sm text-muted mt-1">AI usage, storage, and database metrics.</p>
+        <h1 className="text-2xl font-bold">{tr("System Health")}</h1>
+        <p className="text-sm text-muted mt-1">{tr("AI usage, storage, and database metrics.")}</p>
       </header>
 
       {/* KPI row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Metric icon={DollarSign} label="Total AI Cost" value={`$${data.ai.totalCost.toFixed(4)}`} sub={`$${data.ai.cost7d.toFixed(4)} (7d)`} />
-        <Metric icon={Activity} label="AI Requests (24h)" value={data.ai.requests24h.toLocaleString()} sub={`${data.ai.byModel.length} models`} />
-        <Metric icon={HardDrive} label="Storage Used" value={`${data.storage.totalMB} MB`} sub={`${data.tables.reduce((s, t) => s + t.count, 0).toLocaleString()} records`} />
-        <Metric icon={AlertTriangle} label="Errors (24h)" value={data.ai.errors24h.toString()} sub="AI failures" />
+        <Metric icon={DollarSign} label={tr("Total AI Cost")} value={`$${data.ai.totalCost.toFixed(4)}`} sub={`$${data.ai.cost7d.toFixed(4)} (7d)`} />
+        <Metric icon={Activity} label={tr("AI Requests (24h)")} value={data.ai.requests24h.toLocaleString()} sub={`${data.ai.byModel.length}${tr(" models")}`} />
+        <Metric icon={HardDrive} label={tr("Storage Used")} value={`${data.storage.totalMB} MB`} sub={`${data.tables.reduce((s, t) => s + t.count, 0).toLocaleString()}${tr(" records")}`} />
+        <Metric icon={AlertTriangle} label={tr("Errors (24h)")} value={data.ai.errors24h.toString()} sub={tr("AI failures")} />
       </div>
 
       {/* AI by model */}
-      <Card title="AI Usage by Model" icon={Cpu}>
+      <Card title={tr("AI Usage by Model")} icon={Cpu}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted uppercase">
               <tr>
-                <th className="text-left py-2 font-medium">Model</th>
-                <th className="text-right py-2 font-medium">Requests</th>
-                <th className="text-right py-2 font-medium">Tokens In</th>
-                <th className="text-right py-2 font-medium">Tokens Out</th>
-                <th className="text-right py-2 font-medium">Cost</th>
+                <th className="text-left py-2 font-medium">{tr("Model")}</th>
+                <th className="text-right py-2 font-medium">{tr("Requests")}</th>
+                <th className="text-right py-2 font-medium">{tr("Tokens In")}</th>
+                <th className="text-right py-2 font-medium">{tr("Tokens Out")}</th>
+                <th className="text-right py-2 font-medium">{tr("Cost")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-subtle">
               {data.ai.byModel.map((m) => (
                 <tr key={m.model}>
-                  <td className="py-2 font-mono text-xs">{m.model || '(default)'}</td>
+                  <td className="py-2 font-mono text-xs">{m.model || tr('(default)')}</td>
                   <td className="py-2 text-right">{m.requests.toLocaleString()}</td>
                   <td className="py-2 text-right text-muted">{m.tokensIn.toLocaleString()}</td>
                   <td className="py-2 text-right text-muted">{m.tokensOut.toLocaleString()}</td>
@@ -87,9 +89,9 @@ export default function SystemMonitor() {
       </Card>
 
       {/* Top users by cost */}
-      <Card title="Top Users by AI Cost" icon={DollarSign}>
+      <Card title={tr("Top Users by AI Cost")} icon={DollarSign}>
         {data.ai.topUsers.length === 0 ? (
-          <p className="text-sm text-muted italic py-4 text-center">No usage recorded.</p>
+          <p className="text-sm text-muted italic py-4 text-center">{tr("No usage recorded.")}</p>
         ) : (
           <div className="space-y-2">
             {data.ai.topUsers.map((u, i) => (
@@ -106,7 +108,7 @@ export default function SystemMonitor() {
       </Card>
 
       {/* Database tables */}
-      <Card title="Database Record Counts" icon={HardDrive}>
+      <Card title={tr("Database Record Counts")} icon={HardDrive}>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {data.tables.map((t) => (
             <div key={t.name} className="flex items-center justify-between bg-surface-raised rounded-md px-3 py-2">
@@ -119,7 +121,7 @@ export default function SystemMonitor() {
 
       {/* Largest files */}
       {(data.storage.largestFiles?.length ?? 0) > 0 && (
-        <Card title="Largest Files" icon={HardDrive}>
+        <Card title={tr("Largest Files")} icon={HardDrive}>
           <div className="space-y-2">
             {data.storage.largestFiles!.map((f, i) => (
               <div key={i} className="flex items-center justify-between text-sm">
@@ -135,13 +137,14 @@ export default function SystemMonitor() {
 }
 
 function Metric({ icon: Icon, label, value, sub }: { icon: typeof DollarSign; label: string; value: string; sub: string }) {
+  const tr = useTranslations();
   return (
     <div className="bg-surface rounded-lg border border-line p-4">
       <div className={`w-9 h-9 rounded-md bg-surface-raised flex items-center justify-center mb-3`}>
         <Icon className="w-4 h-4 text-secondary" />
       </div>
       <p className="text-xl font-bold">{value}</p>
-      <p className="text-xs text-muted mt-0.5">{label}</p>
+      <p className="text-xs text-muted mt-0.5">{tr(label)}</p>
       <p className="text-[10px] text-muted mt-1">{sub}</p>
     </div>
   );

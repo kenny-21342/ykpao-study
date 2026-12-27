@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, Loader2, Sparkles } from 'lucide-react';
@@ -32,6 +33,7 @@ const START: Settings = { paperNumbers: [], topics: [], totalMarks: DEFAULT_MARK
 
 /** Everything the custom form holds, so the page's own Generate button can use it. */
 export function useCustomPaper(subjectCode: string, active: boolean) {
+  const tr = useTranslations();
   const [options, setOptions] = useState<CustomOptions | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(START);
@@ -47,9 +49,9 @@ export function useCustomPaper(subjectCode: string, active: boolean) {
     const query = new URLSearchParams({ subjectCode, ...(level ? { level } : {}) });
     const res = await fetch(`/api/mock-exams/custom?${query}`, { signal });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Could not load the topics for this subject');
+    if (!res.ok) throw new Error(data.error || tr('Could not load the topics for this subject'));
     return data.options as CustomOptions;
-  }, [subjectCode]);
+  }, [subjectCode, tr]);
 
   // Topics and papers are per subject, so a new subject starts the form again.
   useEffect(() => {
@@ -66,11 +68,11 @@ export function useCustomPaper(subjectCode: string, active: boolean) {
       } catch (error) {
         if (abort.signal.aborted) return;
         setOptions(null);
-        setLoadError(error instanceof Error ? error.message : 'Could not load the topics for this subject');
+        setLoadError(error instanceof Error ? error.message : tr('Could not load the topics for this subject'));
       }
     })();
     return () => abort.abort();
-  }, [active, subjectCode, load]);
+  }, [active, subjectCode, load, tr]);
 
   const { paperNumbers, topics } = settings;
   const level = options?.level ?? null;
@@ -110,7 +112,7 @@ export function useCustomPaper(subjectCode: string, active: boolean) {
         topics: current.topics.filter((topic) => known.has(topic)),
       }));
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Could not load that level');
+      setLoadError(error instanceof Error ? error.message : tr('Could not load that level'));
     }
   };
 
@@ -126,7 +128,7 @@ export function useCustomPaper(subjectCode: string, active: boolean) {
         body: JSON.stringify({ subjectCode, level, request }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.settings) throw new Error(data?.error || 'Could not read that. Set the paper up below.');
+      if (!res.ok || !data?.settings) throw new Error(data?.error || tr('Could not read that. Set the paper up below.'));
       const read = data.settings as CustomRequest;
       setOptions(data.options);
       setSettings({
@@ -138,7 +140,7 @@ export function useCustomPaper(subjectCode: string, active: boolean) {
       setCannotDo(read.cannotDo);
       setReadPrompt(request);
     } catch (error) {
-      setReadError(error instanceof Error ? error.message : 'Could not read that. Set the paper up below.');
+      setReadError(error instanceof Error ? error.message : tr('Could not read that. Set the paper up below.'));
     } finally {
       setReading(false);
     }
@@ -166,10 +168,11 @@ const chip = (on: boolean) => `rounded-lg border px-3 py-2 text-sm font-medium t
 }`;
 
 function Group({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const tr = useTranslations();
   return (
     // A fieldset is as wide as its content by default, which overflows a phone.
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-sm font-medium text-secondary">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium text-secondary">{tr(label)}</legend>
       {children}
       {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
     </fieldset>
@@ -177,6 +180,7 @@ function Group({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
+  const tr = useTranslations();
   const { options, settings, setSettings, matches } = paper;
   const [open, setOpen] = useState<string | null>(null);
 
@@ -184,7 +188,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
   if (!options) {
     return (
       <p className="flex items-center gap-2 py-4 text-sm text-muted">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading papers and topics…
+        <Loader2 className="h-4 w-4 animate-spin" /> {tr("Loading papers and topics…")}
       </p>
     );
   }
@@ -227,7 +231,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
     <div className="space-y-5">
       <div>
         <label htmlFor="custom-paper-prompt" className="mb-1.5 block text-sm font-medium text-secondary">
-          Describe the paper you want
+          {tr("Describe the paper you want")}
         </label>
         <textarea
           id="custom-paper-prompt"
@@ -242,7 +246,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
               void paper.readRequest();
             }
           }}
-          placeholder="e.g. Paper 2 and Paper 3 combined, only calculus, 80 marks. 中文也可以。"
+          placeholder={tr("e.g. Paper 2 and Paper 3 combined, only calculus, 80 marks. 中文也可以。")}
           className="w-full resize-y rounded-lg border border-strong bg-surface px-3 py-2.5 text-sm text-primary outline-none focus:border-transparent focus:ring-2 focus:ring-ring/25"
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -253,27 +257,27 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
             disabled={!paper.unread || paper.reading}
             onClick={() => void paper.readRequest()}
           >
-            {paper.reading ? 'Reading…' : 'Fill in the settings'}
+            {paper.reading ? tr('Reading…') : tr('Fill in the settings')}
           </Button>
-          <p className="text-xs text-muted">AI fills in the settings below. The questions are all real past questions.</p>
+          <p className="text-xs text-muted">{tr("AI fills in the settings below. The questions are all real past questions.")}</p>
         </div>
         <div aria-live="polite">
           {paper.readError && <p className="mt-2 text-sm text-danger">{paper.readError}</p>}
           {paper.wasRead && (
             <p className="mt-2 text-sm text-secondary">
               {settings.paperNumbers.length > 0
-                ? `Set to ${paperListLabel(settings.paperNumbers)}, ${topicListLabel(options.groups, settings.topics)}. Check it below, then generate.`
-                : 'You did not name a paper. Choose at least one below.'}
+                ? `${tr("Set to ")}${paperListLabel(settings.paperNumbers)}, ${topicListLabel(options.groups, settings.topics)}${tr(". Check it below, then generate.")}`
+                : tr('You did not name a paper. Choose at least one below.')}
             </p>
           )}
           {paper.cannotDo.length > 0 && (
-            <p className="mt-1 text-sm text-warning">Not possible here: {paper.cannotDo.join('; ')}</p>
+            <p className="mt-1 text-sm text-warning">{tr("Not possible here:")} {paper.cannotDo.join('; ')}</p>
           )}
         </div>
       </div>
 
       {options.levels.length > 1 && (
-        <Group label="Level">
+        <Group label={tr("Level")}>
           <div className="flex flex-wrap gap-2">
             {options.levels.map((level) => (
               <button key={level} type="button" aria-pressed={options.level === level}
@@ -285,13 +289,13 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
         </Group>
       )}
 
-      <Group label="Papers to draw from" hint={settings.paperNumbers.length === 0 ? 'Choose at least one. Choose more to combine them.' : 'Choose more than one to combine them.'}>
+      <Group label={tr("Papers to draw from")} hint={settings.paperNumbers.length === 0 ? tr('Choose at least one. Choose more to combine them.') : tr('Choose more than one to combine them.')}>
         <div className="flex flex-wrap gap-2">
           {options.papers.map(({ paperNumber }) => {
             const on = settings.paperNumbers.includes(paperNumber);
             return (
               <button key={paperNumber} type="button" aria-pressed={on} onClick={() => togglePaper(paperNumber)} className={chip(on)}>
-                Paper {paperNumber}
+                {tr("Paper")} {paperNumber}
               </button>
             );
           })}
@@ -299,7 +303,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
       </Group>
 
       {options.groups.length > 0 && (
-        <Group label="Topics" hint={settings.topics.length === 0 ? 'None chosen: questions come from every topic.' : undefined}>
+        <Group label={tr("Topics")} hint={settings.topics.length === 0 ? tr('None chosen: questions come from every topic.') : undefined}>
           {single ? topicBoxes(options.groups[0].topics) : (
             <div className="divide-y divide-line rounded-lg border border-line">
               {options.groups.map((group) => {
@@ -316,16 +320,16 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
                           onChange={(event) => toggleTopics(group.topics, event.target.checked)}
                           className="accent-[var(--accent)]"
                         />
-                        <span>{group.label}</span>
+                        <span>{tr(group.label)}</span>
                       </label>
                       <button
                         type="button"
                         aria-expanded={expanded}
-                        aria-label={`${expanded ? 'Hide' : 'Show'} the topics in ${group.label}`}
+                        aria-label={`${expanded ? tr('Hide') : tr('Show')}${tr(" the topics in ")}${group.label}`}
                         onClick={() => setOpen(expanded ? null : group.key)}
                         className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface-hover hover:text-secondary"
                       >
-                        {count > 0 ? `${count} of ${group.topics.length}` : `${group.topics.length} topics`}
+                        {count > 0 ? `${count}${tr(" of ")}${group.topics.length}` : `${group.topics.length}${tr(" topics")}`}
                         <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
@@ -340,7 +344,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-secondary">Total marks: {settings.totalMarks}</span>
+          <span className="mb-1.5 block text-sm font-medium text-secondary">{tr("Total marks:")} {settings.totalMarks}</span>
           <input
             type="range" min={20} max={160} step={5} value={settings.totalMarks}
             onChange={(event) => setSettings((current) => ({ ...current, totalMarks: Number(event.target.value) }))}
@@ -349,7 +353,7 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
         </label>
         <div>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-secondary">Time: {paper.minutes} min</span>
+            <span className="mb-1.5 block text-sm font-medium text-secondary">{tr("Time:")} {paper.minutes} {tr("min")}</span>
             <input
               type="range" min={10} max={240} step={5} value={paper.minutes}
               onChange={(event) => setSettings((current) => ({ ...current, minutes: Number(event.target.value) }))}
@@ -357,11 +361,11 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
             />
           </label>
           {settings.minutes === null
-            ? <p className="text-xs text-muted">Follows the pace of the real papers.</p>
+            ? <p className="text-xs text-muted">{tr("Follows the pace of the real papers.")}</p>
             : (
               <button type="button" onClick={() => setSettings((current) => ({ ...current, minutes: null }))}
                 className="text-xs text-accent-text hover:underline">
-                Use the real papers&rsquo; pace
+                {tr("Use the real papers’ pace")}
               </button>
             )}
         </div>
@@ -369,13 +373,13 @@ export default function CustomPaperBuilder({ paper }: { paper: CustomPaper }) {
 
       {matches && settings.paperNumbers.length > 0 && (
         <p className="text-sm text-secondary" aria-live="polite">
-          {matches.map((match) => `Paper ${match.paperNumber}: ${match.questions} matching questions`).join(' · ')}.
+          {matches.map((match) => `${tr('Paper')} ${match.paperNumber}: ${match.questions} ${tr('matching questions')}`).join(' · ')}.
           {available === 0
-            ? ' Add a paper or more topics.'
+            ? tr(' Add a paper or more topics.')
             : available < settings.totalMarks
-              ? ` They hold ${available} marks, so the paper will probably be shorter than ${settings.totalMarks}.`
+              ? `${tr(" They hold ")}${available}${tr(" marks, so the paper will probably be shorter than ")}${settings.totalMarks}.`
               : empty.length > 0
-                ? ` ${paperListLabel(empty)} may have nothing to add.`
+                ? ` ${paperListLabel(empty)}${tr(" may have nothing to add.")}`
                 : ''}
         </p>
       )}

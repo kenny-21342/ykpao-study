@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /*
  * next/image is deliberately not used for the crops below: they are
@@ -227,6 +228,7 @@ export default function StudyCoach({
   onOpenMockExams: () => void;
   initialView?: CoachView;
 }) {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const { status } = useSession();
   const [view, setView] = useState<CoachView>(initialView);
@@ -291,12 +293,12 @@ export default function StudyCoach({
 
       const failure = describeFailedSources(
         responses.map((res, index) => ({
-          name: sources[index][0],
+          name: tr(sources[index][0]),
           ok: res.ok,
           status: res.status,
         })),
       );
-      if (failure) throw new Error(failure);
+      if (failure) throw new Error(failure.replace('Study data could not be loaded:', tr('Study data could not be loaded:')));
 
       const [overviewData, tasksData, reviewsData] = await Promise.all(
         responses.map((res) => res.json()),
@@ -309,7 +311,7 @@ export default function StudyCoach({
       // that superseded this one owns the screen, and raising a banner here
       // would report an error in which nothing actually went wrong.
       if (signal.aborted) return;
-      setError(loadError instanceof Error ? loadError.message : 'Study data could not be loaded.');
+      setError(loadError instanceof Error ? loadError.message : tr('Study data could not be loaded.'));
     } finally {
       // Likewise: a superseded load must not clear the spinner the live one
       // is still showing.
@@ -318,7 +320,7 @@ export default function StudyCoach({
         setHasLoaded(true);
       }
     }
-  }, [status]);
+  }, [status, tr]);
 
   // Initial remote-data synchronization for this client workspace.
   useEffect(() => {
@@ -339,10 +341,10 @@ export default function StudyCoach({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status: taskStatus }),
       });
-      if (!res.ok) throw new Error('Task could not be updated.');
+      if (!res.ok) throw new Error(tr('Task could not be updated.'));
       await load();
     } catch (taskError) {
-      setError(taskError instanceof Error ? taskError.message : 'Task could not be updated.');
+      setError(taskError instanceof Error ? taskError.message : tr('Task could not be updated.'));
     } finally {
       setBusy(null);
     }
@@ -353,18 +355,18 @@ export default function StudyCoach({
     // all: a single click on a small bin icon, next to the tick that completes
     // a task, removed it with no undo and no warning.
     const ok = await confirm({
-      title: 'Delete this task?',
-      message: 'It is removed from your plan. Rebuilding the week will not bring it back.',
-      confirmLabel: 'Delete task',
+      title: tr('Delete this task?'),
+      message: tr('It is removed from your plan. Rebuilding the week will not bring it back.'),
+      confirmLabel: tr('Delete task'),
     });
     if (!ok) return;
     setBusy(id);
     try {
       const res = await fetch(`/api/learning/tasks?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Task could not be deleted.');
+      if (!res.ok) throw new Error(tr('Task could not be deleted.'));
       await load();
     } catch (taskError) {
-      setError(taskError instanceof Error ? taskError.message : 'Task could not be deleted.');
+      setError(taskError instanceof Error ? taskError.message : tr('Task could not be deleted.'));
     } finally {
       setBusy(null);
     }
@@ -379,10 +381,10 @@ export default function StudyCoach({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'generate' }),
       });
-      if (!res.ok) throw new Error((await res.json()).error || 'Plan could not be generated.');
+      if (!res.ok) throw new Error((await res.json()).error || tr('Plan could not be generated.'));
       await load();
     } catch (planError) {
-      setError(planError instanceof Error ? planError.message : 'Plan could not be generated.');
+      setError(planError instanceof Error ? planError.message : tr('Plan could not be generated.'));
     } finally {
       setBusy(null);
     }
@@ -407,11 +409,11 @@ export default function StudyCoach({
         // The route explains itself (no mark scheme yet, question missing);
         // showing its reason beats a generic failure the student cannot act on.
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error || 'Review item could not be created.');
+        throw new Error(data?.error || tr('Review item could not be created.'));
       }
       await load();
     } catch (reviewError) {
-      setError(reviewError instanceof Error ? reviewError.message : 'Review item could not be created.');
+      setError(reviewError instanceof Error ? reviewError.message : tr('Review item could not be created.'));
     } finally {
       setBusy(null);
     }
@@ -425,10 +427,10 @@ export default function StudyCoach({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, rating }),
       });
-      if (!res.ok) throw new Error('Review could not be scheduled.');
+      if (!res.ok) throw new Error(tr('Review could not be scheduled.'));
       await load();
     } catch (reviewError) {
-      setError(reviewError instanceof Error ? reviewError.message : 'Review could not be scheduled.');
+      setError(reviewError instanceof Error ? reviewError.message : tr('Review could not be scheduled.'));
     } finally {
       setBusy(null);
     }
@@ -447,9 +449,9 @@ export default function StudyCoach({
       <div className="h-full grid place-items-center p-6">
         <div className="max-w-md text-center">
           <GraduationCap className="w-10 h-10 mx-auto text-accent-text mb-4" />
-          <h2 className="text-xl font-bold text-primary">Sign in to use Study</h2>
-          <p className="text-sm text-secondary mt-2">Your plan, mistakes, review schedule, and mastery history are private to your account.</p>
-          <a href="/auth/login" className="inline-flex mt-5 px-4 py-2.5 bg-accent text-white text-sm font-semibold rounded-md hover:bg-accent-hover">Sign in</a>
+          <h2 className="text-xl font-bold text-primary">{tr("Sign in to use Study")}</h2>
+          <p className="text-sm text-secondary mt-2">{tr("Your plan, mistakes, review schedule, and mastery history are private to your account.")}</p>
+          <a href="/auth/login" className="inline-flex mt-5 px-4 py-2.5 bg-accent text-white text-sm font-semibold rounded-md hover:bg-accent-hover">{tr("Sign in")}</a>
         </div>
       </div>
     );
@@ -460,16 +462,16 @@ export default function StudyCoach({
       <div className="border-b border-line bg-surface px-4 md:px-6">
         <div className="flex items-center justify-between gap-4 min-h-16">
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-primary">Study</h1>
-            <p className="text-xs text-muted truncate">Plan from deadlines, mistakes, and mastery</p>
+            <h1 className="text-xl font-semibold tracking-tight text-primary">{tr("Study")}</h1>
+            <p className="text-xs text-muted truncate">{tr("Plan from deadlines, mistakes, and mastery")}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => void load()} title="Refresh" aria-label="Refresh" className="w-9 h-9 grid place-items-center rounded-md border border-line hover:bg-surface-hover">
+            <button onClick={() => void load()} title={tr("Refresh")} aria-label={tr("Refresh")} className="w-9 h-9 grid place-items-center rounded-md border border-line hover:bg-surface-hover">
               <RefreshCw className="w-4 h-4" />
             </button>
             <button onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-sm font-medium ${profileOpen ? 'border-strong bg-surface-raised' : 'border-line hover:bg-surface-hover'}`}>
               <Settings2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Preferences</span>
+              <span className="hidden sm:inline">{tr("Preferences")}</span>
             </button>
           </div>
         </div>
@@ -479,7 +481,7 @@ export default function StudyCoach({
             const badge = item.id === 'review' ? overview?.dueReviews : item.id === 'mistakes' ? overview?.mistakes.length : null;
             return (
               <button key={item.id} onClick={() => setView(item.id)} className={`h-9 px-3 inline-flex items-center gap-2 rounded-md text-sm font-medium whitespace-nowrap ${view === item.id ? 'bg-surface-inverse text-inverse' : 'text-secondary hover:bg-surface-hover'}`}>
-                <Icon className="w-4 h-4" />{item.label}
+                <Icon className="w-4 h-4" />{tr(item.label)}
                 {!!badge && <span className="min-w-5 h-5 px-1 grid place-items-center rounded-full text-[11px] bg-danger-subtle text-danger">{badge}</span>}
               </button>
             );
@@ -489,8 +491,8 @@ export default function StudyCoach({
 
       {error && (
         <div className="mx-4 md:mx-6 mt-4 flex items-center gap-3 px-4 py-3 border border-danger-border bg-danger-subtle rounded-md text-sm text-danger">
-          <AlertCircle className="w-4 h-4 flex-none" /><span className="flex-1">{error}</span>
-          <button onClick={() => setError(null)} title="Dismiss" aria-label="Dismiss"><X className="w-4 h-4" /></button>
+          <AlertCircle className="w-4 h-4 flex-none" /><span className="flex-1">{tr(error)}</span>
+          <button onClick={() => setError(null)} title={tr("Dismiss")} aria-label={tr("Dismiss")}><X className="w-4 h-4" /></button>
         </div>
       )}
 
@@ -536,7 +538,7 @@ export default function StudyCoach({
             className="mx-auto max-w-6xl px-4 pt-4 md:px-6 md:pt-6"
           >
             <h3 id="weak-topics-heading" className="mb-3 font-bold text-primary">
-              Where you are losing marks
+              {tr("Where you are losing marks")}
             </h3>
             <WeaknessHeatmap />
           </section>
@@ -559,6 +561,7 @@ function TodayView({ overview, busy, onComplete, onOpenQuestion, onOpenBankQuest
   onGenerate: () => void;
   onReview: () => void;
 }) {
+  const tr = useTranslations();
   const tasks = [...overview.overdueTasks, ...overview.todayTasks];
   const examPercent = overview.latestExam?.score != null && overview.latestExam.totalMarks > 0
     ? Math.round((overview.latestExam.score / overview.latestExam.totalMarks) * 100) : null;
@@ -571,35 +574,35 @@ function TodayView({ overview, busy, onComplete, onOpenQuestion, onOpenBankQuest
           content-width tiles left the figures huddled in the left third of the
           row. Both were fixed in the primitive; this now inherits that. */}
       <StatRow>
-        <StatTile label="Tasks due" value={String(overview.summary.tasksDue)} hint={`${overview.overdueTasks.length} overdue`} />
-        <StatTile label="Reviews due" value={String(overview.dueReviews)} hint={`${overview.summary.activeReviews} active cards`} />
-        <StatTile label="Topics started" value={String(overview.summary.topicsStarted)} hint={`${overview.summary.topicsMastered} at mastery`} />
+        <StatTile label={tr("Tasks due")} value={String(overview.summary.tasksDue)} hint={`${overview.overdueTasks.length}${tr(" overdue")}`} />
+        <StatTile label={tr("Reviews due")} value={String(overview.dueReviews)} hint={`${overview.summary.activeReviews}${tr(" active cards")}`} />
+        <StatTile label={tr("Topics started")} value={String(overview.summary.topicsStarted)} hint={`${overview.summary.topicsMastered}${tr(" at mastery")}`} />
         {overview.daysUntilExam === null ? (
-          <StatTile label="Latest mock" value={examPercent == null ? '-' : `${examPercent}%`} hint={overview.latestExam?.title ?? 'No completed exam'} />
+          <StatTile label={tr("Latest mock")} value={examPercent == null ? '-' : `${examPercent}%`} hint={overview.latestExam?.title ?? tr('No completed exam')} />
         ) : (
           // The countdown replaces the mock tile rather than adding a fifth:
           // once an exam is close it is the number that should be on screen.
-          <StatTile label="Days to exam" value={String(overview.daysUntilExam)} hint={overview.examCountdown ?? ''} />
+          <StatTile label={tr("Days to exam")} value={String(overview.daysUntilExam)} hint={overview.examCountdown ?? ''} />
         )}
       </StatRow>
 
       <section className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] gap-6">
         <div>
           <div className="flex items-center justify-between mb-3">
-            <div><h3 className="font-bold text-primary">Today&apos;s plan</h3><p className="text-xs text-muted mt-0.5">Finish the smallest next action first</p></div>
+            <div><h3 className="font-bold text-primary">{tr("Today's plan")}</h3><p className="text-xs text-muted mt-0.5">{tr("Finish the smallest next action first")}</p></div>
             <button onClick={onGenerate} disabled={busy === 'generate'} className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text disabled:opacity-50">
-              {busy === 'generate' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Build week
+              {busy === 'generate' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {tr("Build week")}
             </button>
           </div>
           <div className="border-y border-line divide-y divide-line bg-surface">
-            {tasks.length === 0 ? <EmptyState icon={CheckCircle2} title="Nothing is due" body="Generate a weekly plan or add a task from the Plan view." /> : tasks.map((task) => (
+            {tasks.length === 0 ? <EmptyState icon={CheckCircle2} title={tr("Nothing is due")} body="Generate a weekly plan or add a task from the Plan view." /> : tasks.map((task) => (
               <div key={task.id} className="flex items-center gap-3 py-3 px-2">
-                <button onClick={() => onComplete(task.id, 'completed')} disabled={busy === task.id} title="Complete task" aria-label="Complete task" className="w-8 h-8 grid place-items-center flex-none text-muted hover:text-accent-text">
+                <button onClick={() => onComplete(task.id, 'completed')} disabled={busy === task.id} title={tr("Complete task")} aria-label={tr("Complete task")} className="w-8 h-8 grid place-items-center flex-none text-muted hover:text-accent-text">
                   {busy === task.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Circle className="w-5 h-5" />}
                 </button>
                 <button onClick={() => openTaskTarget(task, { onOpenQuestion, onOpenBankQuestion, onOpenMockExams })} className="min-w-0 flex-1 text-left">
-                  <div className="flex items-center gap-2"><p className="font-semibold text-sm text-primary truncate">{task.title}</p>{new Date(task.dueAt) < new Date() && <span className="text-[10px] font-semibold text-danger">OVERDUE</span>}</div>
-                  <p className="text-xs text-muted mt-1 truncate">{task.subject} · {task.topic} · {task.durationMinutes} min</p>
+                  <div className="flex items-center gap-2"><p className="font-semibold text-sm text-primary truncate">{task.title}</p>{new Date(task.dueAt) < new Date() && <span className="text-[10px] font-semibold text-danger">{tr("OVERDUE")}</span>}</div>
+                  <p className="text-xs text-muted mt-1 truncate">{task.subject} · {task.topic} · {task.durationMinutes} {tr("min")}</p>
                 </button>
                 <ArrowRight className="w-4 h-4 text-muted flex-none" />
               </div>
@@ -609,11 +612,11 @@ function TodayView({ overview, busy, onComplete, onOpenQuestion, onOpenBankQuest
 
         <div>
           <div className="flex items-center justify-between mb-3">
-            <div><h3 className="font-bold text-primary">Focus queue</h3><p className="text-xs text-muted mt-0.5">Due reviews and weak topics in one list</p></div>
-            {overview.dueReviews > 0 && <button onClick={onReview} className="text-sm font-semibold text-accent-text">Review now</button>}
+            <div><h3 className="font-bold text-primary">{tr("Focus queue")}</h3><p className="text-xs text-muted mt-0.5">{tr("Due reviews and weak topics in one list")}</p></div>
+            {overview.dueReviews > 0 && <button onClick={onReview} className="text-sm font-semibold text-accent-text">{tr("Review now")}</button>}
           </div>
           <div className="space-y-2">
-            {overview.adaptiveQueue.length === 0 ? <EmptyState icon={Brain} title="Queue is learning about you" body="Complete a few practice questions to receive targeted recommendations." /> : overview.adaptiveQueue.slice(0, 6).map((item, index) => (
+            {overview.adaptiveQueue.length === 0 ? <EmptyState icon={Brain} title={tr("Queue is learning about you")} body="Complete a few practice questions to receive targeted recommendations." /> : overview.adaptiveQueue.slice(0, 6).map((item, index) => (
               <button key={`${item.questionId}-${index}`} onClick={() => onOpenQuestion(item.questionId)} className="w-full text-left p-3 border border-line bg-surface rounded-md hover:border-accent transition-colors">
                 <div className="flex items-start gap-3">
                   <span className="w-6 h-6 grid place-items-center rounded-full bg-surface-raised text-xs font-bold flex-none">{index + 1}</span>
@@ -627,7 +630,7 @@ function TodayView({ overview, busy, onComplete, onOpenQuestion, onOpenBankQuest
 
       {overview.calibrationNote && (
         <section className="rounded-md border border-warning-border bg-warning-subtle p-4">
-          <h3 className="font-bold text-primary">How you mark yourself</h3>
+          <h3 className="font-bold text-primary">{tr("How you mark yourself")}</h3>
           <p className="text-sm text-secondary mt-1">{overview.calibrationNote}</p>
         </section>
       )}
@@ -649,6 +652,7 @@ function TodayView({ overview, busy, onComplete, onOpenQuestion, onOpenBankQuest
  * gets nothing rather than an empty table or a figure built on two attempts.
  */
 function CommandTermPanel({ stats }: { stats: CommandTermStat[] }) {
+  const tr = useTranslations();
   // Only terms with enough attempts to say anything. The same threshold as
   // `MIN_ATTEMPTS_FOR_SIGNAL` on the server, applied again here because the
   // server sends the full list for the record.
@@ -658,9 +662,9 @@ function CommandTermPanel({ stats }: { stats: CommandTermStat[] }) {
   return (
     <section>
       <div className="mb-3">
-        <h3 className="font-bold text-primary">Command terms</h3>
+        <h3 className="font-bold text-primary">{tr("Command terms")}</h3>
         <p className="text-xs text-muted mt-0.5">
-          How you score by what the question asks you to do, weakest first
+          {tr("How you score by what the question asks you to do, weakest first")}
         </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -670,7 +674,7 @@ function CommandTermPanel({ stats }: { stats: CommandTermStat[] }) {
             className="p-3 border border-line bg-surface rounded-md"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-primary">{stat.label}</p>
+              <p className="text-sm font-semibold text-primary">{tr(stat.label)}</p>
               <p className="text-sm font-bold tabular-nums text-primary">
                 {stat.accuracy}%
               </p>
@@ -680,8 +684,8 @@ function CommandTermPanel({ stats }: { stats: CommandTermStat[] }) {
               color={stat.accuracy >= 80 ? 'bg-accent' : stat.accuracy >= 50 ? 'bg-warning' : 'bg-danger'}
             />
             <p className="text-[11px] text-muted mt-1">
-              {stat.attempts} question{stat.attempts === 1 ? '' : 's'} ·{' '}
-              {stat.markBased ? 'by marks awarded' : 'by full answers'}
+              {stat.attempts} {tr("question")}{stat.attempts === 1 || tr.locale !== 'en' ? '' : 's'} ·{' '}
+              {stat.markBased ? tr('by marks awarded') : tr('by full answers')}
             </p>
             {stat.accuracy < 70 && (
               <p className="text-[11px] text-secondary mt-1.5">{stat.guidance}</p>
@@ -699,26 +703,29 @@ function PlanView({ tasks, busy, taskFormOpen, setTaskFormOpen, onGenerate, onUp
   onDelete: (id: string) => void; onCreated: () => Promise<void>; onOpenQuestion: (id: number) => void;
   onOpenBankQuestion: (id: number) => void; onOpenMockExams: () => void;
 }) {
+  const tr = useTranslations();
   const grouped = useMemo(() => tasks.reduce<Record<string, StudyTask[]>>((days, task) => {
-    const key = new Date(task.dueAt).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+    const key = new Date(task.dueAt).toLocaleDateString(tr.locale, { weekday: 'long', day: 'numeric', month: 'short' });
     (days[key] ??= []).push(task); return days;
-  }, {}), [tasks]);
+  }, {}), [tasks, tr.locale]);
   return <main className="max-w-5xl mx-auto p-4 md:p-6">
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h3 className="font-bold text-primary">Two-week plan</h3><p className="text-xs text-muted mt-1">Generated tasks are refreshed without changing your manual tasks</p></div><div className="flex gap-2"><button onClick={() => setTaskFormOpen(!taskFormOpen)} className="h-9 px-3 inline-flex items-center gap-2 border border-strong rounded-md text-sm font-semibold"><Plus className="w-4 h-4" /> Add task</button><button onClick={onGenerate} disabled={busy === 'generate'} className="h-9 px-3 inline-flex items-center gap-2 bg-accent text-white rounded-md text-sm font-semibold disabled:opacity-50">{busy === 'generate' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Rebuild week</button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h3 className="font-bold text-primary">{tr("Two-week plan")}</h3><p className="text-xs text-muted mt-1">{tr("Generated tasks are refreshed without changing your manual tasks")}</p></div><div className="flex gap-2"><button onClick={() => setTaskFormOpen(!taskFormOpen)} className="h-9 px-3 inline-flex items-center gap-2 border border-strong rounded-md text-sm font-semibold"><Plus className="w-4 h-4" /> {tr("Add task")}</button><button onClick={onGenerate} disabled={busy === 'generate'} className="h-9 px-3 inline-flex items-center gap-2 bg-accent text-white rounded-md text-sm font-semibold disabled:opacity-50">{busy === 'generate' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} {tr("Rebuild week")}</button></div></div>
     {taskFormOpen && <TaskForm onCreated={async () => { setTaskFormOpen(false); await onCreated(); }} />}
-    <div className="space-y-6 mt-5">{Object.keys(grouped).length === 0 ? <EmptyState icon={CalendarDays} title="No planned tasks" body="Build a week from your available time and weakest topics." /> : Object.entries(grouped).map(([day, dayTasks]) => <section key={day}><div className="flex items-center gap-3 mb-2"><h4 className="text-sm font-bold text-primary">{day}</h4><span className="text-xs text-muted">{dayTasks.reduce((sum, task) => sum + task.durationMinutes, 0)} min</span></div><div className="border-y border-line divide-y divide-line">{dayTasks.map((task) => <div key={task.id} className={`flex items-center gap-3 px-2 py-3 ${task.status !== 'pending' ? 'opacity-55' : ''}`}><button onClick={() => onUpdate(task.id, task.status === 'completed' ? 'pending' : 'completed')} className="w-8 h-8 grid place-items-center">{busy === task.id ? <Loader2 className="w-4 h-4 animate-spin" /> : task.status === 'completed' ? <CheckCircle2 className="w-5 h-5 text-accent-text" /> : <Circle className="w-5 h-5 text-muted" />}</button><button onClick={() => openTaskTarget(task, { onOpenQuestion, onOpenBankQuestion, onOpenMockExams })} className="min-w-0 flex-1 text-left"><p className={`text-sm font-semibold text-primary truncate ${task.status === 'completed' ? 'line-through' : ''}`}>{task.title}</p><p className="text-xs text-muted mt-1">{task.subject} · {task.topic} · {task.durationMinutes} min</p></button><span className="hidden sm:inline text-[10px] px-2 py-1 bg-surface-raised rounded-sm font-medium uppercase">{task.taskType}</span><button onClick={() => onDelete(task.id)} title="Delete task" aria-label="Delete task" className="w-8 h-8 grid place-items-center text-muted hover:text-danger"><Trash2 className="w-4 h-4" /></button></div>)}</div></section>)}</div>
+    <div className="space-y-6 mt-5">{Object.keys(grouped).length === 0 ? <EmptyState icon={CalendarDays} title={tr("No planned tasks")} body="Build a week from your available time and weakest topics." /> : Object.entries(grouped).map(([day, dayTasks]) => <section key={day}><div className="flex items-center gap-3 mb-2"><h4 className="text-sm font-bold text-primary">{day}</h4><span className="text-xs text-muted">{dayTasks.reduce((sum, task) => sum + task.durationMinutes, 0)} {tr("min")}</span></div><div className="border-y border-line divide-y divide-line">{dayTasks.map((task) => <div key={task.id} className={`flex items-center gap-3 px-2 py-3 ${task.status !== 'pending' ? 'opacity-55' : ''}`}><button onClick={() => onUpdate(task.id, task.status === 'completed' ? 'pending' : 'completed')} className="w-8 h-8 grid place-items-center">{busy === task.id ? <Loader2 className="w-4 h-4 animate-spin" /> : task.status === 'completed' ? <CheckCircle2 className="w-5 h-5 text-accent-text" /> : <Circle className="w-5 h-5 text-muted" />}</button><button onClick={() => openTaskTarget(task, { onOpenQuestion, onOpenBankQuestion, onOpenMockExams })} className="min-w-0 flex-1 text-left"><p className={`text-sm font-semibold text-primary truncate ${task.status === 'completed' ? 'line-through' : ''}`}>{task.title}</p><p className="text-xs text-muted mt-1">{task.subject} · {task.topic} · {task.durationMinutes} {tr("min")}</p></button><span className="hidden sm:inline text-[10px] px-2 py-1 bg-surface-raised rounded-sm font-medium uppercase">{task.taskType}</span><button onClick={() => onDelete(task.id)} title={tr("Delete task")} aria-label={tr("Delete task")} className="w-8 h-8 grid place-items-center text-muted hover:text-danger"><Trash2 className="w-4 h-4" /></button></div>)}</div></section>)}</div>
   </main>;
 }
 
 function TaskForm({ onCreated }: { onCreated: () => Promise<void> }) {
+  const tr = useTranslations();
   const [form, setForm] = useState({ title: '', subject: '', topic: '', taskType: 'practice', dueAt: '', durationMinutes: 30 });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { const res = await fetch('/api/learning/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, durationMinutes: Number(form.durationMinutes), dueAt: new Date(form.dueAt).toISOString() }) }); if (!res.ok) throw new Error((await res.json()).error || 'Task could not be saved.'); await onCreated(); } catch (submitError) { setError(submitError instanceof Error ? submitError.message : 'Task could not be saved.'); } finally { setSaving(false); } };
-  return <form onSubmit={submit} className="grid md:grid-cols-6 gap-3 p-4 border border-line rounded-md bg-surface-raised"><input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Review Paper 2 mechanics" className="md:col-span-2 input-field" /><input required value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="e.g. Physics" className="input-field" /><input required value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder="e.g. Momentum" className="input-field" /><select value={form.taskType} onChange={(e) => setForm({ ...form, taskType: e.target.value })} className="input-field"><option value="practice">Practice</option><option value="review">Review</option><option value="notes">Notes</option><option value="mock-exam">Mock exam</option></select><input type="number" min="5" max="240" value={form.durationMinutes} onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })} className="input-field" aria-label="Duration in minutes" /><input required type="datetime-local" value={form.dueAt} onChange={(e) => setForm({ ...form, dueAt: e.target.value })} className="md:col-span-2 input-field" /><div className="md:col-span-4 flex items-center justify-end gap-3">{error && <span className="text-xs text-danger mr-auto">{error}</span>}<button disabled={saving} className="h-9 px-4 rounded-md bg-surface-inverse text-inverse text-sm font-semibold disabled:opacity-50">{saving ? 'Saving...' : 'Create task'}</button></div></form>;
+  const submit = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { const res = await fetch('/api/learning/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, durationMinutes: Number(form.durationMinutes), dueAt: new Date(form.dueAt).toISOString() }) }); if (!res.ok) throw new Error((await res.json()).error || tr('Task could not be saved.')); await onCreated(); } catch (submitError) { setError(submitError instanceof Error ? submitError.message : tr('Task could not be saved.')); } finally { setSaving(false); } };
+  return <form onSubmit={submit} className="grid md:grid-cols-6 gap-3 p-4 border border-line rounded-md bg-surface-raised"><input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={tr("e.g. Review Paper 2 mechanics")} className="md:col-span-2 input-field" /><input required value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder={tr("e.g. Physics")} className="input-field" /><input required value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder={tr("e.g. Momentum")} className="input-field" /><select value={form.taskType} onChange={(e) => setForm({ ...form, taskType: e.target.value })} className="input-field"><option value="practice">{tr("Practice")}</option><option value="review">{tr("Review")}</option><option value="notes">{tr("Notes")}</option><option value="mock-exam">{tr("Mock exam")}</option></select><input type="number" min="5" max="240" value={form.durationMinutes} onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })} className="input-field" aria-label={tr("Duration in minutes")} /><input required type="datetime-local" value={form.dueAt} onChange={(e) => setForm({ ...form, dueAt: e.target.value })} className="md:col-span-2 input-field" /><div className="md:col-span-4 flex items-center justify-end gap-3">{error && <span className="text-xs text-danger mr-auto">{tr(error)}</span>}<button disabled={saving} className="h-9 px-4 rounded-md bg-surface-inverse text-inverse text-sm font-semibold disabled:opacity-50">{saving ? tr('Saving...') : tr('Create task')}</button></div></form>;
 }
 
 function MistakesView({ mistakes, busy, onOpenQuestion, onOpenBankQuestion, onAddReview }: { mistakes: Mistake[]; busy: string | null; onOpenQuestion: (id: number) => void; onOpenBankQuestion: (id: number) => void; onAddReview: (mistake: Mistake) => void }) {
+  const tr = useTranslations();
   const [expanded, setExpanded] = useState<string | null>(null);
   const openMistake = (mistake: Mistake) => {
     if (mistake.corpus === 'bank') {
@@ -727,7 +734,7 @@ function MistakesView({ mistakes, busy, onOpenQuestion, onOpenBankQuestion, onAd
       onOpenQuestion(mistake.questionId);
     }
   };
-  return <main className="max-w-5xl mx-auto p-4 md:p-6"><div className="mb-5"><h3 className="font-bold text-primary">Mistake notebook</h3><p className="text-xs text-muted mt-1">Your latest unsuccessful attempt for each question</p></div>{mistakes.length === 0 ? <EmptyState icon={CheckCircle2} title="No recorded mistakes" body="Incorrect practice and mock-exam answers will appear here automatically." /> : <div className="border-y border-line divide-y divide-line">{mistakes.map((mistake) => <article key={mistake.attemptId} className="py-4 px-2"><div className="flex items-start gap-3"><button onClick={() => openMistake(mistake)} className="w-10 h-10 grid place-items-center rounded-md bg-danger-subtle text-danger flex-none"><AlertCircle className="w-5 h-5" /></button><button onClick={() => setExpanded(expanded === mistake.attemptId ? null : mistake.attemptId)} className="min-w-0 flex-1 text-left"><div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-bold text-primary">{mistake.code}</h4><span className="text-xs text-muted">{mistake.score ?? 0}/{mistake.maxScore ?? '-'}</span></div><p className="text-xs text-muted mt-1">{mistake.subject} · {mistake.topic} · {new Date(mistake.attemptedAt).toLocaleDateString()}</p><p className="text-sm text-secondary line-clamp-2 mt-2">{plainTextPreview(mistake.question)}</p></button><button onClick={() => mistake.reviewId ? undefined : onAddReview(mistake)} disabled={!!mistake.reviewId || busy === `mistake-${mistake.attemptId}` || !mistake.hasMarkScheme} title={!mistake.hasMarkScheme ? 'This question has no mark scheme to put on the back of a card' : undefined} aria-label={!mistake.hasMarkScheme ? 'This question has no mark scheme to put on the back of a card' : undefined} className="h-9 px-3 inline-flex items-center gap-2 rounded-md border border-strong text-xs font-semibold disabled:opacity-60">{busy === `mistake-${mistake.attemptId}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : mistake.reviewId ? <Check className="w-3.5 h-3.5 text-accent-text" /> : <Plus className="w-3.5 h-3.5" />}{mistake.reviewId ? 'In review' : 'Add review'}</button></div>{expanded === mistake.attemptId && <div className="ml-13 mt-4 grid md:grid-cols-2 gap-4"><div><p className="text-xs font-bold text-muted uppercase mb-2">Your answer</p><p className="text-sm text-secondary">{mistake.answer || 'No answer submitted.'}</p>{mistake.weaknesses.length > 0 && <ul className="mt-3 space-y-1">{mistake.weaknesses.map((weakness) => <li key={weakness} className="text-xs text-danger">· {weakness}</li>)}</ul>}</div><div><p className="text-xs font-bold text-muted uppercase mb-2">Feedback</p>{mistake.explanation ? <FormattedMessage content={mistake.explanation} /> : <p className="text-sm text-muted">Open the question to review the mark scheme.</p>}</div></div>}</article>)}</div>}</main>;
+  return <main className="max-w-5xl mx-auto p-4 md:p-6"><div className="mb-5"><h3 className="font-bold text-primary">{tr("Mistake notebook")}</h3><p className="text-xs text-muted mt-1">{tr("Your latest unsuccessful attempt for each question")}</p></div>{mistakes.length === 0 ? <EmptyState icon={CheckCircle2} title={tr("No recorded mistakes")} body="Incorrect practice and mock-exam answers will appear here automatically." /> : <div className="border-y border-line divide-y divide-line">{mistakes.map((mistake) => <article key={mistake.attemptId} className="py-4 px-2"><div className="flex items-start gap-3"><button onClick={() => openMistake(mistake)} className="w-10 h-10 grid place-items-center rounded-md bg-danger-subtle text-danger flex-none"><AlertCircle className="w-5 h-5" /></button><button onClick={() => setExpanded(expanded === mistake.attemptId ? null : mistake.attemptId)} className="min-w-0 flex-1 text-left"><div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-bold text-primary">{mistake.code}</h4><span className="text-xs text-muted">{mistake.score ?? 0}/{mistake.maxScore ?? '-'}</span></div><p className="text-xs text-muted mt-1">{mistake.subject} · {mistake.topic} · {new Date(mistake.attemptedAt).toLocaleDateString(tr.locale)}</p><p className="text-sm text-secondary line-clamp-2 mt-2">{plainTextPreview(mistake.question)}</p></button><button onClick={() => mistake.reviewId ? undefined : onAddReview(mistake)} disabled={!!mistake.reviewId || busy === `mistake-${mistake.attemptId}` || !mistake.hasMarkScheme} title={!mistake.hasMarkScheme ? tr('This question has no mark scheme to put on the back of a card') : undefined} aria-label={!mistake.hasMarkScheme ? tr('This question has no mark scheme to put on the back of a card') : undefined} className="h-9 px-3 inline-flex items-center gap-2 rounded-md border border-strong text-xs font-semibold disabled:opacity-60">{busy === `mistake-${mistake.attemptId}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : mistake.reviewId ? <Check className="w-3.5 h-3.5 text-accent-text" /> : <Plus className="w-3.5 h-3.5" />}{mistake.reviewId ? tr('In review') : tr('Add review')}</button></div>{expanded === mistake.attemptId && <div className="ml-13 mt-4 grid md:grid-cols-2 gap-4"><div><p className="text-xs font-bold text-muted uppercase mb-2">{tr("Your answer")}</p><p className="text-sm text-secondary">{mistake.answer || tr('No answer submitted.')}</p>{mistake.weaknesses.length > 0 && <ul className="mt-3 space-y-1">{mistake.weaknesses.map((weakness) => <li key={weakness} className="text-xs text-danger">· {weakness}</li>)}</ul>}</div><div><p className="text-xs font-bold text-muted uppercase mb-2">{tr("Feedback")}</p>{mistake.explanation ? <FormattedMessage content={mistake.explanation} /> : <p className="text-sm text-muted">{tr("Open the question to review the mark scheme.")}</p>}</div></div>}</article>)}</div>}</main>;
 }
 
 /**
@@ -795,29 +802,34 @@ function splitMcqOptionRun(content: string): string {
 }
 
 function ReviewView({ reviews, busy, onRate, onOpenQuestion }: { reviews: ReviewItem[]; busy: string | null; onRate: (id: string, rating: 'again' | 'hard' | 'good' | 'easy') => void; onOpenQuestion: (id: number) => void }) {
+  const tr = useTranslations();
   const due = reviews.filter((review) => review.status === 'active' && new Date(review.nextReviewAt) <= new Date());
   const [index, setIndex] = useState(0); const [revealed, setRevealed] = useState(false);
   const safeIndex = due.length > 0 ? index % due.length : 0;
   const item = due[safeIndex];
   const rate = async (rating: 'again' | 'hard' | 'good' | 'easy') => { if (!item) return; onRate(item.id, rating); setIndex(0); setRevealed(false); };
-  return <main className="max-w-4xl mx-auto p-4 md:p-6"><div className="flex items-center justify-between mb-5"><div><h3 className="font-bold text-primary">Spaced review</h3><p className="text-xs text-muted mt-1">{due.length} due now · {reviews.filter((review) => review.status === 'active').length} active</p></div>{item?.questionId && <button onClick={() => onOpenQuestion(item.questionId!)} className="text-sm font-semibold text-accent-text">Open original</button>}</div>{!item ? <EmptyState icon={Brain} title="Reviews complete" body="Your next items will appear here when their interval is due." /> : <div className="min-h-[420px] border border-line rounded-md bg-surface flex flex-col"><div className="px-5 py-3 border-b border-line flex items-center justify-between text-xs text-muted"><span>{item.subject} · {item.topic}</span><span>{safeIndex + 1} / {due.length}</span></div><div className="flex-1 p-6 md:p-10"><p className="text-xs font-bold text-muted uppercase mb-4">Recall the answer</p><div className="text-base text-primary"><ReviewFace content={item.prompt} strips={item.promptStrips} alt="Question from the original paper" /></div>{revealed && <div className="mt-8 pt-6 border-t border-line"><p className="text-xs font-bold text-accent-text uppercase mb-4">Answer</p><ReviewFace content={item.answer} strips={item.answerStrips} alt="Mark scheme from the original paper" /></div>}</div><div className="p-4 border-t border-line">{!revealed ? <button onClick={() => setRevealed(true)} className="w-full h-11 rounded-md bg-surface-inverse text-inverse text-sm font-semibold">Reveal answer</button> : <div className="grid grid-cols-4 gap-2">{(['again', 'hard', 'good', 'easy'] as const).map((rating) => <button key={rating} disabled={busy === item.id} onClick={() => void rate(rating)} className={`h-11 rounded-md text-sm font-semibold capitalize border ${rating === 'again' ? 'border-danger-border text-danger' : rating === 'hard' ? 'border-warning-border text-warning' : rating === 'good' ? 'border-accent-border text-accent-text' : 'border-line text-secondary'} disabled:opacity-50`}>{rating}</button>)}</div>}</div></div>}</main>;
+  return <main className="max-w-4xl mx-auto p-4 md:p-6"><div className="flex items-center justify-between mb-5"><div><h3 className="font-bold text-primary">{tr("Spaced review")}</h3><p className="text-xs text-muted mt-1">{due.length} {tr("due now ·")} {reviews.filter((review) => review.status === 'active').length} {tr("active")}</p></div>{item?.questionId && <button onClick={() => onOpenQuestion(item.questionId!)} className="text-sm font-semibold text-accent-text">{tr("Open original")}</button>}</div>{!item ? <EmptyState icon={Brain} title={tr("Reviews complete")} body="Your next items will appear here when their interval is due." /> : <div className="min-h-[420px] border border-line rounded-md bg-surface flex flex-col"><div className="px-5 py-3 border-b border-line flex items-center justify-between text-xs text-muted"><span>{item.subject} · {item.topic}</span><span>{safeIndex + 1} / {due.length}</span></div><div className="flex-1 p-6 md:p-10"><p className="text-xs font-bold text-muted uppercase mb-4">{tr("Recall the answer")}</p><div className="text-base text-primary"><ReviewFace content={item.prompt} strips={item.promptStrips} alt={tr("Question from the original paper")} /></div>{revealed && <div className="mt-8 pt-6 border-t border-line"><p className="text-xs font-bold text-accent-text uppercase mb-4">{tr("Answer")}</p><ReviewFace content={item.answer} strips={item.answerStrips} alt={tr("Mark scheme from the original paper")} /></div>}</div><div className="p-4 border-t border-line">{!revealed ? <button onClick={() => setRevealed(true)} className="w-full h-11 rounded-md bg-surface-inverse text-inverse text-sm font-semibold">{tr("Reveal answer")}</button> : <div className="grid grid-cols-4 gap-2">{(['again', 'hard', 'good', 'easy'] as const).map((rating) => <button key={rating} disabled={busy === item.id} onClick={() => void rate(rating)} className={`h-11 rounded-md text-sm font-semibold capitalize border ${rating === 'again' ? 'border-danger-border text-danger' : rating === 'hard' ? 'border-warning-border text-warning' : rating === 'good' ? 'border-accent-border text-accent-text' : 'border-line text-secondary'} disabled:opacity-50`}>{tr(rating)}</button>)}</div>}</div></div>}</main>;
 }
 
 function MasteryView({ topics, subjects, selectedSubject, setSelectedSubject, onOpenQuestion, queue }: { topics: MasteryTopic[]; subjects: string[]; selectedSubject: string; setSelectedSubject: (subject: string) => void; onOpenQuestion: (id: number) => void; queue: QueueItem[] }) {
+  const tr = useTranslations();
   const filtered = topics.filter((topic) => selectedSubject === 'all' || topic.subject === selectedSubject).sort((a, b) => (a.mastery ?? -1) - (b.mastery ?? -1));
-  return <main className="max-w-6xl mx-auto p-4 md:p-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h3 className="font-bold text-primary">Coverage by topic</h3><p className="text-xs text-muted mt-1">Coverage counts unique questions; mastery uses awarded marks</p></div><div className="relative"><select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="appearance-none h-9 pl-3 pr-9 border border-strong rounded-md bg-surface text-sm"><option value="all">All subjects</option>{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select><ChevronDown className="absolute right-3 top-2.5 w-4 h-4 pointer-events-none" /></div></div><div className="overflow-x-auto border-y border-line"><table className="w-full min-w-[680px] text-left"><thead><tr className="text-xs text-muted border-b border-line"><th className="py-3 px-3 font-semibold">Topic</th><th className="py-3 px-3 font-semibold w-52">Coverage</th><th className="py-3 px-3 font-semibold w-52">Mastery</th><th className="py-3 px-3 font-semibold text-right">Attempts</th></tr></thead><tbody className="divide-y divide-line">{filtered.map((topic) => <tr key={`${topic.subject}-${topic.topic}`}><td className="py-3 px-3"><p className="text-sm font-semibold text-primary">{topic.topic}</p><p className="text-xs text-muted mt-0.5">{topic.subjectCode} · {topic.subject}</p></td><td className="py-3 px-3"><Progress value={topic.coverage} color="bg-accent" /><p className="text-[11px] text-muted mt-1">{topic.attemptedQuestions} of {topic.totalQuestions} questions</p></td><td className="py-3 px-3">{topic.mastery == null ? <span className="text-xs text-muted">Not started</span> : <><Progress value={topic.mastery} color={topic.mastery >= 80 ? 'bg-accent' : topic.mastery >= 50 ? 'bg-warning' : 'bg-danger'} /><p className="text-[11px] text-muted mt-1">{topic.mastery}% marks · {topic.accuracy}% full answers</p></>}</td><td className="py-3 px-3 text-right text-sm font-semibold">{topic.attempts}</td></tr>)}</tbody></table></div>{filtered.length === 0 && <EmptyState icon={Target} title="No syllabus topics found" body="Import question papers or choose another subject." />}{queue.length > 0 && <section className="mt-8"><h4 className="text-sm font-bold mb-3">Recommended next</h4><div className="grid md:grid-cols-2 gap-2">{queue.slice(0, 4).map((item) => <button key={item.questionId} onClick={() => onOpenQuestion(item.questionId)} className="flex items-center gap-3 p-3 rounded-md border border-line text-left"><Target className="w-4 h-4 text-accent-text flex-none" /><div className="min-w-0"><p className="text-sm font-semibold truncate">{item.topic}</p><p className="text-xs text-muted truncate">{item.reason}</p></div><ArrowRight className="w-4 h-4 ml-auto flex-none" /></button>)}</div></section>}</main>;
+  return <main className="max-w-6xl mx-auto p-4 md:p-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h3 className="font-bold text-primary">{tr("Coverage by topic")}</h3><p className="text-xs text-muted mt-1">{tr("Coverage counts unique questions; mastery uses awarded marks")}</p></div><div className="relative"><select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="appearance-none h-9 pl-3 pr-9 border border-strong rounded-md bg-surface text-sm"><option value="all">{tr("All subjects")}</option>{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select><ChevronDown className="absolute right-3 top-2.5 w-4 h-4 pointer-events-none" /></div></div><div className="overflow-x-auto border-y border-line"><table className="w-full min-w-[680px] text-left"><thead><tr className="text-xs text-muted border-b border-line"><th className="py-3 px-3 font-semibold">{tr("Topic")}</th><th className="py-3 px-3 font-semibold w-52">{tr("Coverage")}</th><th className="py-3 px-3 font-semibold w-52">{tr("Mastery")}</th><th className="py-3 px-3 font-semibold text-right">{tr("Attempts")}</th></tr></thead><tbody className="divide-y divide-line">{filtered.map((topic) => <tr key={`${topic.subject}-${topic.topic}`}><td className="py-3 px-3"><p className="text-sm font-semibold text-primary">{topic.topic}</p><p className="text-xs text-muted mt-0.5">{topic.subjectCode} · {topic.subject}</p></td><td className="py-3 px-3"><Progress value={topic.coverage} color="bg-accent" /><p className="text-[11px] text-muted mt-1">{topic.attemptedQuestions} {tr("of")} {topic.totalQuestions} {tr("questions")}</p></td><td className="py-3 px-3">{topic.mastery == null ? <span className="text-xs text-muted">{tr("Not started")}</span> : <><Progress value={topic.mastery} color={topic.mastery >= 80 ? 'bg-accent' : topic.mastery >= 50 ? 'bg-warning' : 'bg-danger'} /><p className="text-[11px] text-muted mt-1">{topic.mastery}{tr("% marks ·")} {topic.accuracy}{tr("% full answers")}</p></>}</td><td className="py-3 px-3 text-right text-sm font-semibold">{topic.attempts}</td></tr>)}</tbody></table></div>{filtered.length === 0 && <EmptyState icon={Target} title={tr("No syllabus topics found")} body="Import question papers or choose another subject." />}{queue.length > 0 && <section className="mt-8"><h4 className="text-sm font-bold mb-3">{tr("Recommended next")}</h4><div className="grid md:grid-cols-2 gap-2">{queue.slice(0, 4).map((item) => <button key={item.questionId} onClick={() => onOpenQuestion(item.questionId)} className="flex items-center gap-3 p-3 rounded-md border border-line text-left"><Target className="w-4 h-4 text-accent-text flex-none" /><div className="min-w-0"><p className="text-sm font-semibold truncate">{item.topic}</p><p className="text-xs text-muted truncate">{item.reason}</p></div><ArrowRight className="w-4 h-4 ml-auto flex-none" /></button>)}</div></section>}</main>;
 }
 
 function Progress({ value, color }: { value: number; color: string }) { return <div className="h-2 rounded-full bg-surface-raised overflow-hidden"><div className={`h-full ${color}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>; }
 
 
 function ProfileEditor({ profile, onSaved, onClose }: { profile: LearningProfile | null; onSaved: () => Promise<void>; onClose: () => void }) {
+  const tr = useTranslations();
   const [examDate, setExamDate] = useState(profile?.examDate?.slice(0, 10) ?? ''); const [weeklyMinutes, setWeeklyMinutes] = useState(profile?.weeklyStudyMinutes ?? 300); const [availability, setAvailability] = useState<Record<string, number>>(profile?.availability ?? EMPTY_AVAILABILITY); const [saving, setSaving] = useState(false); const [error, setError] = useState<string | null>(null);
-  const save = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { const res = await fetch('/api/learning/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ examDate: examDate || null, weeklyStudyMinutes: Number(weeklyMinutes), availability }) }); if (!res.ok) throw new Error((await res.json()).error || 'Preferences could not be saved.'); await onSaved(); } catch (saveError) { setError(saveError instanceof Error ? saveError.message : 'Preferences could not be saved.'); } finally { setSaving(false); } };
-  return <form onSubmit={save} className="border-b border-line bg-surface-raised p-4 md:px-6"><div className="max-w-7xl mx-auto"><div className="grid md:grid-cols-[160px_160px_1fr_auto] gap-3 items-end"><label className="text-xs font-semibold text-secondary">Exam date<input type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className="mt-1 input-field" /></label><label className="text-xs font-semibold text-secondary">Weekly minutes<input type="number" min="60" max="2520" value={weeklyMinutes} onChange={(e) => setWeeklyMinutes(Number(e.target.value))} className="mt-1 input-field" /></label><div><p className="text-xs font-semibold text-secondary mb-1">Available minutes per day</p><div className="grid grid-cols-7 gap-1">{DAYS.map((day) => <label key={day.key} className="text-[10px] text-center text-muted">{day.label}<input type="number" min="0" max="360" value={availability[day.key] ?? 0} onChange={(e) => setAvailability({ ...availability, [day.key]: Number(e.target.value) })} className="mt-1 w-full h-9 px-1 text-center border border-strong rounded-sm bg-surface text-xs" /></label>)}</div></div><div className="flex items-center gap-2"><button disabled={saving} className="h-10 px-4 rounded-md bg-accent text-white text-sm font-semibold disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button><button type="button" onClick={onClose} className="h-10 px-3 rounded-md border border-strong text-sm font-semibold text-secondary">Close</button></div></div>{error && <p className="text-xs text-danger mt-2">{error}</p>}</div></form>;
+  const save = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { const res = await fetch('/api/learning/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ examDate: examDate || null, weeklyStudyMinutes: Number(weeklyMinutes), availability }) }); if (!res.ok) throw new Error((await res.json()).error || tr('Preferences could not be saved.')); await onSaved(); } catch (saveError) { setError(saveError instanceof Error ? saveError.message : tr('Preferences could not be saved.')); } finally { setSaving(false); } };
+  return <form onSubmit={save} className="border-b border-line bg-surface-raised p-4 md:px-6"><div className="max-w-7xl mx-auto"><div className="grid md:grid-cols-[160px_160px_1fr_auto] gap-3 items-end"><label className="text-xs font-semibold text-secondary">{tr("Exam date")}<input type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className="mt-1 input-field" /></label><label className="text-xs font-semibold text-secondary">{tr("Weekly minutes")}<input type="number" min="60" max="2520" value={weeklyMinutes} onChange={(e) => setWeeklyMinutes(Number(e.target.value))} className="mt-1 input-field" /></label><div><p className="text-xs font-semibold text-secondary mb-1">{tr("Available minutes per day")}</p><div className="grid grid-cols-7 gap-1">{DAYS.map((day) => <label key={day.key} className="text-[10px] text-center text-muted">{tr(day.label)}<input type="number" min="0" max="360" value={availability[day.key] ?? 0} onChange={(e) => setAvailability({ ...availability, [day.key]: Number(e.target.value) })} className="mt-1 w-full h-9 px-1 text-center border border-strong rounded-sm bg-surface text-xs" /></label>)}</div></div><div className="flex items-center gap-2"><button disabled={saving} className="h-10 px-4 rounded-md bg-accent text-white text-sm font-semibold disabled:opacity-50">{saving ? tr('Saving...') : tr('Save')}</button><button type="button" onClick={onClose} className="h-10 px-3 rounded-md border border-strong text-sm font-semibold text-secondary">{tr("Close")}</button></div></div>{error && <p className="text-xs text-danger mt-2">{tr(error)}</p>}</div></form>;
 }
 
-function EmptyState({ icon: Icon, title, body }: { icon: typeof Brain; title: string; body: string }) { return <div className="py-12 px-5 text-center"><Icon className="w-8 h-8 mx-auto text-muted" /><p className="text-sm font-semibold text-primary mt-3">{title}</p><p className="text-xs text-muted mt-1 max-w-sm mx-auto">{body}</p></div>; }
+function EmptyState({ icon: Icon, title, body }: { icon: typeof Brain; title: string; body: string }) {
+  const tr = useTranslations();
+  return <div className="py-12 px-5 text-center"><Icon className="w-8 h-8 mx-auto text-muted" /><p className="text-sm font-semibold text-primary mt-3">{title}</p><p className="text-xs text-muted mt-1 max-w-sm mx-auto">{tr(body)}</p></div>; }
 
 // ---------------------------------------------------------------------------
 // Deck browser — view all flashcards, create manually, and start review sessions
@@ -836,6 +848,7 @@ type DeckCard = {
 };
 
 function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void }) {
+  const tr = useTranslations();
   const [cards, setCards] = useState<DeckCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterSubject, setFilterSubject] = useState('all');
@@ -876,15 +889,15 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
         // Previously this branch did nothing at all: the dialog stayed open
         // with the text still in it and no indication anything had failed.
         const data = await res.json().catch(() => null);
-        toast.error(data?.error ?? 'Could not create that flashcard. Please try again.');
+        toast.error(data?.error ?? tr('Could not create that flashcard. Please try again.'));
         return;
       }
       setShowCreate(false);
       setCreateForm({ prompt: '', answer: '', subject: '', topic: 'General' });
-      toast.success('Flashcard created');
+      toast.success(tr('Flashcard created'));
       void load();
     } catch {
-      toast.error('Could not reach the server. Check your connection and try again.');
+      toast.error(tr('Could not reach the server. Check your connection and try again.'));
     }
   };
 
@@ -899,12 +912,12 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
       // unconditionally made a failed archive look like it worked — until the
       // card reappeared on the next reload.
       if (!res.ok) {
-        toast.error('Could not archive that card. Please try again.');
+        toast.error(tr('Could not archive that card. Please try again.'));
         return;
       }
       setCards((prev) => prev.filter((c) => c.id !== id));
     } catch {
-      toast.error('Could not reach the server. Check your connection and try again.');
+      toast.error(tr('Could not reach the server. Check your connection and try again.'));
     }
   };
 
@@ -916,14 +929,14 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
     <main className="max-w-4xl mx-auto p-4 md:p-6">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="font-bold text-primary">Flashcard decks</h3>
-          <p className="text-xs text-muted mt-1">{filtered.length} cards · {dueCount} due now · {masteredCount} mastered</p>
+          <h3 className="font-bold text-primary">{tr("Flashcard decks")}</h3>
+          <p className="text-xs text-muted mt-1">{filtered.length} {tr("cards ·")} {dueCount} {tr("due now ·")} {masteredCount} {tr("mastered")}</p>
         </div>
         <button
           onClick={() => setShowCreate((s) => !s)}
           className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-accent rounded-md shadow transition-all"
         >
-          <Plus className="w-4 h-4" /> New card
+          <Plus className="w-4 h-4" /> {tr("New card")}
         </button>
       </div>
 
@@ -934,7 +947,7 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
             onClick={() => setFilterSubject('all')}
             className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${filterSubject === 'all' ? 'bg-surface-inverse text-inverse' : 'bg-surface-raised text-secondary hover:bg-surface-active'}`}
           >
-            All ({cards.length})
+            {tr("All (")}{cards.length})
           </button>
           {subjects.map((s) => (
             <button
@@ -951,41 +964,41 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
       {/* Create form */}
       {showCreate && (
         <div className="mb-4 p-4 bg-surface border border-line rounded-lg space-y-3">
-          <h4 className="text-sm font-bold text-primary">New flashcard</h4>
+          <h4 className="text-sm font-bold text-primary">{tr("New flashcard")}</h4>
           <input
             value={createForm.subject}
             onChange={(e) => setCreateForm({ ...createForm, subject: e.target.value })}
-            placeholder="Subject (e.g. Physics)"
+            placeholder={tr("Subject (e.g. Physics)")}
             className="w-full px-3 py-2 text-sm border border-strong rounded-md bg-surface"
           />
           <input
             value={createForm.topic}
             onChange={(e) => setCreateForm({ ...createForm, topic: e.target.value })}
-            placeholder="Topic (e.g. Mechanics)"
+            placeholder={tr("Topic (e.g. Mechanics)")}
             className="w-full px-3 py-2 text-sm border border-strong rounded-md bg-surface"
           />
           <textarea
             value={createForm.prompt}
             onChange={(e) => setCreateForm({ ...createForm, prompt: e.target.value })}
-            placeholder="Front: question or prompt"
+            placeholder={tr("Front: question or prompt")}
             rows={3}
             className="w-full px-3 py-2 text-sm border border-strong rounded-md bg-surface"
           />
           <textarea
             value={createForm.answer}
             onChange={(e) => setCreateForm({ ...createForm, answer: e.target.value })}
-            placeholder="Back: answer or explanation"
+            placeholder={tr("Back: answer or explanation")}
             rows={3}
             className="w-full px-3 py-2 text-sm border border-strong rounded-md bg-surface"
           />
           <div className="flex justify-end gap-2">
-            <button onClick={() => setShowCreate(false)} className="px-3 py-1.5 text-xs font-medium text-secondary bg-surface-raised rounded-md hover:bg-surface-active">Cancel</button>
+            <button onClick={() => setShowCreate(false)} className="px-3 py-1.5 text-xs font-medium text-secondary bg-surface-raised rounded-md hover:bg-surface-active">{tr("Cancel")}</button>
             <button
               onClick={handleCreate}
               disabled={!createForm.prompt.trim() || !createForm.answer.trim() || !createForm.subject.trim()}
               className="px-3 py-1.5 text-xs font-semibold text-white bg-accent rounded-md disabled:opacity-50"
             >
-              Create card
+              {tr("Create card")}
             </button>
           </div>
         </div>
@@ -993,7 +1006,7 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
 
       {/* Card list */}
       {filtered.length === 0 ? (
-        <EmptyState icon={Layers} title="No flashcards yet" body="Create cards manually, or they're auto-created from wrong practice answers." />
+        <EmptyState icon={Layers} title={tr("No flashcards yet")} body="Create cards manually, or they're auto-created from wrong practice answers." />
       ) : (
         <div className="space-y-2">
           {filtered.map((card) => {
@@ -1005,8 +1018,8 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-[10px] font-bold uppercase text-muted">{card.subject}</span>
                       <span className="text-[10px] text-muted">· {card.topic}</span>
-                      {card.status === 'mastered' && <span className="text-[10px] font-bold text-accent-text">✓ mastered</span>}
-                      {isDue && <span className="text-[10px] font-bold text-warning">due now</span>}
+                      {card.status === 'mastered' && <span className="text-[10px] font-bold text-accent-text">{tr("✓ mastered")}</span>}
+                      {isDue && <span className="text-[10px] font-bold text-warning">{tr("due now")}</span>}
                     </div>
                     <p className="text-sm font-semibold text-primary line-clamp-2">{plainTextPreview(card.prompt)}</p>
                     <p className="text-xs text-muted mt-1 line-clamp-1">{plainTextPreview(card.answer)}</p>
@@ -1016,7 +1029,7 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
                       <button
                         onClick={() => card.questionId && onOpenQuestion(card.questionId)}
                         className="p-1.5 text-muted hover:text-accent-text rounded-sm transition-colors"
-                        title="Open source question" aria-label="Open source question"
+                        title={tr("Open source question")} aria-label={tr("Open source question")}
                       >
                         <BookOpen className="w-3.5 h-3.5" />
                       </button>
@@ -1024,7 +1037,7 @@ function DeckBrowser({ onOpenQuestion }: { onOpenQuestion: (id: number) => void 
                     <button
                       onClick={() => handleDelete(card.id)}
                       className="p-1.5 text-muted hover:text-danger rounded-sm transition-colors"
-                      title="Archive card" aria-label="Archive card"
+                      title={tr("Archive card")} aria-label={tr("Archive card")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

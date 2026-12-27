@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ export default function AppError({
   error: Error & { digest?: string };
   unstable_retry: () => void;
 }) {
+  const tr = useTranslations();
   useEffect(() => {
     // Once error reporting is wired up, forward `error` (and `error.digest`,
     // which correlates with the server-side log entry) here.
@@ -37,11 +39,10 @@ export default function AppError({
         </div>
 
         <h1 className="mb-2 text-xl font-bold text-primary">
-          Something went wrong
+          {tr("Something went wrong")}
         </h1>
         <p className="mb-6 text-sm leading-6 text-secondary">
-          This page didn&apos;t load properly. Your work is saved — trying again
-          usually fixes it.
+          {tr("This page didn't load properly. Your work is saved — trying again usually fixes it.")}
         </p>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -50,19 +51,19 @@ export default function AppError({
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
           >
             <RotateCw className="h-4 w-4" />
-            Try again
+            {tr("Try again")}
           </button>
           <Link
             href="/"
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-strong px-5 text-sm font-semibold text-secondary transition-colors hover:bg-surface-hover"
           >
-            Back to dashboard
+            {tr("Back to dashboard")}
           </Link>
         </div>
 
         {error.digest && (
           <p className="mt-6 text-[11px] text-muted">
-            Reference: {error.digest}
+            {tr("Reference:")} {error.digest}
           </p>
         )}
       </div>

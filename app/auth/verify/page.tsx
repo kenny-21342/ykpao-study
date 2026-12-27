@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -44,6 +45,7 @@ function AuthPanel({ title, subtitle, children }: {
 type Status = 'idle' | 'checking' | 'done' | 'failed';
 
 function VerifyView() {
+  const tr = useTranslations();
   // Next 16 client-side-renders the tree up to the nearest Suspense boundary
   // when this hook is used, hence the wrapper in the default export.
   const params = useSearchParams();
@@ -105,12 +107,12 @@ function VerifyView() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setSentMessage(data?.message ?? 'Check your inbox.');
+        setSentMessage(data?.message ?? tr('Check your inbox.'));
       } else {
-        setError(data?.error ?? 'Something went wrong. Please try again.');
+        setError(data?.error ?? tr('Something went wrong. Please try again.'));
       }
     } catch {
-      setError('We could not reach the server. Please try again in a moment.');
+      setError(tr('We could not reach the server. Please try again in a moment.'));
     } finally {
       setSending(false);
     }
@@ -118,10 +120,10 @@ function VerifyView() {
 
   if (status === 'checking') {
     return (
-      <AuthPanel title="Confirming" subtitle="One moment while we check your link.">
+      <AuthPanel title={tr("Confirming")} subtitle={tr("One moment while we check your link.")}>
         <div className="flex items-center space-x-3 text-secondary">
           <Loader2 className="w-5 h-5 animate-spin text-accent-text" />
-          <span className="text-sm">Confirming your email address&hellip;</span>
+          <span className="text-sm">{tr("Confirming your email address…")}</span>
         </div>
       </AuthPanel>
     );
@@ -129,18 +131,18 @@ function VerifyView() {
 
   if (status === 'done') {
     return (
-      <AuthPanel title="Email confirmed" subtitle="Your account is ready to use.">
+      <AuthPanel title={tr("Email confirmed")} subtitle={tr("Your account is ready to use.")}>
         <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg flex items-start space-x-3 mb-6">
           <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0 mt-0.5" />
           <p className="text-sm text-accent-text">
-            Thanks &mdash; that address is confirmed. You can sign in now.
+            {tr("Thanks — that address is confirmed. You can sign in now.")}
           </p>
         </div>
         <Link
           href="/auth/login"
           className="block w-full text-center py-3 px-4 rounded-lg font-semibold text-accent-fg bg-accent hover:bg-accent-hover transition"
         >
-          Go to sign in
+          {tr("Go to sign in")}
         </Link>
       </AuthPanel>
     );
@@ -150,17 +152,17 @@ function VerifyView() {
   // the same thing next, which is a working link.
   return (
     <AuthPanel
-      title="Confirm your email"
+      title={tr("Confirm your email")}
       subtitle={
         status === 'failed'
-          ? 'Sign in, or send yourself a new link.'
-          : 'Enter your address and we will send you a new link.'
+          ? tr('Sign in, or send yourself a new link.')
+          : tr('Enter your address and we will send you a new link.')
       }
     >
       {error && (
         <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3 mb-6">
           <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-danger">{tr(error)}</p>
         </div>
       )}
 
@@ -171,15 +173,15 @@ function VerifyView() {
           new link, so nobody concludes their sign-up failed. */}
       {status === 'failed' && !sentMessage && (
         <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg mb-6 text-sm text-accent-text">
-          <p className="font-semibold">Already opened this link once?</p>
+          <p className="font-semibold">{tr("Already opened this link once?")}</p>
           <p className="mt-1 leading-relaxed">
-            Then your email is already confirmed &mdash; each link only works the first time. Just sign in.
+            {tr("Then your email is already confirmed — each link only works the first time. Just sign in.")}
           </p>
           <Link
             href="/auth/login"
             className="mt-3 block w-full text-center py-3 px-4 rounded-lg font-semibold text-accent-fg bg-accent hover:bg-accent-hover transition"
           >
-            Go to sign in
+            {tr("Go to sign in")}
           </Link>
         </div>
       )}
@@ -188,26 +190,25 @@ function VerifyView() {
         <div className="space-y-4">
           <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg flex items-start space-x-3">
             <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-accent-text">{sentMessage}</p>
+            <p className="text-sm text-accent-text">{tr(sentMessage)}</p>
           </div>
           {/* Verified 28 Sep 2026: SPF, DKIM and DMARC all PASS and Gmail
               still files this under Junk. Somebody on this page has already
               failed to find one email; sending a second without saying where
               it lands wastes their time twice. */}
           <div className="p-4 bg-warning-subtle border border-warning-border rounded-lg text-sm text-warning">
-            <p className="font-semibold">Check your spam or junk folder.</p>
+            <p className="font-semibold">{tr("Check your spam or junk folder.")}</p>
             <p className="mt-1 leading-relaxed">
-              This site is new, so mail providers filter it there almost every time. Look for{' '}
-              <span className="font-semibold">&ldquo;Confirm your email for YKPao Study&rdquo;</span>{' '}
-              from <span className="font-semibold">no-reply@busypizza.bond</span> and mark it
-              &ldquo;Not spam&rdquo;.
+              {tr("This site is new, so mail providers filter it there almost every time. Look for")}{' '}
+              <span className="font-semibold">{tr("“Confirm your email for YKPao Study”")}</span>{' '}
+              {tr("from")} <span className="font-semibold">no-reply@busypizza.bond</span> {tr("and mark it “Not spam”.")}
             </p>
           </div>
         </div>
       ) : (
         <form onSubmit={handleResend} className="space-y-5">
           <div>
-            <Field label="Email address" required>
+            <Field label={tr("Email address")} required>
               {({ id }) => (
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
@@ -231,14 +232,14 @@ function VerifyView() {
             disabled={sending}
             className="w-full py-3 px-4 rounded-lg font-semibold text-accent-fg bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition"
           >
-            {sending ? 'Sending…' : 'Send a new link'}
+            {sending ? tr('Sending…') : tr('Send a new link')}
           </button>
         </form>
       )}
 
       <p className="mt-6 text-sm text-secondary">
         <Link href="/auth/login" className="font-medium text-accent-text hover:text-accent-text">
-          Back to sign in
+          {tr("Back to sign in")}
         </Link>
       </p>
     </AuthPanel>
@@ -246,9 +247,10 @@ function VerifyView() {
 }
 
 export default function VerifyPage() {
+  const tr = useTranslations();
   return (
     <Suspense
-      fallback={<AuthPanel title="Confirm your email" subtitle="Loading&hellip;">{null}</AuthPanel>}
+      fallback={<AuthPanel title={tr("Confirm your email")} subtitle={tr("Loading…")}>{null}</AuthPanel>}
     >
       <VerifyView />
     </Suspense>

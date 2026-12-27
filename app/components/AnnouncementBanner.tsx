@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect } from 'react';
 import { Megaphone, Pin, ChevronRight } from 'lucide-react';
@@ -19,6 +20,7 @@ type Announcement = {
  * Pinned announcements show first.
  */
 export default function AnnouncementBanner() {
+  const tr = useTranslations();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -90,7 +92,7 @@ export default function AnnouncementBanner() {
                 <button
                   onClick={() => dismiss(a.id)}
                   className="text-muted hover:text-secondary text-xs flex-shrink-0"
-                  title="Dismiss" aria-label="Dismiss"
+                  title={tr("Dismiss")} aria-label={tr("Dismiss")}
                 >
                   ✕
                 </button>
@@ -103,7 +105,7 @@ export default function AnnouncementBanner() {
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(a.body) }}
               />
               <p className="text-[10px] text-muted mt-1.5">
-                {new Date(a.createdAt).toLocaleDateString(undefined, {
+                {new Date(a.createdAt).toLocaleDateString(tr.locale, {
                   month: 'short', day: 'numeric', year: 'numeric',
                 })}
               </p>
@@ -116,7 +118,7 @@ export default function AnnouncementBanner() {
           href="/announcements"
           className="inline-flex items-center gap-1 text-sm text-accent-text hover:underline font-medium"
         >
-          View all {visible.length} announcements
+          {tr("View all")} {visible.length} {tr("announcements")}
           <ChevronRight className="w-3.5 h-3.5" />
         </Link>
       )}
@@ -125,7 +127,7 @@ export default function AnnouncementBanner() {
           href="/announcements"
           className="inline-flex items-center gap-1 text-xs text-muted hover:text-secondary"
         >
-          All announcements
+          {tr("All announcements")}
           <ChevronRight className="w-3 h-3" />
         </Link>
       )}

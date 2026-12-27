@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /**
  * Lets a student choose which model answers them in the tutor, and shows which
@@ -51,6 +52,7 @@ export default function TutorModelPicker({
   configured: string | null;
   onChange: (model: string) => void;
 }) {
+  const tr = useTranslations();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -111,21 +113,20 @@ export default function TutorModelPicker({
         className="flex max-w-full items-center gap-1 rounded-sm text-[11px] text-accent-text hover:text-white"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`AI model: ${effective?.label ?? 'none available'}. Choose a different model`}
+        aria-label={`${tr("AI model: ")}${effective?.label ?? tr('none available')}${tr(". Choose a different model")}`}
       >
-        <span className="truncate">{effective?.label ?? 'No model available'}</span>
+        <span className="truncate">{effective?.label ?? tr('No model available')}</span>
         <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
       </button>
 
       {open && (
         <div
           role="menu"
-          aria-label="AI model"
+          aria-label={tr("AI model")}
           className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line bg-surface text-primary shadow-overlay"
         >
           <p className="sticky top-0 border-b border-line bg-surface px-3 py-2 text-[11px] text-secondary">
-            {upCount} of {models.length} answering now. The rest are temporarily
-            unavailable — the tutor picks one that works if yours is out.
+            {upCount} {tr("of")} {models.length} {tr("answering now. The rest are temporarily unavailable — the tutor picks one that works if yours is out.")}
           </p>
           {vendors.map((vendor) => (
             <div key={vendor}>
@@ -150,9 +151,9 @@ export default function TutorModelPicker({
                         className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-accent' : 'opacity-0'}`}
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                      <span className="min-w-0 flex-1 truncate">{tr(entry.label)}</span>
                       {!entry.up && (
-                        <span className="shrink-0 text-[10px] text-secondary">unavailable</span>
+                        <span className="shrink-0 text-[10px] text-secondary">{tr("unavailable")}</span>
                       )}
                     </button>
                   );

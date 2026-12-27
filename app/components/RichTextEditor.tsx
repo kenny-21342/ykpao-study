@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEditor, EditorContent } from '@tiptap/react';
 import { createRichTextEditorExtensions } from './richTextEditorExtensions';
@@ -75,6 +76,7 @@ export default function RichTextEditor({
   onSelectionChange,
   insertRequest,
 }: RichTextEditorProps) {
+  const tr = useTranslations();
   const [showLatexModal, setShowLatexModal] = useState(false);
   const [latexInput, setLatexInput] = useState('');
   const [latexDisplay, setLatexDisplay] = useState(false);
@@ -178,8 +180,8 @@ export default function RichTextEditor({
       editor.chain().focus().setImage({ src: data.fileUrl, alt: file.name }).run();
     } catch (err) {
       setNotice({
-        title: 'Upload failed',
-        message: err instanceof Error ? err.message : 'The image could not be uploaded.',
+        title: tr('Upload failed'),
+        message: err instanceof Error ? err.message : tr('The image could not be uploaded.'),
         tone: 'error',
       });
     } finally {
@@ -229,7 +231,7 @@ export default function RichTextEditor({
           white strip across the top of a dark editor. */}
       <div
         role="toolbar"
-        aria-label="Formatting"
+        aria-label={tr("Formatting")}
         className="bg-surface-raised border-b border-strong p-2 flex flex-wrap gap-1"
       >
         {/* Undo/Redo */}
@@ -237,12 +239,12 @@ export default function RichTextEditor({
           <MenuButton
             onClick={() => editor.chain().focus().undo().run()}
             icon={Undo}
-            title="Undo"
+            title={tr("Undo")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().redo().run()}
             icon={Redo}
-            title="Redo"
+            title={tr("Redo")}
           />
         </div>
 
@@ -252,25 +254,25 @@ export default function RichTextEditor({
             onClick={() => editor.chain().focus().toggleBold().run()}
             active={editor.isActive('bold')}
             icon={Bold}
-            title="Bold (Ctrl+B)"
+            title={tr("Bold (Ctrl+B)")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleItalic().run()}
             active={editor.isActive('italic')}
             icon={Italic}
-            title="Italic (Ctrl+I)"
+            title={tr("Italic (Ctrl+I)")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleUnderline().run()}
             active={editor.isActive('underline')}
             icon={UnderlineIcon}
-            title="Underline (Ctrl+U)"
+            title={tr("Underline (Ctrl+U)")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleStrike().run()}
             active={editor.isActive('strike')}
             icon={Strikethrough}
-            title="Strikethrough"
+            title={tr("Strikethrough")}
           />
         </div>
 
@@ -280,19 +282,19 @@ export default function RichTextEditor({
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
             active={editor.isActive('heading', { level: 1 })}
             icon={Heading1}
-            title="Heading 1"
+            title={tr("Heading 1")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             active={editor.isActive('heading', { level: 2 })}
             icon={Heading2}
-            title="Heading 2"
+            title={tr("Heading 2")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             active={editor.isActive('heading', { level: 3 })}
             icon={Heading3}
-            title="Heading 3"
+            title={tr("Heading 3")}
           />
         </div>
 
@@ -302,13 +304,13 @@ export default function RichTextEditor({
             onClick={() => editor.chain().focus().toggleBulletList().run()}
             active={editor.isActive('bulletList')}
             icon={List}
-            title="Bullet List"
+            title={tr("Bullet List")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
             active={editor.isActive('orderedList')}
             icon={ListOrdered}
-            title="Numbered List"
+            title={tr("Numbered List")}
           />
         </div>
 
@@ -319,25 +321,25 @@ export default function RichTextEditor({
             onClick={() => editor.chain().focus().setTextAlign('left').run()}
             active={editor.isActive({ textAlign: 'left' })}
             icon={AlignLeft}
-            title="Align Left"
+            title={tr("Align Left")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().setTextAlign('center').run()}
             active={editor.isActive({ textAlign: 'center' })}
             icon={AlignCenter}
-            title="Align Center"
+            title={tr("Align Center")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().setTextAlign('right').run()}
             active={editor.isActive({ textAlign: 'right' })}
             icon={AlignRight}
-            title="Align Right"
+            title={tr("Align Right")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().setTextAlign('justify').run()}
             active={editor.isActive({ textAlign: 'justify' })}
             icon={AlignJustify}
-            title="Justify"
+            title={tr("Justify")}
           />
         </div>
 
@@ -348,7 +350,7 @@ export default function RichTextEditor({
             className={`p-2 rounded-sm hover:bg-surface-hover transition-colors ${
               editor.isActive('highlight') ? 'bg-warning-subtle' : ''
             }`}
-            title="Highlight" aria-label="Highlight"
+            title={tr("Highlight")} aria-label={tr("Highlight")}
             type="button"
           >
             <Highlighter className="w-4 h-4" />
@@ -358,7 +360,7 @@ export default function RichTextEditor({
             type="color"
             onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
             className="w-8 h-8 rounded-sm cursor-pointer"
-            title="Text Color" aria-label="Text Color"
+            title={tr("Text Color")} aria-label={tr("Text Color")}
           />
         </div>
 
@@ -370,7 +372,7 @@ export default function RichTextEditor({
               setFontSize(e.target.value);
               editor.chain().focus().setMark('textStyle', { fontSize: e.target.value }).run();
             }}
-            aria-label="Font size"
+            aria-label={tr("Font size")}
             className="px-2 py-1 text-xs border border-strong bg-surface text-secondary rounded-sm"
           >
             <option value="12px">12px</option>
@@ -388,7 +390,7 @@ export default function RichTextEditor({
           <MenuButton
             onClick={openImagePicker}
             icon={uploadingImage ? undefined : ImageIcon}
-            title={uploadingImage ? 'Uploading…' : 'Insert Image'}
+            title={uploadingImage ? tr('Uploading…') : tr('Insert Image')}
             disabled={uploadingImage}
           />
           {uploadingImage && (
@@ -406,31 +408,31 @@ export default function RichTextEditor({
           <MenuButton
             onClick={openLinkModal}
             icon={LinkIcon}
-            title="Insert Link"
+            title={tr("Insert Link")}
             active={editor.isActive('link')}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleCode().run()}
             active={editor.isActive('code')}
             icon={Code}
-            title="Inline Code"
+            title={tr("Inline Code")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleCodeBlock().run()}
             active={editor.isActive('codeBlock')}
             icon={Code2}
-            title="Code Block"
+            title={tr("Code Block")}
           />
           <MenuButton
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
             active={editor.isActive('blockquote')}
             icon={Quote}
-            title="Quote"
+            title={tr("Quote")}
           />
           <MenuButton
             onClick={() => setShowLatexModal(true)}
             icon={Sigma}
-            title="Insert LaTeX Formula"
+            title={tr("Insert LaTeX Formula")}
           />
         </div>
         </> : null}
@@ -440,7 +442,7 @@ export default function RichTextEditor({
             onClick={() => setShowMoreTools((value) => !value)}
             active={showMoreTools}
             icon={MoreHorizontal}
-            title={showMoreTools ? 'Hide more formatting tools' : 'More formatting tools'}
+            title={showMoreTools ? tr('Hide more formatting tools') : tr('More formatting tools')}
           />
         )}
       </div>
@@ -458,7 +460,7 @@ export default function RichTextEditor({
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
             <div className="bg-surface rounded-lg shadow-overlay max-w-lg w-full p-6">
               <div className="flex items-start justify-between mb-4">
-                <h3 className="text-lg font-bold text-primary">Insert LaTeX Formula</h3>
+                <h3 className="text-lg font-bold text-primary">{tr("Insert LaTeX Formula")}</h3>
                 <button
                   type="button"
                   onClick={() => setShowLatexModal(false)}
@@ -470,7 +472,7 @@ export default function RichTextEditor({
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-2">
-                    LaTeX Expression
+                    {tr("LaTeX Expression")}
                   </label>
                   <input
                     type="text"
@@ -489,19 +491,19 @@ export default function RichTextEditor({
                     onChange={(e) => setLatexDisplay(e.target.checked)}
                     className="rounded-sm"
                   />
-                  Display mode (centered block)
+                  {tr("Display mode (centered block)")}
                 </label>
                 <div className="bg-surface-raised p-3 rounded-md border border-line">
-                  <p className="text-xs text-secondary mb-2">Preview:</p>
+                  <p className="text-xs text-secondary mb-2">{tr("Preview:")}</p>
                   <div ref={previewRef} className="text-center text-lg"></div>
                 </div>
                 <div className="text-xs text-muted">
-                  <p className="font-semibold mb-1">Common examples:</p>
+                  <p className="font-semibold mb-1">{tr("Common examples:")}</p>
                   <ul className="space-y-1">
                     <li>• <code>x^2 + y^2 = r^2</code></li>
-                    <li>• <code>{'\\frac{a}{b}'}</code> for fractions</li>
-                    <li>• <code>{'\\sqrt{x}'}</code> for square root</li>
-                    <li>• <code>{'\\sum_{i=1}^{n} x_i'}</code> for summation</li>
+                    <li>• <code>{tr('\\frac{a}{b}')}</code> {tr("for fractions")}</li>
+                    <li>• <code>{tr('\\sqrt{x}')}</code> {tr("for square root")}</li>
+                    <li>• <code>{tr('\\sum_{i=1}^{n} x_i')}</code> {tr("for summation")}</li>
                   </ul>
                 </div>
                 <div className="flex gap-2">
@@ -510,7 +512,7 @@ export default function RichTextEditor({
                     onClick={() => setShowLatexModal(false)}
                     className="flex-1 px-4 py-2 border border-strong text-secondary rounded-md hover:bg-surface-hover"
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                   <button
                     type="button"
@@ -518,7 +520,7 @@ export default function RichTextEditor({
                     disabled={!latexInput.trim()}
                     className="flex-1 px-4 py-2 bg-accent text-white rounded-md hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Insert
+                    {tr("Insert")}
                   </button>
                 </div>
               </div>
@@ -537,7 +539,7 @@ export default function RichTextEditor({
           <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
             <div className="bg-surface rounded-lg shadow-overlay max-w-md w-full p-6">
               <div className="flex items-start justify-between mb-4">
-                <h3 className="text-lg font-bold text-primary">Insert Link</h3>
+                <h3 className="text-lg font-bold text-primary">{tr("Insert Link")}</h3>
                 <button
                   type="button"
                   onClick={() => setShowLinkModal(false)}
@@ -563,13 +565,13 @@ export default function RichTextEditor({
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-secondary mb-2">
-                    Link text <span className="text-muted font-normal">(optional — uses selected text if blank)</span>
+                    {tr("Link text")} <span className="text-muted font-normal">{tr("(optional — uses selected text if blank)")}</span>
                   </label>
                   <input
                     type="text"
                     value={linkText}
                     onChange={(e) => setLinkText(e.target.value)}
-                    placeholder="e.g. Read the worked example"
+                    placeholder={tr("e.g. Read the worked example")}
                     className="w-full px-3 py-2 border border-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ring/25 bg-surface text-primary"
                     onKeyDown={(e) => e.key === 'Enter' && insertLink()}
                   />
@@ -581,7 +583,7 @@ export default function RichTextEditor({
                       onClick={removeLink}
                       className="px-4 py-2 border border-danger-border text-danger rounded-md hover:bg-danger-subtle"
                     >
-                      Remove link
+                      {tr("Remove link")}
                     </button>
                   )}
                   <button
@@ -589,7 +591,7 @@ export default function RichTextEditor({
                     onClick={() => setShowLinkModal(false)}
                     className="flex-1 px-4 py-2 border border-strong text-secondary rounded-md hover:bg-surface-hover"
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                   <button
                     type="button"
@@ -597,7 +599,7 @@ export default function RichTextEditor({
                     disabled={!linkUrl.trim()}
                     className="flex-1 px-4 py-2 bg-accent text-white rounded-md hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Insert
+                    {tr("Insert")}
                   </button>
                 </div>
               </div>

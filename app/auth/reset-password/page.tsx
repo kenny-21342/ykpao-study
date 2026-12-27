@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -36,6 +37,7 @@ function AuthPanel({ title, subtitle, children }: {
 }
 
 function ResetPasswordForm() {
+  const tr = useTranslations();
   // Next 16 client-side-renders the tree up to the nearest Suspense boundary
   // when this hook is used, hence the wrapper in the default export.
   const token = useSearchParams().get('token') ?? '';
@@ -53,11 +55,11 @@ function ResetPasswordForm() {
     // Checked here purely to save a round trip; the server enforces the same
     // minimum, and is the only check that counts.
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(tr('Password must be at least 8 characters'));
       return;
     }
     if (password !== confirm) {
-      setError('The two passwords do not match');
+      setError(tr('The two passwords do not match'));
       return;
     }
 
@@ -71,7 +73,7 @@ function ResetPasswordForm() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setError(data?.error ?? 'Something went wrong. Please try again.');
+        setError(data?.error ?? tr('Something went wrong. Please try again.'));
         setLoading(false);
         return;
       }
@@ -79,7 +81,7 @@ function ResetPasswordForm() {
       setDone(true);
       setLoading(false);
     } catch {
-      setError('Unable to reset your password. Please try again.');
+      setError(tr('Unable to reset your password. Please try again.'));
       setLoading(false);
     }
   };
@@ -87,22 +89,21 @@ function ResetPasswordForm() {
   if (!token) {
     return (
       <AuthPanel
-        title="Reset Password"
-        subtitle="This link is missing its reset code"
+        title={tr("Reset Password")}
+        subtitle={tr("This link is missing its reset code")}
       >
         <div className="space-y-5">
           <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3">
             <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
             <p className="text-sm text-danger">
-              Open the link from your email exactly as it was sent — some mail apps
-              trim the end of long links.
+              {tr("Open the link from your email exactly as it was sent — some mail apps trim the end of long links.")}
             </p>
           </div>
           <Link
             href="/auth/forgot-password"
             className="block w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all text-center"
           >
-            Request a New Link
+            {tr("Request a New Link")}
           </Link>
         </div>
       </AuthPanel>
@@ -111,20 +112,19 @@ function ResetPasswordForm() {
 
   if (done) {
     return (
-      <AuthPanel title="Password Changed" subtitle="You can now sign in">
+      <AuthPanel title={tr("Password Changed")} subtitle={tr("You can now sign in")}>
         <div className="space-y-5">
           <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg flex items-start space-x-3">
             <CheckCircle2 className="w-5 h-5 text-accent-text flex-shrink-0 mt-0.5" />
             <p className="text-sm text-accent-text">
-              Your password has been changed. For your security, any other device
-              still signed in to this account has been signed out.
+              {tr("Your password has been changed. For your security, any other device still signed in to this account has been signed out.")}
             </p>
           </div>
           <Link
             href="/auth/login"
             className="block w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all text-center"
           >
-            Go to Sign In
+            {tr("Go to Sign In")}
           </Link>
         </div>
       </AuthPanel>
@@ -132,9 +132,9 @@ function ResetPasswordForm() {
   }
 
   return (
-    <AuthPanel title="Reset Password" subtitle="Choose a new password for your account">
+    <AuthPanel title={tr("Reset Password")} subtitle={tr("Choose a new password for your account")}>
       <form onSubmit={handleSubmit} className="space-y-5">
-        <Field label="New Password" required>
+        <Field label={tr("New Password")} required>
           {({ id }) => (
             <>
               <div className="relative">
@@ -152,12 +152,12 @@ function ResetPasswordForm() {
                   minLength={8}
                 />
               </div>
-              <p className="mt-2 text-xs text-muted">At least 8 characters.</p>
+              <p className="mt-2 text-xs text-muted">{tr("At least 8 characters.")}</p>
             </>
           )}
         </Field>
 
-        <Field label="Confirm New Password" required>
+        <Field label={tr("Confirm New Password")} required>
           {({ id }) => (
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
@@ -180,12 +180,12 @@ function ResetPasswordForm() {
           <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3">
             <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
             <div className="text-sm text-danger">
-              <p>{error}</p>
+              <p>{tr(error)}</p>
               <Link
                 href="/auth/forgot-password"
                 className="underline font-medium hover:text-danger"
               >
-                Request a new link
+                {tr("Request a new link")}
               </Link>
             </div>
           </div>
@@ -196,7 +196,7 @@ function ResetPasswordForm() {
           disabled={loading}
           className="w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? 'Saving...' : 'Set New Password'}
+          {loading ? tr('Saving...') : tr('Set New Password')}
         </button>
       </form>
 
@@ -206,7 +206,7 @@ function ResetPasswordForm() {
             href="/auth/login"
             className="text-accent-text font-semibold hover:text-accent-text transition-colors"
           >
-            Back to Sign In
+            {tr("Back to Sign In")}
           </Link>
         </p>
       </div>
@@ -215,9 +215,10 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const tr = useTranslations();
   return (
     <Suspense
-      fallback={<AuthPanel title="Reset Password" subtitle="Loading your reset link..." >{null}</AuthPanel>}
+      fallback={<AuthPanel title={tr("Reset Password")} subtitle={tr("Loading your reset link...")} >{null}</AuthPanel>}
     >
       <ResetPasswordForm />
     </Suspense>

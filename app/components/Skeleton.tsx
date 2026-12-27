@@ -1,3 +1,5 @@
+'use client';
+import { useTranslations } from '@/app/components/Language';
 /**
  * Loading placeholders.
  *
@@ -76,9 +78,10 @@ export function SkeletonRegion({
   className?: string;
   children: React.ReactNode;
 }) {
+  const tr = useTranslations();
   return (
     <div role="status" aria-live="polite" aria-busy="true" className={className}>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{tr(label)}</span>
       {children}
     </div>
   );

@@ -1,3 +1,4 @@
+import { LanguagePicker } from './Language';
 /*
  * The full-bleed artwork behind the five auth pages, in a light and a dark
  * variant that follow the theme.
@@ -25,12 +26,15 @@
  */
 export default function AuthBackground() {
   return (
-    <div
-      aria-hidden
-      // `fixed` so the artwork stays put while a tall form -- signup, at a
-      // phone width -- scrolls over it.
-      className="fixed inset-0 bg-cover bg-center"
-      style={{ backgroundImage: 'var(--auth-hero)' }}
-    />
+    <>
+      <div className="absolute right-4 top-2 z-10"><LanguagePicker /></div>
+      <div
+        aria-hidden
+        // `fixed` so the artwork stays put while a tall form -- signup, at a
+        // phone width -- scrolls over it.
+        className="fixed inset-0 bg-cover bg-center"
+        style={{ backgroundImage: 'var(--auth-hero)' }}
+      />
+    </>
   );
 }

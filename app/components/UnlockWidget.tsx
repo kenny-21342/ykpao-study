@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Lock, Sparkles, KeyRound, Loader2, CheckCircle2 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { Lock, Sparkles, KeyRound, Loader2, CheckCircle2 } from 'lucide-react';
  * this component calls onUnlocked() so the parent can refresh.
  */
 export default function UnlockWidget({ onUnlocked }: { onUnlocked: () => void }) {
+  const tr = useTranslations();
   const [open, setOpen] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,7 +94,7 @@ export default function UnlockWidget({ onUnlocked }: { onUnlocked: () => void })
       {/* The dot: ~10px, near-transparent, in the page corner. Easy to miss. */}
       <button
         onClick={() => setOpen((o) => !o)}
-        aria-label="Hidden content"
+        aria-label={tr("Hidden content")}
         tabIndex={-1}
         className="fixed bottom-1 right-2 w-2 h-2 rounded-full opacity-[0.08] hover:opacity-40 transition-opacity"
         style={{ background: 'currentColor' }}
@@ -102,17 +104,17 @@ export default function UnlockWidget({ onUnlocked }: { onUnlocked: () => void })
         <div className="fixed bottom-6 right-6 z-50 w-72 bg-surface rounded-lg shadow-overlay border border-line p-4">
           <div className="flex items-center gap-2 mb-3">
             <KeyRound className="w-4 h-4 text-muted" />
-            <span className="text-sm font-semibold text-secondary">Restricted area</span>
+            <span className="text-sm font-semibold text-secondary">{tr("Restricted area")}</span>
           </div>
 
           {status === 'ok' ? (
             <div className="flex items-center gap-2 text-sm text-accent-text py-2">
-              <CheckCircle2 className="w-4 h-4" /> Vault unlocked.
+              <CheckCircle2 className="w-4 h-4" /> {tr("Vault unlocked.")}
             </div>
           ) : (
             <>
               <p className="text-xs text-muted mb-3">
-                Enter the passphrase to continue.
+                {tr("Enter the passphrase to continue.")}
               </p>
               <input
                 type="password"
@@ -124,7 +126,7 @@ export default function UnlockWidget({ onUnlocked }: { onUnlocked: () => void })
                 autoFocus
               />
               {status === 'fail' && (
-                <p className="text-xs text-danger mt-2">Not recognised.</p>
+                <p className="text-xs text-danger mt-2">{tr("Not recognised.")}</p>
               )}
               <button
                 onClick={() => passphrase.trim() && submit(passphrase.trim())}
@@ -132,10 +134,10 @@ export default function UnlockWidget({ onUnlocked }: { onUnlocked: () => void })
                 className="mt-3 w-full inline-flex items-center justify-center gap-1 py-2 text-sm font-semibold bg-surface-inverse text-inverse rounded-md disabled:opacity-50"
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
-                Unlock
+                {tr("Unlock")}
               </button>
               <p className="text-[10px] text-muted mt-2 flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5" /> Or try the Konami code.
+                <Sparkles className="w-2.5 h-2.5" /> {tr("Or try the Konami code.")}
               </p>
             </>
           )}

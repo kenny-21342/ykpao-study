@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /*
  * next/image is deliberately not used for the crops below: they are
@@ -78,6 +79,7 @@ function ChallengeContent({
 }
 
 export default function DailyChallenge() {
+  const tr = useTranslations();
   const [data, setData] = useState<ChallengeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [answer, setAnswer] = useState('');
@@ -119,7 +121,7 @@ export default function DailyChallenge() {
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(json?.error ?? 'Submission failed');
+        setError(json?.error ?? tr('Submission failed'));
       } else {
         setFeedback(json?.feedback ?? '');
         setNotice(json?.aiNotice ?? '');
@@ -129,7 +131,7 @@ export default function DailyChallenge() {
       // Without this, a dropped connection rejected the promise, skipped the
       // error branch entirely, and left the student looking at an unchanged
       // form with no idea their answer never arrived.
-      setError('Could not reach the server. Your answer was not submitted — check your connection and try again.');
+      setError(tr('Could not reach the server. Your answer was not submitted — check your connection and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -140,7 +142,7 @@ export default function DailyChallenge() {
       <div className="rounded-lg border border-line bg-surface p-4">
         <div className="flex items-center gap-2 text-sm text-muted">
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading daily challenge…</span>
+          <span>{tr("Loading daily challenge…")}</span>
         </div>
       </div>
     );
@@ -158,7 +160,7 @@ export default function DailyChallenge() {
             <CalendarCheck className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-primary">Daily challenge</h3>
+            <h3 className="text-sm font-semibold text-primary">{tr("Daily challenge")}</h3>
             <p className="truncate text-[11px] text-muted">
               {data.question.paper.subject}
               {data.question.topic ? ` · ${data.question.topic}` : ''}
@@ -168,7 +170,7 @@ export default function DailyChallenge() {
         {completed && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent-subtle px-2 py-1 text-[10px] font-semibold text-accent-text">
             <CheckCircle2 className="h-3 w-3" />
-            Done
+            {tr("Done")}
           </span>
         )}
       </div>
@@ -180,14 +182,14 @@ export default function DailyChallenge() {
             {data.question.part ? `${data.question.part}` : ''} · {data.question.paper.year}
           </span>
           <span className="text-[11px] font-semibold text-accent-text">
-            {data.question.marks} {data.question.marks === 1 ? 'mark' : 'marks'}
+            {data.question.marks} {data.question.marks === 1 ? tr('mark') : tr('marks')}
           </span>
         </div>
         <div className="mt-2 text-sm text-primary">
           <ChallengeContent
             content={data.question.content}
             strips={data.question.strips}
-            alt={`Question ${data.question.number}`}
+            alt={`${tr("Question ")}${data.question.number}`}
           />
         </div>
       </div>
@@ -195,11 +197,11 @@ export default function DailyChallenge() {
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-muted">
         <span className="inline-flex items-center gap-1">
           <Users className="h-3.5 w-3.5" />
-          {data.stats.participants} today
+          {data.stats.participants} {tr("today")}
         </span>
         <span className="inline-flex items-center gap-1">
           <Trophy className="h-3.5 w-3.5" />
-          {data.stats.correctToday} correct
+          {data.stats.correctToday} {tr("correct")}
         </span>
       </div>
 
@@ -209,7 +211,7 @@ export default function DailyChallenge() {
             {data.attempt?.isCorrect === true && (
               <span className="inline-flex items-center gap-1 font-medium text-accent-text">
                 <CheckCircle2 className="h-4 w-4" />
-                Correct
+                {tr("Correct")}
               </span>
             )}
             {data.attempt?.score !== null && data.attempt?.score !== undefined && (
@@ -220,13 +222,13 @@ export default function DailyChallenge() {
           </div>
           {data.attempt?.isCorrect === false && data.attempt.correctAnswer && (
             <p className="text-sm font-medium text-danger">
-              The answer is {data.attempt.correctAnswer}.
+              {tr("The answer is")} {data.attempt.correctAnswer}.
             </p>
           )}
           <AiNotice notices={[notice]} />
           {feedback && (
             <div className="rounded-md bg-surface-raised p-3 text-xs text-secondary">
-              <span className="font-semibold text-secondary">Feedback: </span>
+              <span className="font-semibold text-secondary">{tr("Feedback:")} </span>
               {feedback}
             </div>
           )}
@@ -235,20 +237,20 @@ export default function DailyChallenge() {
           {(data.attempt?.markSchemeMd || (data.attempt?.markSchemeStrips?.length ?? 0) > 0) && (
             <details className="rounded-md border border-line">
               <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-secondary">
-                Mark scheme
+                {tr("Mark scheme")}
               </summary>
               <div className="border-t border-line p-3">
                 <ChallengeContent
                   content={data.attempt?.markSchemeMd ?? null}
                   strips={data.attempt?.markSchemeStrips}
-                  alt={`Mark scheme for question ${data.question.number}`}
+                  alt={`${tr("Mark scheme for question ")}${data.question.number}`}
                 />
               </div>
             </details>
           )}
           <p className="flex items-center gap-1 text-[11px] text-muted">
             <Lock className="h-3 w-3" />
-            Next challenge tomorrow.
+            {tr("Next challenge tomorrow.")}
           </p>
         </div>
       ) : (
@@ -274,12 +276,12 @@ export default function DailyChallenge() {
             <textarea
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              placeholder="Your answer"
+              placeholder={tr("Your answer")}
               rows={2}
               className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent"
             />
           )}
-          {error && <p className="text-[11px] text-danger">{error}</p>}
+          {error && <p className="text-[11px] text-danger">{tr(error)}</p>}
           {!data.question.options && (
             <button
               onClick={() => void submit()}
@@ -287,12 +289,12 @@ export default function DailyChallenge() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {submitting ? 'Marking…' : 'Submit'}
+              {submitting ? tr('Marking…') : tr('Submit')}
             </button>
           )}
           {submitting && data.question.options && (
             <p className="flex items-center gap-1 text-[11px] text-muted">
-              <Loader2 className="h-3 w-3 animate-spin" /> Marking…
+              <Loader2 className="h-3 w-3 animate-spin" /> {tr("Marking…")}
             </p>
           )}
         </div>

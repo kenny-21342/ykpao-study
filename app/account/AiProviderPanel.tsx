@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { AlertCircle, Check, Eye, Loader2, Plug, Save, Sparkles, Trash2, XCircle } from 'lucide-react';
@@ -83,6 +84,7 @@ type Credentials = {
 };
 
 export default function AiProviderPanel() {
+  const tr = useTranslations();
   const [state, setState] = useState<Credentials | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -143,12 +145,12 @@ export default function AiProviderPanel() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save');
+      if (!res.ok) throw new Error(data.error || tr('Could not save'));
       apply(data.credentials);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
     } finally {
       setSaving(false);
     }
@@ -160,10 +162,10 @@ export default function AiProviderPanel() {
     try {
       const res = await fetch('/api/account/ai-credentials', { method: 'DELETE' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not remove');
+      if (!res.ok) throw new Error(data.error || tr('Could not remove'));
       apply(data.credentials);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove');
+      setError(e instanceof Error ? e.message : tr('Could not remove'));
     } finally {
       setSaving(false);
     }
@@ -182,11 +184,11 @@ export default function AiProviderPanel() {
       const data = await res.json();
       setTestResult({
         ok: Boolean(data.ok),
-        message: data.message || data.error || (res.ok ? 'Your key works.' : 'The test failed.'),
+        message: data.message || data.error || (res.ok ? tr('Your key works.') : tr('The test failed.')),
         model: data.model ?? null,
       });
     } catch {
-      setTestResult({ ok: false, message: 'Could not reach the server to run the test.' });
+      setTestResult({ ok: false, message: tr('Could not reach the server to run the test.') });
     } finally {
       setTesting(false);
     }
@@ -216,7 +218,7 @@ export default function AiProviderPanel() {
     <section className="border border-line bg-surface rounded-lg p-6 space-y-4">
       <div className="flex items-center gap-2">
         <Sparkles className="w-5 h-5 text-accent-text" />
-        <h2 className="text-lg font-bold text-primary">AI Provider</h2>
+        <h2 className="text-lg font-bold text-primary">{tr("AI Provider")}</h2>
       </div>
 
       <div className="space-y-2 text-xs text-muted">
@@ -224,31 +226,24 @@ export default function AiProviderPanel() {
           <>
             <p>
               <span className="font-semibold text-secondary">
-                AI is already on for you. You do not need a key.
+                {tr("AI is already on for you. You do not need a key.")}
               </span>{' '}
-              Marking, hints, tutoring and reading your handwriting run on a shared provider the
-              platform has set up for everyone, with a monthly usage limit per student.
+              {tr("Marking, hints, tutoring and reading your handwriting run on a shared provider the platform has set up for everyone, with a monthly usage limit per student.")}
             </p>
             <p>
-              Adding your own key is optional: use it to pick your own models, or to keep going
-              after you reach the shared limit. It is billed to your account with that provider.
-              Your key is encrypted before it is stored and is never shown again after you save
-              it.
+              {tr("Adding your own key is optional: use it to pick your own models, or to keep going after you reach the shared limit. It is billed to your account with that provider. Your key is encrypted before it is stored and is never shown again after you save it.")}
             </p>
           </>
         ) : (
           <>
             <p>
               <span className="font-semibold text-secondary">
-                Everything except AI already works without this.
+                {tr("Everything except AI already works without this.")}
               </span>{' '}
-              Past papers, the question bank, notes, mock exam papers and your study plan need no
-              key at all. Setting one up additionally turns on marking, hints, tutoring and
-              reading your handwriting.
+              {tr("Past papers, the question bank, notes, mock exam papers and your study plan need no key at all. Setting one up additionally turns on marking, hints, tutoring and reading your handwriting.")}
             </p>
             <p>
-              Those run on your own account with an AI provider, billed by them. Your key is
-              encrypted before it is stored and is never shown again after you save it.
+              {tr("Those run on your own account with an AI provider, billed by them. Your key is encrypted before it is stored and is never shown again after you save it.")}
             </p>
           </>
         )}
@@ -256,29 +251,26 @@ export default function AiProviderPanel() {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+          <Loader2 className="w-4 h-4 animate-spin" /> {tr("Loading…")}
         </div>
       ) : (
         <>
           {error && (
             <div className="bg-danger-subtle border border-danger-border rounded-lg p-3 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-danger flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-danger">{error}</p>
+              <p className="text-sm text-danger">{tr(error)}</p>
             </div>
           )}
 
           {state && !state.encryptionConfigured && (
             <div className="bg-warning-subtle border border-warning-border rounded-lg p-3 text-sm text-warning">
-              This server is not yet configured to store API keys securely
-              (<code>CREDENTIAL_ENCRYPTION_KEY</code> is missing). Saving is disabled until an
-              administrator sets it.
+              {tr("This server is not yet configured to store API keys securely (")}<code>{tr("CREDENTIAL_ENCRYPTION_KEY")}</code> {tr("is missing). Saving is disabled until an administrator sets it.")}
             </div>
           )}
 
           {state?.keyUndecryptable && (
             <div className="bg-warning-subtle border border-warning-border rounded-lg p-3 text-sm text-warning">
-              Your saved key can no longer be read, because the server’s encryption key changed.
-              Paste your API key again below to restore AI features.
+              {tr("Your saved key can no longer be read, because the server’s encryption key changed. Paste your API key again below to restore AI features.")}
             </div>
           )}
 
@@ -287,19 +279,19 @@ export default function AiProviderPanel() {
             <p className="text-sm font-medium text-primary">
               {state?.textEnabled
                 ? state.source === 'shared'
-                  ? 'AI is on, using the shared provider.'
-                  : 'AI is on, using your key.'
-                : 'AI is currently switched off for your account.'}
+                  ? tr('AI is on, using the shared provider.')
+                  : tr('AI is on, using your key.')
+                : tr('AI is currently switched off for your account.')}
             </p>
             {state?.hasOwnKey && (
               <p className="text-xs text-muted">
-                Stored key: <span className="font-mono">{state.keyHint ?? '••••'}</span>
+                {tr("Stored key:")} <span className="font-mono">{state.keyHint ?? '••••'}</span>
               </p>
             )}
             <p className="text-xs text-muted flex items-center gap-1.5">
               <Eye className="w-3 h-3" />
-              Handwriting OCR (photos of your working):{' '}
-              {state?.visionEnabled ? 'available' : 'unavailable'}
+              {tr("Handwriting OCR (photos of your working):")}{' '}
+              {state?.visionEnabled ? tr('available') : tr('unavailable')}
             </p>
             {state?.visionNotice && (
               <p className="text-xs leading-5 text-warning">{state.visionNotice}</p>
@@ -310,7 +302,7 @@ export default function AiProviderPanel() {
               guess. Skippable -- "Something else" leaves them blank. */}
           <div>
             <label className="block text-sm font-medium text-secondary mb-1.5">
-              Who is providing the AI?
+              {tr("Who is providing the AI?")}
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {PROVIDERS.map((candidate) => (
@@ -338,51 +330,50 @@ export default function AiProviderPanel() {
                     : 'border-strong text-secondary hover:border-accent'
                 }`}
               >
-                Something else
+                {tr("Something else")}
               </button>
             </div>
             {chosen && (
               <p className="text-xs text-muted mt-2">
-                {chosen.note}{' '}
+                {tr(chosen.note)}{' '}
                 <a
                   href={chosen.keysUrl}
                   target="_blank"
                   rel="noreferrer noopener"
                   className="font-medium text-accent-text underline underline-offset-2"
                 >
-                  Get a key from {chosen.name}
+                  {tr("Get a key from")} {chosen.name}
                 </a>
-                , then paste it below. The endpoint and models are filled in for you.
+                {tr(", then paste it below. The endpoint and models are filled in for you.")}
               </p>
             )}
             {provider === 'other' && (
               <p className="text-xs text-muted mt-2">
-                Any OpenAI-compatible endpoint works, including a school proxy. Fill in the
-                endpoint and model name your provider documents.
+                {tr("Any OpenAI-compatible endpoint works, including a school proxy. Fill in the endpoint and model name your provider documents.")}
               </p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-secondary mb-1.5">
-              API key
+              {tr("API key")}
             </label>
             <input
               type="password"
               autoComplete="off"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={state?.hasOwnKey ? 'Leave blank to keep your saved key' : 'sk-…'}
+              placeholder={state?.hasOwnKey ? tr('Leave blank to keep your saved key') : tr('sk-…')}
               className="w-full px-4 py-2.5 bg-surface-raised border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
             />
             <p className="text-xs text-muted mt-1">
-              Stored encrypted. It can be replaced or deleted, but never displayed again.
+              {tr("Stored encrypted. It can be replaced or deleted, but never displayed again.")}
             </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-secondary mb-1.5">
-              API endpoint
+              {tr("API endpoint")}
             </label>
             <input
               type="url"
@@ -392,30 +383,30 @@ export default function AiProviderPanel() {
               className="w-full px-4 py-2.5 bg-surface-raised border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
             />
             <p className="text-xs text-muted mt-1">
-              The base URL of an OpenAI-compatible API. Must be https. <code>/chat/completions</code>{' '}
-              is added for you if you leave it off.
+              {tr("The base URL of an OpenAI-compatible API. Must be https.")} <code>/chat/completions</code>{' '}
+              {tr("is added for you if you leave it off.")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-secondary mb-1.5">
-                Text model
+                {tr("Text model")}
               </label>
               <input
                 type="text"
                 value={textModel}
                 onChange={(e) => setTextModel(e.target.value)}
-                placeholder="deepseek-chat"
+                placeholder={tr("deepseek-chat")}
                 className="w-full px-4 py-2.5 bg-surface-raised border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
               />
               <p className="text-xs text-muted mt-1">
-                Tutoring, hints, grading, mock exams.
+                {tr("Tutoring, hints, grading, mock exams.")}
               </p>
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary mb-1.5">
-                Vision model (optional)
+                {tr("Vision model (optional)")}
               </label>
               <input
                 type="text"
@@ -425,8 +416,7 @@ export default function AiProviderPanel() {
                 className="w-full px-4 py-2.5 bg-surface-raised border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
               />
               <p className="text-xs text-muted mt-1">
-                Needed only to photograph handwritten work. Leave blank and everything else still
-                works.
+                {tr("Needed only to photograph handwritten work. Leave blank and everything else still works.")}
               </p>
             </div>
           </div>
@@ -444,18 +434,18 @@ export default function AiProviderPanel() {
               ) : (
                 <Save className="w-4 h-4" />
               )}
-              {saving ? 'Saving…' : saved ? 'Saved!' : 'Save AI settings'}
+              {saving ? tr('Saving…') : saved ? tr('Saved!') : tr('Save AI settings')}
             </button>
             {/* Enabled only when a key of this student's own is stored — the
                 test deliberately has nothing to fall back on. */}
             <button
               onClick={testKey}
               disabled={testing || saving || !state?.hasOwnKey}
-              title={state?.hasOwnKey ? undefined : 'Save your own API key first'} aria-label={state?.hasOwnKey ? undefined : 'Save your own API key first'}
+              title={state?.hasOwnKey ? undefined : tr('Save your own API key first')} aria-label={state?.hasOwnKey ? undefined : tr('Save your own API key first')}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary bg-surface border border-strong rounded-lg hover:bg-surface transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plug className="w-4 h-4" />}
-              {testing ? 'Testing…' : 'Test my key'}
+              {testing ? tr('Testing…') : tr('Test my key')}
             </button>
             {state?.hasOwnKey && (
               <button
@@ -463,7 +453,7 @@ export default function AiProviderPanel() {
                 disabled={saving || testing}
                 className="inline-flex items-center gap-1 text-xs text-danger hover:text-danger disabled:opacity-50"
               >
-                <Trash2 className="w-3 h-3" /> Remove my key
+                <Trash2 className="w-3 h-3" /> {tr("Remove my key")}
               </button>
             )}
           </div>
@@ -490,16 +480,16 @@ export default function AiProviderPanel() {
                       : 'text-danger'
                   }`}
                 >
-                  {testResult.message}
+                  {tr(testResult.message)}
                 </p>
                 {/* Said every time, pass or fail: a green tick above covers the
                     text model only. Checking the vision model would mean
                     uploading a real image and paying for a real OCR call. */}
                 <p className="text-xs text-muted">
-                  This tested your text model{testResult.model ? ` (${testResult.model})` : ''} only.
+                  {tr("This tested your text model")}{testResult.model ? ` (${testResult.model})` : ''} {tr("only.")}
                   {visionModel.trim()
-                    ? ` Your vision model (${visionModel.trim()}) was not tested — handwriting OCR needs a real image, so it is only exercised the first time you photograph your working.`
-                    : ' You have no vision model set, so handwriting OCR stays unavailable either way.'}
+                    ? `${tr(" Your vision model (")}${visionModel.trim()}${tr(") was not tested — handwriting OCR needs a real image, so it is only exercised the first time you photograph your working.")}`
+                    : tr(' You have no vision model set, so handwriting OCR stays unavailable either way.')}
                 </p>
               </div>
             </div>

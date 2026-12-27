@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
@@ -123,6 +124,7 @@ export default function NoticeDialog({
   inputRequired = false,
   onConfirmValue,
 }: NoticeDialogProps) {
+  const tr = useTranslations();
   /**
    * Closed is a null render, not an unmount, so this state would otherwise
    * survive from one dialog to the next and the field would open holding the
@@ -239,10 +241,10 @@ export default function NoticeDialog({
           </div>
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className={`text-base font-bold ${meta.accent}`}>
-              {title}
+              {tr(title)}
             </h2>
             <div id={messageId} className="mt-1 text-sm text-secondary">
-              {message}
+              {tr(message)}
             </div>
           </div>
           <button
@@ -250,7 +252,7 @@ export default function NoticeDialog({
             onClick={dismiss}
             disabled={busy}
             className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-secondary disabled:opacity-40"
-            aria-label="Close message"
+            aria-label={tr("Close message")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -296,7 +298,7 @@ export default function NoticeDialog({
                 : 'inline-flex items-center gap-2 rounded-md bg-surface-inverse px-4 py-2 text-sm font-semibold text-inverse transition-colors hover:bg-surface-inverse-hover'
             }
           >
-            {isConfirm ? cancelLabel : 'OK'}
+            {isConfirm ? tr(cancelLabel) : tr('OK')}
           </button>
 
           {isConfirm && (
@@ -312,7 +314,7 @@ export default function NoticeDialog({
               }`}
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {confirmLabel}
+              {tr(confirmLabel)}
             </button>
           )}
         </div>

@@ -1,4 +1,6 @@
 'use client';
+import { LanguagePicker, useTranslations } from '@/app/components/Language';
+
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Download, Filter, Plus, Trash2 } from 'lucide-react';
@@ -112,10 +114,11 @@ const RADII = [
 ] as const;
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  const tr = useTranslations();
   return (
     <section className="mb-10">
       <h2 className="text-lg font-semibold text-primary">{title}</h2>
-      {note && <p className="mt-1 mb-4 text-sm text-secondary max-w-2xl">{note}</p>}
+      {note && <p className="mt-1 mb-4 text-sm text-secondary max-w-2xl">{tr(note)}</p>}
       <div className={note ? '' : 'mt-4'}>{children}</div>
     </section>
   );
@@ -134,6 +137,7 @@ function subscribeToTheme(onChange: () => void) {
 }
 
 export default function StyleGuide() {
+  const tr = useTranslations();
   const [segment, setSegment] = useState<'browse' | 'practice' | 'starred'>('browse');
   const isDark = useSyncExternalStore(
     subscribeToTheme,
@@ -151,25 +155,25 @@ export default function StyleGuide() {
       <div className="mx-auto max-w-4xl">
         <header className="mb-10 flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted">Internal</p>
-            <h1 className="text-xl font-semibold text-primary">Style guide</h1>
+            <p className="text-xs uppercase tracking-wide text-muted">{tr("Internal")}</p>
+            <LanguagePicker />
+            <h1 className="text-xl font-semibold text-primary">{tr("Style guide")}</h1>
             <p className="mt-1 text-sm text-secondary max-w-xl">
-              Every token in both themes. If a swatch below stops changing when you
-              toggle the theme, its colour was declared outside <code className="font-mono text-xs">@theme inline</code>.
+              {tr("Every token in both themes. If a swatch below stops changing when you toggle the theme, its colour was declared outside")} <code className="font-mono text-xs">@theme inline</code>.
             </p>
           </div>
           <button
             type="button"
             onClick={toggle}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={isDark ? tr('Switch to light theme') : tr('Switch to dark theme')}
             className="shrink-0 rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
-            {isDark ? 'Light' : 'Dark'} theme
+            {isDark ? tr('Light') : tr('Dark')} {tr("theme")}
           </button>
         </header>
 
         <Section
-          title="Surfaces"
+          title={tr("Surfaces")}
           note="Separation comes from these background steps and from borders. There are no shadows outside overlays."
         >
           <div className="rounded-md border border-line overflow-hidden">
@@ -182,7 +186,7 @@ export default function StyleGuide() {
           </div>
         </Section>
 
-        <Section title="Borders">
+        <Section title={tr("Borders")}>
           <div className="flex flex-wrap gap-3">
             {BORDERS.map(([name, cls, use]) => (
               <div key={name} className={`rounded-md border-2 ${cls} bg-surface px-4 py-3 min-w-[13rem]`}>
@@ -193,84 +197,84 @@ export default function StyleGuide() {
           </div>
         </Section>
 
-        <Section title="Text" note="Three tones. Muted is for metadata only — it is deliberately below body contrast.">
+        <Section title={tr("Text")} note="Three tones. Muted is for metadata only — it is deliberately below body contrast.">
           <div className="rounded-md border border-line bg-surface p-4 space-y-2">
             {TEXT.map(([name, cls, use]) => (
               <p key={name} className={`${cls} text-base`}>
                 <code className="font-mono text-xs">{cls}</code>
                 <span className="mx-2">·</span>
-                The quick brown fox jumps over the lazy dog — {use}
+                {tr("The quick brown fox jumps over the lazy dog —")} {use}
               </p>
             ))}
           </div>
         </Section>
 
-        <Section title="Accent" note="One hue. It marks the primary action and nothing else.">
+        <Section title={tr("Accent")} note="One hue. It marks the primary action and nothing else.">
           <div className="flex flex-wrap gap-3">
             {ACCENT.map(([name, bg, fg]) => (
               <div key={name} className={`${bg} ${fg} rounded-md px-5 py-4 min-w-[13rem] border border-line`}>
                 <code className="font-mono text-xs block">{bg}</code>
-                <span className="text-sm">Primary action</span>
+                <span className="text-sm">{tr("Primary action")}</span>
               </div>
             ))}
           </div>
         </Section>
 
-        <Section title="Semantic" note="Warning and danger carry meaning. They are never used for decoration.">
+        <Section title={tr("Semantic")} note="Warning and danger carry meaning. They are never used for decoration.">
           <div className="flex flex-wrap gap-3">
             {SEMANTIC.map(([name, bg, fg]) => (
               <div key={name} className={`${bg} ${fg} rounded-md px-5 py-4 min-w-[12rem] border border-line`}>
                 <code className="font-mono text-xs block">{bg}</code>
-                <span className="text-sm">Sample</span>
+                <span className="text-sm">{tr("Sample")}</span>
               </div>
             ))}
           </div>
         </Section>
 
         <Section
-          title="Inverse surface"
+          title={tr("Inverse surface")}
           note="The high-contrast confirm button and selected pill. The one surface that flips with the theme rather than shifting."
         >
           <div className="flex flex-wrap gap-3">
             {INVERSE.map(([name, bg, fg]) => (
               <div key={name} className={`${bg} ${fg} rounded-md px-5 py-4 min-w-[14rem] border border-line`}>
                 <code className="font-mono text-xs block">{bg}</code>
-                <span className="text-sm">Confirm</span>
+                <span className="text-sm">{tr("Confirm")}</span>
               </div>
             ))}
           </div>
         </Section>
 
         <Section
-          title="Accuracy bands"
+          title={tr("Accuracy bands")}
           note="The only place hue still carries information. Labels take --text-inverse, which flips with the theme — so the light steps are darker than the dark ones, and every step is measured at 4.5:1 or better against the label it actually gets."
         >
           <div className="flex flex-wrap gap-2">
             {BANDS.map(([name, bg, label]) => (
               <div key={name} className={`${bg} text-inverse rounded-md px-4 py-3 min-w-[9rem]`}>
                 <code className="font-mono text-xs block opacity-80">{bg}</code>
-                <span className="text-sm font-semibold">{label}</span>
+                <span className="text-sm font-semibold">{tr(label)}</span>
               </div>
             ))}
           </div>
         </Section>
 
         <Section
-          title="Type scale"
+          title={tr("Type scale")}
           note="13 / 14 / 16 / 20 / 28. Previously 89% of all text sat at 12–14px and hierarchy was carried by weight alone."
         >
           <div className="rounded-md border border-line bg-surface p-5 space-y-3">
             {TYPE.map(([name, cls, use]) => (
               <div key={name} className="flex items-baseline gap-4">
                 <code className="font-mono text-xs text-muted w-24 shrink-0">{cls}</code>
-                <span className={`${cls} font-semibold text-primary`}>Marks and mark schemes</span>
+                <span className={`${cls} font-semibold text-primary`}>{tr("Marks and mark schemes")}</span>
                 <span className="text-xs text-muted">{use}</span>
               </div>
             ))}
           </div>
         </Section>
 
-        <Section title="Radius" note="Three values. xl and 2xl are aliased onto lg so existing call sites are already correct.">
+        <Section title={tr("Radius")} note="Three values. xl and 2xl are aliased onto lg so existing call sites are already correct.">
           <div className="flex flex-wrap gap-3">
             {RADII.map(([cls, use]) => (
               <div key={cls} className={`${cls} border border-line bg-surface-raised px-4 py-6 min-w-[11rem]`}>
@@ -281,12 +285,12 @@ export default function StyleGuide() {
           </div>
         </Section>
 
-        <Section title="Figures" note="Tabular by default inside tables, so columns of marks line up.">
+        <Section title={tr("Figures")} note="Tabular by default inside tables, so columns of marks line up.">
           <table className="rounded-md border border-line bg-surface text-sm w-full max-w-md">
             <thead>
               <tr className="border-b border-subtle bg-surface-raised">
-                <th className="px-4 py-2 text-left font-medium text-secondary">Topic</th>
-                <th className="px-4 py-2 text-right font-medium text-secondary">Marks</th>
+                <th className="px-4 py-2 text-left font-medium text-secondary">{tr("Topic")}</th>
+                <th className="px-4 py-2 text-right font-medium text-secondary">{tr("Marks")}</th>
               </tr>
             </thead>
             <tbody className="text-primary">
@@ -300,148 +304,148 @@ export default function StyleGuide() {
           </table>
         </Section>
 
-        <Section title="Button" note="Five variants, two sizes. No gradient, no shadow — a filled accent says primary on its own.">
+        <Section title={tr("Button")} note="Five variants, two sizes. No gradient, no shadow — a filled accent says primary on its own.">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary">Primary</Button>
-              <Button variant="secondary">Secondary</Button>
-              <Button variant="ghost">Ghost</Button>
-              <Button variant="danger">Danger</Button>
-              <Button variant="link">Link</Button>
+              <Button variant="primary">{tr("Primary")}</Button>
+              <Button variant="secondary">{tr("Secondary")}</Button>
+              <Button variant="ghost">{tr("Ghost")}</Button>
+              <Button variant="danger">{tr("Danger")}</Button>
+              <Button variant="link">{tr("Link")}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary" icon={Plus}>With icon</Button>
-              <Button variant="secondary" icon={Download} iconPosition="end">Icon at end</Button>
-              <Button variant="secondary" loading>Loading</Button>
-              <Button variant="secondary" disabled>Disabled</Button>
-              <Button variant="ghost" size="sm" icon={Trash2} aria-label="Delete this item" />
+              <Button variant="primary" icon={Plus}>{tr("With icon")}</Button>
+              <Button variant="secondary" icon={Download} iconPosition="end">{tr("Icon at end")}</Button>
+              <Button variant="secondary" loading>{tr("Loading")}</Button>
+              <Button variant="secondary" disabled>{tr("Disabled")}</Button>
+              <Button variant="ghost" size="sm" icon={Trash2} aria-label={tr("Delete this item")} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="primary">Small</Button>
-              <Button size="sm" variant="secondary">Small</Button>
+              <Button size="sm" variant="primary">{tr("Small")}</Button>
+              <Button size="sm" variant="secondary">{tr("Small")}</Button>
             </div>
-            <p className="text-xs text-muted">Tab to any button to check the focus ring.</p>
+            <p className="text-xs text-muted">{tr("Tab to any button to check the focus ring.")}</p>
           </div>
         </Section>
 
-        <Section title="Badge">
+        <Section title={tr("Badge")}>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge>Neutral</Badge>
-            <Badge tone="accent">Verified</Badge>
-            <Badge tone="warning">Preview</Badge>
-            <Badge tone="danger">Overdue</Badge>
+            <Badge>{tr("Neutral")}</Badge>
+            <Badge tone="accent">{tr("Verified")}</Badge>
+            <Badge tone="warning">{tr("Preview")}</Badge>
+            <Badge tone="danger">{tr("Overdue")}</Badge>
           </div>
         </Section>
 
         <Section
-          title="Card"
+          title={tr("Card")}
           note="Padded card, and a card of hairline-divided rows. The second replaces lists where every item carried its own border, background and radius."
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Card>
               <CardHeader>
                 <div>
-                  <CardTitle>Rates of reaction</CardTitle>
-                  <CardDescription>Chemistry · 0620 · 4 marks</CardDescription>
+                  <CardTitle>{tr("Rates of reaction")}</CardTitle>
+                  <CardDescription>{tr("Chemistry · 0620 · 4 marks")}</CardDescription>
                 </div>
-                <Badge tone="warning">Needs review</Badge>
+                <Badge tone="warning">{tr("Needs review")}</Badge>
               </CardHeader>
               <CardFooter>
-                <Button variant="primary" size="sm">Practise</Button>
-                <Button variant="ghost" size="sm">Mark scheme</Button>
+                <Button variant="primary" size="sm">{tr("Practise")}</Button>
+                <Button variant="ghost" size="sm">{tr("Mark scheme")}</Button>
               </CardFooter>
             </Card>
 
             <Card padding="none">
               <CardRow interactive>
-                <span className="text-sm text-primary flex-1">Acids, bases and salts</span>
+                <span className="text-sm text-primary flex-1">{tr("Acids, bases and salts")}</span>
                 <span className="text-sm text-muted tabular-nums">1 / 4</span>
               </CardRow>
               <CardRow interactive>
-                <span className="text-sm text-primary flex-1">Energy changes</span>
+                <span className="text-sm text-primary flex-1">{tr("Energy changes")}</span>
                 <span className="text-sm text-muted tabular-nums">108 / 120</span>
               </CardRow>
               <CardRow interactive>
-                <span className="text-sm text-primary flex-1">Electrolysis</span>
+                <span className="text-sm text-primary flex-1">{tr("Electrolysis")}</span>
                 <span className="text-sm text-muted tabular-nums">12 / 30</span>
               </CardRow>
             </Card>
           </div>
         </Section>
 
-        <Section title="Stat row" note="Borderless. Four equivalent numbers do not need four cards or four accent colours.">
+        <Section title={tr("Stat row")} note="Borderless. Four equivalent numbers do not need four cards or four accent colours.">
           <Card>
             <StatRow>
-              <StatTile label="Questions answered" value="93" delta={{ value: '+244% this week', direction: 'up' }} />
-              <StatTile label="Accuracy" value="18%" hint="Keep practising" />
-              <StatTile label="Study streak" value="0 days" delta={{ value: 'broken', direction: 'down' }} />
-              <StatTile label="Hours studied" value="0h" />
+              <StatTile label={tr("Questions answered")} value="93" delta={{ value: '+244% this week', direction: 'up' }} />
+              <StatTile label={tr("Accuracy")} value="18%" hint={tr("Keep practising")} />
+              <StatTile label={tr("Study streak")} value="0 days" delta={{ value: 'broken', direction: 'down' }} />
+              <StatTile label={tr("Hours studied")} value="0h" />
             </StatRow>
           </Card>
         </Section>
 
-        <Section title="Segmented control" note="Arrow keys move between options; only the selected one is in the tab order.">
+        <Section title={tr("Segmented control")} note="Arrow keys move between options; only the selected one is in the tab order.">
           <SegmentedControl
-            ariaLabel="Question view"
+            ariaLabel={tr("Question view")}
             value={segment}
             onChange={setSegment}
             items={[
-              { value: 'browse', label: 'Browse' },
-              { value: 'practice', label: 'Practice' },
-              { value: 'starred', label: 'Starred', icon: Filter },
+              { value: 'browse', label: tr('Browse') },
+              { value: 'practice', label: tr('Practice') },
+              { value: 'starred', label: tr('Starred'), icon: Filter },
             ]}
           />
-          <p className="mt-2 text-xs text-muted">Selected: <code className="font-mono">{segment}</code></p>
+          <p className="mt-2 text-xs text-muted">{tr("Selected:")} <code className="font-mono">{segment}</code></p>
         </Section>
 
-        <Section title="Fields" note="Field owns the label, the ids, aria-describedby and aria-invalid — the parts that were forgotten more often than not.">
+        <Section title={tr("Fields")} note="Field owns the label, the ids, aria-describedby and aria-invalid — the parts that were forgotten more often than not.">
           <Card className="grid gap-4 sm:grid-cols-2">
-            <Field label="Display name" hint="Shown on your discussion posts.">
+            <Field label={tr("Display name")} hint={tr("Shown on your discussion posts.")}>
               {({ id, describedBy }) => (
-                <Input id={id} aria-describedby={describedBy} placeholder="Kenny Lin" defaultValue="" />
+                <Input id={id} aria-describedby={describedBy} placeholder={tr("Kenny Lin")} defaultValue="" />
               )}
             </Field>
-            <Field label="Subject" required>
+            <Field label={tr("Subject")} required>
               {({ id, describedBy }) => (
                 <Select id={id} aria-describedby={describedBy} defaultValue="">
-                  <option value="">Choose a subject</option>
-                  <option value="0620">Chemistry (0620)</option>
-                  <option value="9702">Physics (9702)</option>
+                  <option value="">{tr("Choose a subject")}</option>
+                  <option value="0620">{tr("Chemistry (0620)")}</option>
+                  <option value="9702">{tr("Physics (9702)")}</option>
                 </Select>
               )}
             </Field>
-            <Field label="Exam date" error="That date is in the past.">
+            <Field label={tr("Exam date")} error="That date is in the past.">
               {({ id, describedBy, invalid }) => (
                 <Input id={id} aria-describedby={describedBy} invalid={invalid} defaultValue="2020-05-01" />
               )}
             </Field>
-            <Field label="Notes" hint="Optional.">
+            <Field label={tr("Notes")} hint={tr("Optional.")}>
               {({ id, describedBy }) => (
-                <Textarea id={id} aria-describedby={describedBy} placeholder="Anything to remember" />
+                <Textarea id={id} aria-describedby={describedBy} placeholder={tr("Anything to remember")} />
               )}
             </Field>
             <div className="sm:col-span-2">
-              <Checkbox label="Email me when a mark scheme is added" defaultChecked />
+              <Checkbox label={tr("Email me when a mark scheme is added")} defaultChecked />
             </div>
           </Card>
         </Section>
 
-        <Section title="Page header" note="Not a card. A page title should be the largest thing on the screen.">
+        <Section title={tr("Page header")} note="Not a card. A page title should be the largest thing on the screen.">
           <Card>
             <PageHeader
-              eyebrow="Chemistry · 0620"
-              title="Paper 4, May/June 2023"
-              description="Forty marks, cut into eleven questions. Mark scheme attached."
-              actions={<><Button variant="secondary" size="sm" icon={Download}>Download</Button><Button variant="primary" size="sm">Practise</Button></>}
-              back={{ href: '/admin/styleguide', label: 'All papers' }}
+              eyebrow={tr("Chemistry · 0620")}
+              title={tr("Paper 4, May/June 2023")}
+              description={tr("Forty marks, cut into eleven questions. Mark scheme attached.")}
+              actions={<><Button variant="secondary" size="sm" icon={Download}>{tr("Download")}</Button><Button variant="primary" size="sm">{tr("Practise")}</Button></>}
+              back={{ href: '/admin/styleguide', label: tr('All papers') }}
             />
           </Card>
         </Section>
 
-        <Section title="Elevation" note="The single surviving shadow. Overlays only — dialogs, menus, toasts.">
+        <Section title={tr("Elevation")} note="The single surviving shadow. Overlays only — dialogs, menus, toasts.">
           <div className="rounded-md bg-surface border border-line p-5 shadow-overlay max-w-sm">
-            <p className="text-sm font-medium text-primary">shadow-overlay</p>
-            <p className="text-xs text-muted mt-1">Everything that does not float uses a border instead.</p>
+            <p className="text-sm font-medium text-primary">{tr("shadow-overlay")}</p>
+            <p className="text-xs text-muted mt-1">{tr("Everything that does not float uses a border instead.")}</p>
           </div>
         </Section>
       </div>

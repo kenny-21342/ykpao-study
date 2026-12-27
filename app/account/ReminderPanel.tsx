@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { Bell, BellOff, Check, Loader2, Send } from 'lucide-react';
@@ -37,6 +38,7 @@ function detectSupport(): Support {
  * picks, skipped on days they have already practised (app/api/cron/reminders).
  */
 export default function ReminderPanel() {
+  const tr = useTranslations();
   const [support, setSupport] = useState<Support>('checking');
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [subscribedHere, setSubscribedHere] = useState(false);
@@ -54,7 +56,7 @@ export default function ReminderPanel() {
     (async () => {
       try {
         const [keyRes, reminderRes] = await Promise.all([fetch('/api/push/subscribe'), fetch('/api/reminders')]);
-        if (!keyRes.ok || !reminderRes.ok) throw new Error('load failed');
+        if (!keyRes.ok || !reminderRes.ok) throw new Error(tr('load failed'));
         const keyData = (await keyRes.json()) as { publicKey: string | null };
         const reminderData = (await reminderRes.json()) as { reminder: Reminder | null };
         let here = false;
@@ -72,7 +74,7 @@ export default function ReminderPanel() {
       } catch {
         if (!cancelled) {
           setSupport(found);
-          setError('Could not load your reminder settings. Reload the page to try again.');
+          setError(tr('Could not load your reminder settings. Reload the page to try again.'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -81,7 +83,7 @@ export default function ReminderPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tr]);
 
   const subscribeThisDevice = async (key: string) => {
     const result = await Notification.requestPermission();
@@ -89,8 +91,8 @@ export default function ReminderPanel() {
     if (result !== 'granted') {
       throw new Error(
         result === 'denied'
-          ? 'Notifications are blocked for this site. Allow them in your browser or phone settings, then try again.'
-          : 'Notifications were not allowed.',
+          ? tr('Notifications are blocked for this site. Allow them in your browser or phone settings, then try again.')
+          : tr('Notifications were not allowed.'),
       );
     }
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
@@ -103,7 +105,7 @@ export default function ReminderPanel() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subscription: subscription.toJSON() }),
     });
-    if (!res.ok) throw new Error('Could not register this device for notifications.');
+    if (!res.ok) throw new Error(tr('Could not register this device for notifications.'));
     setSubscribedHere(true);
   };
 
@@ -114,7 +116,7 @@ export default function ReminderPanel() {
       body: JSON.stringify({ enabled, time, timezone: deviceZone() }),
     });
     const data = (await res.json().catch(() => ({}))) as { reminder?: Reminder; error?: string };
-    if (!res.ok || !data.reminder) throw new Error(data.error || 'Could not save your reminder.');
+    if (!res.ok || !data.reminder) throw new Error(data.error || tr('Could not save your reminder.'));
     setReminder(data.reminder);
   };
 
@@ -126,7 +128,7 @@ export default function ReminderPanel() {
     try {
       if (!subscribedHere) await subscribeThisDevice(publicKey);
       await saveReminder(true);
-      setMessage(`Saved. You'll get a reminder at ${time} on days you haven't practised yet.`);
+      setMessage(`${tr("Saved. You'll get a reminder at ")}${time}${tr(" on days you haven't practised yet.")}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -140,7 +142,7 @@ export default function ReminderPanel() {
     setMessage(null);
     try {
       await saveReminder(false);
-      setMessage('Reminders are off.');
+      setMessage(tr('Reminders are off.'));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -155,8 +157,8 @@ export default function ReminderPanel() {
     try {
       const res = await fetch('/api/push/test', { method: 'POST' });
       const data = (await res.json().catch(() => ({}))) as { sent?: number; error?: string };
-      if (!res.ok) throw new Error(data.error || 'The test could not be sent.');
-      setMessage(data.sent ? 'Test sent. It should arrive in a few seconds.' : 'No device is registered. Turn reminders on first.');
+      if (!res.ok) throw new Error(data.error || tr('The test could not be sent.'));
+      setMessage(data.sent ? tr('Test sent. It should arrive in a few seconds.') : tr('No device is registered. Turn reminders on first.'));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -171,31 +173,30 @@ export default function ReminderPanel() {
     <section className="border border-line bg-surface rounded-lg p-6 space-y-4">
       <div className="flex items-center gap-2">
         {on ? <Bell className="w-5 h-5 text-accent-text" /> : <BellOff className="w-5 h-5 text-muted" />}
-        <h2 className="text-lg font-bold text-primary">Daily reminder</h2>
+        <h2 className="text-lg font-bold text-primary">{tr("Daily reminder")}</h2>
       </div>
       <p className="text-sm text-secondary">
-        A notification on this device at the time you choose, reminding you to practise. It is skipped on days you
-        have already practised.
+        {tr("A notification on this device at the time you choose, reminding you to practise. It is skipped on days you have already practised.")}
       </p>
 
       {loading || support === 'checking' ? (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+          <Loader2 className="w-4 h-4 animate-spin" /> {tr("Loading…")}
         </p>
       ) : support === 'ios-needs-install' ? (
         <p className="text-sm text-secondary">
-          On iPhone and iPad, notifications only work once this site is on your Home Screen: tap Share, then
-          <span className="font-semibold"> Add to Home Screen</span>, open the app from there and come back to this page.
+          {tr("On iPhone and iPad, notifications only work once this site is on your Home Screen: tap Share, then")}
+          <span className="font-semibold"> {tr("Add to Home Screen")}</span>{tr(", open the app from there and come back to this page.")}
         </p>
       ) : support === 'unsupported' ? (
-        <p className="text-sm text-secondary">This browser cannot receive notifications. Try Chrome, Edge, Firefox or Safari.</p>
+        <p className="text-sm text-secondary">{tr("This browser cannot receive notifications. Try Chrome, Edge, Firefox or Safari.")}</p>
       ) : !publicKey ? (
-        <p className="text-sm text-secondary">Reminders are not available yet.</p>
+        <p className="text-sm text-secondary">{tr("Reminders are not available yet.")}</p>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm font-medium text-secondary">
-              <span className="block mb-1.5">Time</span>
+              <span className="block mb-1.5">{tr("Time")}</span>
               <input
                 type="time"
                 value={time}
@@ -210,7 +211,7 @@ export default function ReminderPanel() {
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {busy === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-              {on ? (subscribedHere ? 'Save time' : 'Use this device too') : 'Turn on'}
+              {on ? (subscribedHere ? tr('Save time') : tr('Use this device too')) : tr('Turn on')}
             </button>
             {on && (
               <button
@@ -220,7 +221,7 @@ export default function ReminderPanel() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary border border-line rounded-lg disabled:opacity-50"
               >
                 {busy === 'off' ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellOff className="w-4 h-4" />}
-                Turn off
+                {tr("Turn off")}
               </button>
             )}
             {on && subscribedHere && (
@@ -231,26 +232,26 @@ export default function ReminderPanel() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary border border-line rounded-lg disabled:opacity-50"
               >
                 {busy === 'test' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                Send a test
+                {tr("Send a test")}
               </button>
             )}
           </div>
           {on && (
             <p className="text-xs text-muted">
-              On at {reminder?.time} ({reminder?.timezone}).
-              {zoneChanged && ' This device is in a different time zone; press Save time to use it.'}
+              {tr("On at")} {reminder?.time} ({reminder?.timezone}).
+              {zoneChanged && tr(' This device is in a different time zone; press Save time to use it.')}
             </p>
           )}
           {permission === 'denied' && (
             <p className="text-xs text-warning">
-              Notifications are blocked for this site. Allow them in your browser or phone settings.
+              {tr("Notifications are blocked for this site. Allow them in your browser or phone settings.")}
             </p>
           )}
         </div>
       )}
 
       {message && <p className="text-sm text-accent-text">{message}</p>}
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p className="text-sm text-danger">{tr(error)}</p>}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,6 +8,7 @@ import { Button, Textarea } from '@/app/components/ui';
 
 /** "Send feedback" from the account menu: a short note, emailed to the site owner. */
 export default function FeedbackDialog({ onClose }: { onClose: () => void }) {
+  const tr = useTranslations();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -30,9 +32,9 @@ export default function FeedbackDialog({ onClose }: { onClose: () => void }) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setSent(true);
-      else setError(data?.error ?? 'Could not send your feedback. Please try again.');
+      else setError(data?.error ?? tr('Could not send your feedback. Please try again.'));
     } catch {
-      setError('We could not reach the server. Please try again in a moment.');
+      setError(tr('We could not reach the server. Please try again in a moment.'));
     } finally {
       setSending(false);
     }
@@ -51,8 +53,8 @@ export default function FeedbackDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center gap-2 border-b border-line px-5 py-3">
           <MessageSquarePlus className="h-5 w-5 text-accent-text" aria-hidden="true" />
-          <h2 id="feedback-title" className="flex-1 text-base font-bold text-primary">Send feedback</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface-hover">
+          <h2 id="feedback-title" className="flex-1 text-base font-bold text-primary">{tr("Send feedback")}</h2>
+          <button type="button" onClick={onClose} aria-label={tr("Close")} className="rounded-md p-1 text-muted hover:bg-surface-hover">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -61,14 +63,14 @@ export default function FeedbackDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-4 px-5 py-6">
             <div className="flex items-start gap-3 text-sm text-accent-text">
               <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0" />
-              <p>Thanks — your feedback was sent. If it needs a reply, we&rsquo;ll answer at your account email.</p>
+              <p>{tr("Thanks — your feedback was sent. If it needs a reply, we’ll answer at your account email.")}</p>
             </div>
-            <Button variant="primary" fullWidth onClick={onClose}>Done</Button>
+            <Button variant="primary" fullWidth onClick={onClose}>{tr("Done")}</Button>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4 px-5 py-5">
             <p className="text-sm text-secondary">
-              Found a bug, a wrong answer, or have an idea? Tell us — it goes straight to the person who builds this site.
+              {tr("Found a bug, a wrong answer, or have an idea? Tell us — it goes straight to the person who builds this site.")}
             </p>
             <Textarea
               autoFocus
@@ -76,14 +78,14 @@ export default function FeedbackDialog({ onClose }: { onClose: () => void }) {
               maxLength={4000}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="What happened, or what would you like to see?"
-              aria-label="Your feedback"
+              placeholder={tr("What happened, or what would you like to see?")}
+              aria-label={tr("Your feedback")}
             />
-            {error && <p className="text-sm text-danger">{error}</p>}
+            {error && <p className="text-sm text-danger">{tr(error)}</p>}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={onClose}>{tr("Cancel")}</Button>
               <Button type="submit" variant="primary" disabled={sending || message.trim().length < 3}>
-                {sending ? 'Sending…' : 'Send'}
+                {sending ? tr('Sending…') : tr('Send')}
               </Button>
             </div>
           </form>

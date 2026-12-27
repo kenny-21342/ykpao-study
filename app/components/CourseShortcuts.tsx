@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -81,6 +82,7 @@ export default function CourseShortcuts({
   onOpenPractice: (subjectCode?: string) => void;
   onOpenMockExams: (subjectCode?: string) => void;
 }) {
+  const tr = useTranslations();
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [targets, setTargets] = useState<Record<string, TargetProgress>>({});
 
@@ -107,7 +109,7 @@ export default function CourseShortcuts({
   if (courses === null) {
     return (
       <SkeletonRegion
-        label="Loading your courses"
+        label={tr("Loading your courses")}
         className="rounded-lg border border-line bg-surface p-5 md:p-6"
       >
         <Skeleton className="h-5 w-40" />
@@ -125,11 +127,11 @@ export default function CourseShortcuts({
     <section className="rounded-lg border border-line bg-surface p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-primary">Your courses</h2>
+          <h2 className="text-lg font-bold text-primary">{tr("Your courses")}</h2>
           <p className="mt-1 text-xs text-muted">
             {courses.length > 0
-              ? 'Jump straight into a subject.'
-              : 'Pick your subjects once and they will be waiting here.'}
+              ? tr('Jump straight into a subject.')
+              : tr('Pick your subjects once and they will be waiting here.')}
           </p>
         </div>
         <Link
@@ -137,7 +139,7 @@ export default function CourseShortcuts({
           className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-secondary transition-colors hover:border-accent-border hover:text-accent-text"
         >
           <Settings2 className="h-3.5 w-3.5" />
-          {courses.length > 0 ? 'Edit courses' : 'Choose courses'}
+          {courses.length > 0 ? tr('Edit courses') : tr('Choose courses')}
         </Link>
       </div>
 
@@ -147,8 +149,8 @@ export default function CourseShortcuts({
           className="mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface-raised py-10 text-muted transition-colors hover:border-accent-border hover:text-accent-text"
         >
           <Plus className="h-8 w-8 opacity-40" />
-          <p className="mt-3 text-sm font-medium">No subjects yet</p>
-          <p className="mt-1 text-xs">Add the ones you are sitting to get shortcuts here.</p>
+          <p className="mt-3 text-sm font-medium">{tr("No subjects yet")}</p>
+          <p className="mt-1 text-xs">{tr("Add the ones you are sitting to get shortcuts here.")}</p>
         </Link>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -173,7 +175,7 @@ export default function CourseShortcuts({
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
                       {course.level}
-                      {course.targetGrade ? ` · target ${course.targetGrade}` : ''}
+                      {course.targetGrade ? `${tr(" · target ")}${course.targetGrade}` : ''}
                     </p>
                   </div>
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent-subtle text-accent-text">
@@ -187,7 +189,7 @@ export default function CourseShortcuts({
                     target is set, so a card without one is unchanged. */}
                 {progress && (
                   <p className={`rounded-md border px-2.5 py-1.5 text-xs font-medium ${TARGET_TONE[progress.status]}`}>
-                    {progress.label}
+                    {tr(progress.label)}
                   </p>
                 )}
 
@@ -197,7 +199,7 @@ export default function CourseShortcuts({
                     className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1.5 text-xs font-semibold text-secondary transition-colors hover:text-accent-text"
                   >
                     <Library className="h-3.5 w-3.5" />
-                    Past papers
+                    {tr("Past papers")}
                     <ArrowRight className="h-3 w-3 text-muted" />
                   </Link>
                   <button
@@ -205,7 +207,7 @@ export default function CourseShortcuts({
                     className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1.5 text-xs font-semibold text-secondary transition-colors hover:text-accent-text"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
-                    Practice
+                    {tr("Practice")}
                     <ArrowRight className="h-3 w-3 text-muted" />
                   </button>
                   <button
@@ -213,7 +215,7 @@ export default function CourseShortcuts({
                     className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1.5 text-xs font-semibold text-secondary transition-colors hover:text-accent-text"
                   >
                     <ClipboardList className="h-3.5 w-3.5" />
-                    Mock exam
+                    {tr("Mock exam")}
                     <ArrowRight className="h-3 w-3 text-muted" />
                   </button>
                 </div>

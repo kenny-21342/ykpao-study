@@ -1,3 +1,5 @@
+'use client';
+import { useTranslations } from '@/app/components/Language';
 import { cn } from './cn';
 
 /**
@@ -26,6 +28,7 @@ export function StatTile({
   delta?: { value: string; direction: 'up' | 'down' | 'flat' };
   className?: string;
 }) {
+  const tr = useTranslations();
   return (
     <div
       className={cn(
@@ -38,7 +41,7 @@ export function StatTile({
         className,
       )}
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted truncate">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted truncate">{tr(label)}</p>
       <p className="mt-1 text-xl font-semibold text-primary tabular-nums">{value}</p>
       {(delta || hint) && (
         <p className="mt-0.5 text-xs truncate">

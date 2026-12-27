@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Eye, Loader2, Pencil, Save, Undo2 } from 'lucide-react';
@@ -22,6 +23,7 @@ type Guide = {
  * published here.
  */
 export default function StudyGuideReview() {
+  const tr = useTranslations();
   const [guides, setGuides] = useState<Guide[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -32,12 +34,12 @@ export default function StudyGuideReview() {
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/study-guides');
     if (!res.ok) {
-      setError('Could not load the guides.');
+      setError(tr('Could not load the guides.'));
       return;
     }
     const data = (await res.json()) as { guides: Guide[] };
     setGuides(data.guides);
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load
@@ -56,7 +58,7 @@ export default function StudyGuideReview() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
       });
-      if (!res.ok) throw new Error('The change was not saved.');
+      if (!res.ok) throw new Error(tr('The change was not saved.'));
       setGuides((list) => list?.map((g) => (g.id === selected.id ? { ...g, ...patch, reviewedAt: new Date().toISOString() } : g)) ?? null);
       setEditing(false);
     } catch (err) {
@@ -71,17 +73,17 @@ export default function StudyGuideReview() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-bold text-primary">Study guides</h2>
+        <h2 className="text-xl font-bold text-primary">{tr("Study guides")}</h2>
         <p className="mt-1 text-sm text-secondary">
-          AI drafts, one per syllabus topic. Read each one, fix anything wrong, then publish. Students see only published guides.
+          {tr("AI drafts, one per syllabus topic. Read each one, fix anything wrong, then publish. Students see only published guides.")}
         </p>
-        {guides && <p className="mt-1 text-xs text-muted">{published} of {guides.length} published</p>}
+        {guides && <p className="mt-1 text-xs text-muted">{published} {tr("of")} {guides.length} {tr("published")}</p>}
       </div>
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p className="text-sm text-danger">{tr(error)}</p>}
       {!guides ? (
-        <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
+        <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin" /> {tr("Loading…")}</p>
       ) : guides.length === 0 ? (
-        <p className="text-sm text-secondary">No drafts yet. Run scripts/draft-study-guides.ts to create them.</p>
+        <p className="text-sm text-secondary">{tr("No drafts yet. Run scripts/draft-study-guides.ts to create them.")}</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
           <ul className="max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-line bg-surface p-2">
@@ -98,8 +100,8 @@ export default function StudyGuideReview() {
                   }`}
                 >
                   {g.status === 'published'
-                    ? <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-text" aria-label="Published" />
-                    : <Eye className="h-4 w-4 shrink-0 text-muted" aria-label="Draft" />}
+                    ? <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-text" aria-label={tr("Published")} />
+                    : <Eye className="h-4 w-4 shrink-0 text-muted" aria-label={tr("Draft")} />}
                   <span className="truncate">{g.topic}</span>
                 </button>
               </li>
@@ -107,43 +109,43 @@ export default function StudyGuideReview() {
           </ul>
           <section className="min-w-0 rounded-lg border border-line bg-surface p-5">
             {!selected ? (
-              <p className="text-sm text-muted">Choose a topic to review.</p>
+              <p className="text-sm text-muted">{tr("Choose a topic to review.")}</p>
             ) : (
               <>
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                   <h3 className="mr-auto text-lg font-bold text-primary">
                     {selected.topic}
-                    {selected.hlOnly && <span className="ml-2 text-xs font-semibold text-secondary">HL only</span>}
+                    {selected.hlOnly && <span className="ml-2 text-xs font-semibold text-secondary">{tr("HL only")}</span>}
                   </h3>
                   {editing ? (
                     <>
                       <button type="button" disabled={busy} onClick={() => save({ bodyMd: draft })} className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
-                        <Save className="h-4 w-4" /> Save
+                        <Save className="h-4 w-4" /> {tr("Save")}
                       </button>
-                      <button type="button" onClick={() => setEditing(false)} className="rounded-md border border-line px-3 py-1.5 text-sm text-secondary">Cancel</button>
+                      <button type="button" onClick={() => setEditing(false)} className="rounded-md border border-line px-3 py-1.5 text-sm text-secondary">{tr("Cancel")}</button>
                     </>
                   ) : (
                     <button type="button" onClick={() => { setDraft(selected.bodyMd); setEditing(true); }} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-secondary">
-                      <Pencil className="h-4 w-4" /> Edit
+                      <Pencil className="h-4 w-4" /> {tr("Edit")}
                     </button>
                   )}
                   {selected.status === 'published' ? (
                     <button type="button" disabled={busy} onClick={() => save({ status: 'draft' })} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-secondary disabled:opacity-50">
-                      <Undo2 className="h-4 w-4" /> Unpublish
+                      <Undo2 className="h-4 w-4" /> {tr("Unpublish")}
                     </button>
                   ) : (
                     <button type="button" disabled={busy || editing} onClick={() => save({ status: 'published' })} className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
-                      <CheckCircle2 className="h-4 w-4" /> Publish
+                      <CheckCircle2 className="h-4 w-4" /> {tr("Publish")}
                     </button>
                   )}
                 </div>
                 <p className="mb-3 text-xs text-muted">
-                  {selected.status === 'published' ? 'Published' : 'Draft'} · drafted by {selected.model ?? 'unknown model'}
-                  {selected.reviewedAt ? ` · last reviewed ${new Date(selected.reviewedAt).toLocaleString()}` : ' · not reviewed yet'}
+                  {selected.status === 'published' ? tr('Published') : tr('Draft')} {tr("· drafted by")} {selected.model ?? tr('unknown model')}
+                  {selected.reviewedAt ? `${tr(" · last reviewed ")}${new Date(selected.reviewedAt).toLocaleString()}` : tr(' · not reviewed yet')}
                 </p>
                 {editing ? (
                   <textarea
-                    aria-label="Guide Markdown"
+                    aria-label={tr("Guide Markdown")}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     className="h-[60vh] w-full rounded-md border border-strong bg-surface-raised p-3 font-mono text-xs text-primary"

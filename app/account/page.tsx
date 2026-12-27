@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useRef, useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
@@ -15,6 +16,7 @@ import { readUploadResult } from '@/lib/upload-client';
 import { prepareImageForUpload } from '@/lib/image-compress';
 
 export default function AccountSettingsPage() {
+  const tr = useTranslations();
   const { data: session, status, update } = useSession();
   const router = useRouter();
   const [name, setName] = useState(session?.user?.name ?? '');
@@ -57,12 +59,12 @@ export default function AccountSettingsPage() {
     let cancelled = false;
     fetch('/api/account')
       .then(async (res) => {
-        if (!res.ok) throw new Error('Could not load your profile.');
+        if (!res.ok) throw new Error(tr('Could not load your profile.'));
         return res.json();
       })
       .then((data) => {
         if (cancelled) return;
-        if (!data?.user) throw new Error('Could not load your profile.');
+        if (!data?.user) throw new Error(tr('Could not load your profile.'));
         setName(data.user.name ?? '');
         setAvatarUrl(data.user.image ?? '');
         setBgUrl(data.user.bgImage ?? '');
@@ -74,11 +76,11 @@ export default function AccountSettingsPage() {
         // Stays loading on purpose: the fields keep their disabled state, so
         // a failure cannot be saved over the real profile.
         setProfileError(
-          'We could not load your profile. Reload the page before changing anything — saving now could overwrite what is stored.',
+          tr('We could not load your profile. Reload the page before changing anything — saving now could overwrite what is stored.'),
         );
       });
     return () => { cancelled = true; };
-  }, [status]);
+  }, [status, tr]);
 
   // Navigating during render is a React side-effect violation (and warns in
   // dev); do it after commit instead.
@@ -112,7 +114,7 @@ export default function AccountSettingsPage() {
       setNameSaved(true);
       setTimeout(() => setNameSaved(false), 2000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save');
+      setError(e instanceof Error ? e.message : tr('Failed to save'));
     } finally {
       setSavingName(false);
     }
@@ -151,7 +153,7 @@ export default function AccountSettingsPage() {
         setBgUrl(upData.fileUrl);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to upload');
+      setError(e instanceof Error ? e.message : tr('Failed to upload'));
     } finally {
       setUploader(false);
     }
@@ -166,7 +168,7 @@ export default function AccountSettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [field]: '' }),
       });
-      if (!res.ok) throw new Error('Failed to remove');
+      if (!res.ok) throw new Error(tr('Failed to remove'));
       if (kind === 'avatar') {
         setAvatarUrl('');
         await update({ image: '' });
@@ -174,18 +176,18 @@ export default function AccountSettingsPage() {
         setBgUrl('');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to remove');
+      setError(e instanceof Error ? e.message : tr('Failed to remove'));
     }
   };
 
   const handleChangePassword = async () => {
     setError(null);
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match');
+      setError(tr('New passwords do not match'));
       return;
     }
     if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters');
+      setError(tr('Password must be at least 6 characters'));
       return;
     }
     setSavingPwd(true);
@@ -210,7 +212,7 @@ export default function AccountSettingsPage() {
         void signOut({ callbackUrl: '/auth/login' });
       }, 1500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to change password');
+      setError(e instanceof Error ? e.message : tr('Failed to change password'));
     } finally {
       setSavingPwd(false);
     }
@@ -229,13 +231,13 @@ export default function AccountSettingsPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-primary">Account Settings</h1>
+          <h1 className="text-2xl font-bold text-primary">{tr("Account Settings")}</h1>
         </div>
 
         {error && (
           <div className="bg-danger-subtle backdrop-blur-xl border border-danger-border rounded-lg p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-danger">{error}</p>
+            <p className="text-sm text-danger">{tr(error)}</p>
           </div>
         )}
 
@@ -243,7 +245,7 @@ export default function AccountSettingsPage() {
         <div className="border border-line bg-surface rounded-lg p-6 space-y-4">
           <div className="flex items-center gap-2">
             <UserIcon className="w-5 h-5 text-accent-text" />
-            <h2 className="text-lg font-bold text-primary">Profile</h2>
+            <h2 className="text-lg font-bold text-primary">{tr("Profile")}</h2>
           </div>
 
           {/* Avatar picker */}
@@ -252,7 +254,7 @@ export default function AccountSettingsPage() {
               <div className="w-20 h-20 rounded-lg bg-accent flex items-center justify-center text-white font-bold text-2xl overflow-hidden">
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                  <img src={avatarUrl} alt={tr("Avatar")} className="w-full h-full object-cover" />
                 ) : (
                   (session?.user?.name?.[0] ?? 'U').toUpperCase()
                 )}
@@ -261,7 +263,7 @@ export default function AccountSettingsPage() {
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={uploadingAvatar}
                 className="absolute -bottom-1 -right-1 w-8 h-8 bg-surface border-2 border-accent rounded-full flex items-center justify-center text-accent-text hover:scale-110 transition-transform disabled:opacity-50"
-                title="Upload avatar" aria-label="Upload avatar"
+                title={tr("Upload avatar")} aria-label={tr("Upload avatar")}
               >
                 {uploadingAvatar ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
               </button>
@@ -274,11 +276,11 @@ export default function AccountSettingsPage() {
               />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-secondary">Avatar</p>
-              <p className="text-xs text-muted mt-0.5">PNG, JPG, or WEBP. Shown next to your name across the app.</p>
+              <p className="text-sm font-medium text-secondary">{tr("Avatar")}</p>
+              <p className="text-xs text-muted mt-0.5">{tr("PNG, JPG, or WEBP. Shown next to your name across the app.")}</p>
               {avatarUrl && (
                 <button onClick={() => removeImage('avatar')} className="mt-1.5 inline-flex items-center gap-1 text-xs text-danger hover:text-danger">
-                  <Trash2 className="w-3 h-3" /> Remove avatar
+                  <Trash2 className="w-3 h-3" /> {tr("Remove avatar")}
                 </button>
               )}
             </div>
@@ -286,7 +288,7 @@ export default function AccountSettingsPage() {
 
           {/* Background image picker */}
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">App background (optional)</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("App background (optional)")}</label>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => bgInputRef.current?.click()}
@@ -294,7 +296,7 @@ export default function AccountSettingsPage() {
                 className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised border border-strong rounded-lg hover:bg-surface-hover transition-colors disabled:opacity-50"
               >
                 {uploadingBg ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
-                {uploadingBg ? 'Uploading…' : bgUrl ? 'Change background' : 'Upload background'}
+                {uploadingBg ? tr('Uploading…') : bgUrl ? tr('Change background') : tr('Upload background')}
               </button>
               <input
                 ref={bgInputRef}
@@ -308,20 +310,20 @@ export default function AccountSettingsPage() {
                   <div
                     className="h-10 w-16 overflow-hidden rounded-md border border-line bg-cover bg-center"
                     style={{ backgroundImage: `url(${JSON.stringify(bgUrl)})` }}
-                    aria-label="Current app background preview"
+                    aria-label={tr("Current app background preview")}
                     role="img"
                   />
                   <button onClick={() => removeImage('bg')} className="inline-flex items-center gap-1 text-xs text-danger hover:text-danger">
-                    <Trash2 className="w-3 h-3" /> Remove
+                    <Trash2 className="w-3 h-3" /> {tr("Remove")}
                   </button>
                 </>
               )}
             </div>
-            <p className="text-xs text-muted mt-1">Displayed behind the translucent app shell. Wide landscape images work best.</p>
+            <p className="text-xs text-muted mt-1">{tr("Displayed behind the translucent app shell. Wide landscape images work best.")}</p>
           </div>
 
           <div className="border-t border-subtle pt-4">
-            <label className="block text-sm font-medium text-secondary mb-1.5">Display name</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Display name")}</label>
             <div className="relative">
               <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
@@ -329,17 +331,17 @@ export default function AccountSettingsPage() {
                 value={name}
                 disabled={profileLoading}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={profileLoading ? 'Loading…' : undefined}
+                placeholder={profileLoading ? tr('Loading…') : undefined}
                 className="w-full pl-10 pr-4 py-2.5 bg-surface-raised border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
             {profileError && (
-              <p className="mt-2 text-xs text-danger">{profileError}</p>
+              <p className="mt-2 text-xs text-danger">{tr(profileError)}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Email</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Email")}</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
@@ -349,7 +351,7 @@ export default function AccountSettingsPage() {
                 className="w-full pl-10 pr-4 py-2.5 bg-surface-raised border border-line rounded-lg text-sm text-muted"
               />
             </div>
-            <p className="text-xs text-muted mt-1">Email cannot be changed.</p>
+            <p className="text-xs text-muted mt-1">{tr("Email cannot be changed.")}</p>
           </div>
 
           <button
@@ -358,7 +360,7 @@ export default function AccountSettingsPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {savingName ? <Loader2 className="w-4 h-4 animate-spin" /> : nameSaved ? <Check className="w-4 h-4" /> : null}
-            {savingName ? 'Saving…' : nameSaved ? 'Saved!' : 'Save Name'}
+            {savingName ? tr('Saving…') : nameSaved ? tr('Saved!') : tr('Save Name')}
           </button>
         </div>
 
@@ -372,17 +374,17 @@ export default function AccountSettingsPage() {
         <div className="border border-line bg-surface rounded-lg p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Lock className="w-5 h-5 text-accent-text" />
-            <h2 className="text-lg font-bold text-primary">Change Password</h2>
+            <h2 className="text-lg font-bold text-primary">{tr("Change Password")}</h2>
           </div>
 
           {isOAuth ? (
             <p className="text-sm text-muted">
-              You signed in with a social account (Google). Password management is not available.
+              {tr("You signed in with a social account (Google). Password management is not available.")}
             </p>
           ) : (
             <>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Current password</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Current password")}</label>
                 <input
                   type="password"
                   value={currentPassword}
@@ -393,7 +395,7 @@ export default function AccountSettingsPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">New password</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("New password")}</label>
                   <input
                     type="password"
                     value={newPassword}
@@ -403,7 +405,7 @@ export default function AccountSettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">Confirm new password</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Confirm new password")}</label>
                   <input
                     type="password"
                     value={confirmPassword}
@@ -419,7 +421,7 @@ export default function AccountSettingsPage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingPwd ? <Loader2 className="w-4 h-4 animate-spin" /> : pwdSaved ? <Check className="w-4 h-4" /> : null}
-                {savingPwd ? 'Updating…' : pwdSaved ? 'Password changed — signing you out…' : 'Change Password'}
+                {savingPwd ? tr('Updating…') : pwdSaved ? tr('Password changed — signing you out…') : tr('Change Password')}
               </button>
             </>
           )}
@@ -431,7 +433,7 @@ export default function AccountSettingsPage() {
             href="/usage"
             className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-secondary bg-surface border border-line rounded-lg hover:bg-surface-hover transition-colors"
           >
-            Usage & API Credits →
+            {tr("Usage & API Credits →")}
           </Link>
         </div>
       </div>

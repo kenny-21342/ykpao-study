@@ -1,4 +1,5 @@
 'use client';
+import { LanguagePicker, useTranslations } from '@/app/components/Language';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -40,6 +41,7 @@ const NAV: { key: Section; label: string; icon: typeof LayoutDashboard }[] = [
 ];
 
 export default function AdminPanel() {
+  const tr = useTranslations();
   const [section, setSection] = useState<Section>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -65,8 +67,8 @@ export default function AdminPanel() {
               <ShieldCheck className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="font-bold text-sm">Admin Console</h1>
-              <p className="text-[10px] text-muted">Super Administrator</p>
+              <h1 className="font-bold text-sm">{tr("Admin Console")}</h1>
+              <p className="text-[10px] text-muted">{tr("Super Administrator")}</p>
             </div>
           </div>
           <button
@@ -77,6 +79,7 @@ export default function AdminPanel() {
           </button>
         </div>
 
+        <div className="px-3"><LanguagePicker /></div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {NAV.map(({ key, label, icon: Icon }) => (
             <button
@@ -92,7 +95,7 @@ export default function AdminPanel() {
               }`}
             >
               <Icon className="w-4 h-4 flex-shrink-0" />
-              {label}
+              {tr(label)}
             </button>
           ))}
         </nav>
@@ -103,7 +106,7 @@ export default function AdminPanel() {
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-secondary hover:bg-surface-hover transition-colors"
           >
             <ArrowLeft className="w-4 h-4 flex-shrink-0" />
-            Back to App
+            {tr("Back to App")}
           </Link>
         </div>
       </aside>
@@ -118,7 +121,7 @@ export default function AdminPanel() {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="font-semibold text-sm">Admin Console</span>
+          <span className="font-semibold text-sm">{tr("Admin Console")}</span>
         </header>
 
         <main className="flex-1 p-4 lg:p-8 overflow-x-hidden">

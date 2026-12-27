@@ -1,3 +1,4 @@
+import { serverTranslations } from '@/lib/i18n/server';
 import { notFound, redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth';
 import { getBankPaper } from '@/lib/bank-questions';
@@ -8,9 +9,12 @@ import ScreenContextReporter from '@/app/components/ScreenContextReporter';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Question bank',
-};
+export async function generateMetadata() {
+  const tr = await serverTranslations();
+  return {
+    title: tr('Question bank'),
+  };
+}
 
 const SESSIONS: Record<string, string> = {
   s: 'May/June',
@@ -29,6 +33,7 @@ export default async function BankPaperPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tr = await serverTranslations();
   // The crops are cut from copyrighted papers and are cohort-private, exactly
   // like the images they are served alongside.
   const user = await getSessionUser();
@@ -57,10 +62,10 @@ export default async function BankPaperPage({
       />
       <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
         <PageHeader
-          back={{ href: '/papers', label: 'Past papers' }}
-          title={`${paper.subject} · Paper ${variant}`}
+          back={{ href: '/papers', label: tr('Past papers') }}
+          title={`${paper.subject}${tr(" · Paper ")}${variant}`}
           description={`${paper.board} · ${paper.year} · ${session} · ${
-            paper.questions.length === 1 ? '1 question' : `${paper.questions.length} questions`
+            paper.questions.length === 1 ? tr('1 question') : `${paper.questions.length}${tr(" questions")}`
           }`}
         />
 
@@ -68,7 +73,7 @@ export default async function BankPaperPage({
 
         {paper.questions.length === 0 ? (
           <p className="rounded-lg border border-line bg-surface p-6 text-sm text-muted">
-            No questions from this paper have been published yet.
+            {tr("No questions from this paper have been published yet.")}
           </p>
         ) : (
           <div className="space-y-4">

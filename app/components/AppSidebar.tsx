@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /**
  * The app's left-hand navigation, as a component both the shell and the
@@ -140,11 +141,12 @@ export function NavBadge({
   feature: keyof typeof FEATURE_READINESS;
   collapsed: boolean;
 }) {
+  const tr = useTranslations();
   const readiness = FEATURE_READINESS[feature];
   if (readiness.state !== 'preview' || collapsed) return null;
   return (
     <span className="ml-auto rounded-full bg-warning-subtle px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
-      {readiness.badge}
+      {tr(readiness.badge)}
     </span>
   );
 }
@@ -162,6 +164,7 @@ export function SidebarScrim({ open, onClose }: { open: boolean; onClose: () => 
 }
 
 type Props = {
+  guest?: boolean;
   active: SidebarSelection;
   collapsed: boolean;
   mobileOpen: boolean;
@@ -174,21 +177,27 @@ type Props = {
 };
 
 export default function AppSidebar({
+  guest = false,
   active,
   collapsed,
   mobileOpen,
   onCloseMobile,
   onNavigate,
 }: Props) {
+  const tr = useTranslations();
   const { data: session, status } = useSession();
   const [accountOpen, setAccountOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  const isSessionLoading = !guest && status === 'loading';
+  const isAuthenticated = !guest && status === 'authenticated';
+
   // Cmd+K (or Ctrl+K on Windows/Linux) opens the global search palette from
   // anywhere the sidebar is mounted, matching the convention most students
   // already know from other apps.
   useEffect(() => {
+    if (!isAuthenticated) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -197,10 +206,7 @@ export default function AppSidebar({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const isSessionLoading = status === 'loading';
-  const isAuthenticated = status === 'authenticated';
+  }, [isAuthenticated]);
   const user = session?.user as
     | { name?: string | null; email?: string | null; image?: string | null; isAdmin?: boolean }
     | undefined;
@@ -241,7 +247,7 @@ export default function AppSidebar({
 
   return (
     <>
-    <GlobalSearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+    {isAuthenticated && <GlobalSearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />}
     <aside
       className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-line bg-surface/80 backdrop-blur-xl shadow-overlay lg:shadow-none transition-transform duration-300 lg:static lg:max-w-none lg:translate-x-0 lg:transition-all ${
         mobileOpen ? 'translate-x-0' : '-translate-x-full'
@@ -252,7 +258,7 @@ export default function AppSidebar({
       <button
         onClick={onCloseMobile}
         className="absolute right-3 top-3 rounded-md p-2 text-muted hover:bg-surface-hover lg:hidden"
-        aria-label="Close navigation"
+        aria-label={tr("Close navigation")}
       >
         <X className="h-5 w-5" />
       </button>
@@ -265,7 +271,7 @@ export default function AppSidebar({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
-            aria-label="YKPao Study — go to dashboard"
+            aria-label={tr("YKPao Study — go to dashboard")}
             className={`flex w-full items-center ${collapsed ? 'justify-center' : 'space-x-3'} cursor-pointer group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
           >
             <BrandMark collapsed={collapsed} />
@@ -273,7 +279,7 @@ export default function AppSidebar({
         ) : (
           <Link
             href="/"
-            aria-label="YKPao Study — go to dashboard"
+            aria-label={tr("YKPao Study — go to dashboard")}
             className={`flex w-full items-center ${collapsed ? 'justify-center' : 'space-x-3'} cursor-pointer group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
           >
             <BrandMark collapsed={collapsed} />
@@ -282,43 +288,43 @@ export default function AppSidebar({
       </div>
 
       <nav className={`${collapsed ? 'px-2' : 'px-4'} flex-1 space-y-2 overflow-y-auto py-6`}>
-        <button
+        {isAuthenticated && <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          title="Search (⌘K)" aria-label="Search (⌘K)" data-tour="search"
+          title={tr("Search (⌘K)")} aria-label={tr("Search (⌘K)")} data-tour="search"
           className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'justify-between px-4'} py-3 text-sm font-medium rounded-lg text-secondary hover:bg-surface-hover transition-all duration-200`}
         >
           <span className={`flex items-center ${collapsed ? '' : 'space-x-3'}`}>
             <Search className="w-5 h-5" />
-            <span className={labelClass}>Search</span>
+            <span className={labelClass}>{tr("Search")}</span>
           </span>
           {!collapsed && (
             <span className="rounded-md border border-line px-1.5 py-0.5 text-[10px] font-medium text-muted">
               ⌘K
             </span>
           )}
-        </button>
-        {navItem('dashboard', 'Dashboard', Home)}
-        {navItem('study', 'Study', Brain)}
+        </button>}
+        {navItem('dashboard', tr('Dashboard'), Home)}
+        {navItem('study', tr('Study'), Brain)}
         {isFeatureVisible('question-bank') &&
-          navItem('practice', 'Practice', Database, 'question-bank')}
+          navItem('practice', tr('Practice'), Database, 'question-bank')}
 
         {/* Past papers is its own route rather than a tab, because the PDF
             viewer at /papers/[id] navigates away from the shell anyway. */}
         <Link
           href="/papers"
-          title="Past Papers" aria-label="Past Papers" data-tour="nav-papers"
+          title={tr("Past Papers")} aria-label={tr("Past Papers")} data-tour="nav-papers"
           className={itemClass(active === 'papers')}
           onClick={onCloseMobile}
         >
           <Library className="w-5 h-5" />
-          <span className={labelClass}>Past Papers</span>
+          <span className={labelClass}>{tr("Past Papers")}</span>
         </Link>
 
-        {navItem('materials', 'Materials', Layers3)}
+        {navItem('materials', tr('Materials'), Layers3)}
         {isFeatureVisible('mock-exams') &&
-          navItem('mock-exams', 'Mock Exams', ClipboardList, 'mock-exams')}
-        {navItem('discussions', 'Discussion Board', MessagesSquare)}
+          navItem('mock-exams', tr('Mock Exams'), ClipboardList, 'mock-exams')}
+        {navItem('discussions', tr('Discussion Board'), MessagesSquare)}
       </nav>
 
       <div className={`${collapsed ? 'px-2 py-4' : 'p-4'} border-t border-line`}>
@@ -338,13 +344,13 @@ export default function AppSidebar({
           <div className="relative">
             <button
               onClick={() => setAccountOpen(!accountOpen)}
-              title={user?.name ?? 'Account'} aria-label={user?.name ?? 'Account'}
+              title={user?.name ?? tr('Account')} aria-label={user?.name ?? tr('Account')}
               className={`w-full flex items-center ${collapsed ? 'justify-center px-0 py-3' : 'space-x-3 px-3 py-3'} rounded-lg hover:bg-surface-hover transition-all duration-200 focus:outline-none`}
             >
               <div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center text-white font-semibold text-sm overflow-hidden">
                 {user?.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.image} alt={user.name ?? 'User'} className="w-full h-full object-cover" />
+                  <img src={user.image} alt={user.name ?? tr('User')} className="w-full h-full object-cover" />
                 ) : (
                   userInitials
                 )}
@@ -352,7 +358,7 @@ export default function AppSidebar({
               {!collapsed && (
                 <>
                   <div className="flex-1 min-w-0 text-left">
-                    <p className="text-sm font-semibold text-primary truncate">{user?.name ?? 'Student'}</p>
+                    <p className="text-sm font-semibold text-primary truncate">{user?.name ?? tr('Student')}</p>
                     <p className="text-xs text-muted truncate">{user?.email}</p>
                   </div>
                   <Settings className="w-4 h-4 flex-shrink-0 text-muted" />
@@ -365,7 +371,7 @@ export default function AppSidebar({
                 <div className="fixed inset-0 z-40" onClick={() => setAccountOpen(false)} />
                 <div className={`absolute bottom-full mb-2 bg-surface border border-line rounded-lg shadow-overlay py-2 z-50 ${collapsed ? 'left-0 w-72' : 'left-0 right-0'}`}>
                   <div className="px-4 py-3 border-b border-subtle">
-                    <p className="text-sm font-semibold text-primary truncate">{user?.name ?? 'Student Account'}</p>
+                    <p className="text-sm font-semibold text-primary truncate">{user?.name ?? tr('Student Account')}</p>
                     <p className="text-xs text-muted truncate mt-0.5">{user?.email}</p>
                   </div>
                   <div className="py-1">
@@ -374,7 +380,7 @@ export default function AppSidebar({
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors"
                     >
                       <User className="w-4 h-4" />
-                      <span>Account Settings</span>
+                      <span>{tr("Account Settings")}</span>
                     </a>
                     <button
                       type="button"
@@ -385,14 +391,14 @@ export default function AppSidebar({
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors"
                     >
                       <MessageSquarePlus className="w-4 h-4" />
-                      <span>Send Feedback</span>
+                      <span>{tr("Send Feedback")}</span>
                     </button>
                     <a
                       href="/usage"
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors"
                     >
                       <BarChart3 className="w-4 h-4" />
-                      <span>Usage &amp; API Credits</span>
+                      <span>{tr("Usage & API Credits")}</span>
                     </a>
                     {user?.isAdmin && (
                       <a
@@ -400,7 +406,7 @@ export default function AppSidebar({
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-secondary hover:bg-surface-hover transition-colors font-medium"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Admin Console</span>
+                        <span>{tr("Admin Console")}</span>
                       </a>
                     )}
                   </div>
@@ -416,7 +422,7 @@ export default function AppSidebar({
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-danger hover:bg-danger-subtle transition-colors font-medium"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Log out</span>
+                      <span>{tr("Log out")}</span>
                     </button>
                   </div>
                 </div>
@@ -428,19 +434,19 @@ export default function AppSidebar({
           <div className="space-y-2">
             <Link
               href="/auth/login"
-              title="Sign In" aria-label="Sign In"
+              title={tr("Sign In")} aria-label={tr("Sign In")}
               className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'justify-center space-x-2 px-4'} py-3 text-sm font-semibold text-white bg-accent rounded-lg transition-all duration-200`}
             >
               <LogIn className="w-4 h-4" />
-              <span className={collapsed ? 'sr-only' : ''}>Sign In</span>
+              <span className={collapsed ? 'sr-only' : ''}>{tr("Sign In")}</span>
             </Link>
             <Link
               href="/auth/signup"
-              title="Create Account" aria-label="Create Account"
+              title={tr("Create Account")} aria-label={tr("Create Account")}
               className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'justify-center space-x-2 px-4'} py-3 text-sm font-medium text-secondary bg-surface border border-line rounded-lg hover:bg-surface-hover transition-all duration-200`}
             >
               <User className="w-4 h-4" />
-              <span className={collapsed ? 'sr-only' : ''}>Create Account</span>
+              <span className={collapsed ? 'sr-only' : ''}>{tr("Create Account")}</span>
             </Link>
           </div>
         )}
@@ -478,10 +484,11 @@ function NavItem({
   onNavigate?: (tab: SidebarTab) => void;
   onCloseMobile: () => void;
 }) {
+  const tr = useTranslations();
   const body = (
     <>
       <Icon className="w-5 h-5" />
-      <span className={labelClass}>{label}</span>
+      <span className={labelClass}>{tr(label)}</span>
       {badge && <NavBadge feature={badge} collapsed={collapsed} />}
     </>
   );

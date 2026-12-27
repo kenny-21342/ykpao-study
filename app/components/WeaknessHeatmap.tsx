@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect } from 'react';
 import {
@@ -49,6 +50,7 @@ function bandFor(acc: number): { bg: string; text: string; label: string } {
 
 
 export default function WeaknessHeatmap() {
+  const tr = useTranslations();
   const [data, setData] = useState<WeaknessData | null>(null);
   const [loading, setLoading] = useState(true);
   const [practicing, setPracticing] = useState(false);
@@ -118,9 +120,9 @@ export default function WeaknessHeatmap() {
         <div className="w-16 h-16 mx-auto rounded-full bg-surface-raised flex items-center justify-center mb-3">
           <Target className="w-8 h-8 text-muted" />
         </div>
-        <h4 className="font-bold text-primary">No data yet</h4>
+        <h4 className="font-bold text-primary">{tr("No data yet")}</h4>
         <p className="text-sm text-muted mt-1 max-w-md mx-auto">
-          {data?.message ?? 'Answer a few questions to see your strengths and weaknesses.'}
+          {data?.message ?? tr('Answer a few questions to see your strengths and weaknesses.')}
         </p>
       </div>
     );
@@ -130,9 +132,9 @@ export default function WeaknessHeatmap() {
 
   const sourceSummary = data.sources
     ? [
-        data.sources.pastPaper ? `${data.sources.pastPaper} practice answers` : null,
-        data.sources.mockExams ? `${data.sources.mockExams} mock-exam items` : null,
-        data.sources.legacyQuestions ? `${data.sources.legacyQuestions} legacy question attempts` : null,
+        data.sources.pastPaper ? `${data.sources.pastPaper} ${tr('practice answers')}` : null,
+        data.sources.mockExams ? `${data.sources.mockExams} ${tr('mock-exam items')}` : null,
+        data.sources.legacyQuestions ? `${data.sources.legacyQuestions} ${tr('legacy question attempts')}` : null,
       ].filter(Boolean).join(' · ')
     : '';
 
@@ -144,11 +146,11 @@ export default function WeaknessHeatmap() {
           <div>
             <h3 className="text-lg font-bold text-primary flex items-center gap-2">
               <Flame className="w-5 h-5 text-warning" />
-              Focus Areas
+              {tr("Focus Areas")}
             </h3>
             <p className="text-sm text-secondary mt-1">
-              Based on {data.totalAttempts ?? 0} graded attempts.
-              {sourceSummary ? ` Sources: ${sourceSummary}.` : ' Your weakest topics need the most attention.'}
+              {tr("Based on")} {data.totalAttempts ?? 0} {tr("graded attempts.")}
+              {sourceSummary ? `${tr(" Sources: ")}${sourceSummary}.` : tr(' Your weakest topics need the most attention.')}
             </p>
           </div>
           <button
@@ -157,7 +159,7 @@ export default function WeaknessHeatmap() {
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-danger text-white rounded-lg font-semibold disabled:opacity-60 transition-all"
           >
             <Target className="w-4 h-4" />
-            Practice Weakest ({data.recommended.length})
+            {tr("Practice Weakest (")}{data.recommended.length})
           </button>
         </div>
       </div>
@@ -166,7 +168,7 @@ export default function WeaknessHeatmap() {
       <div className="bg-surface rounded-lg p-6 border border-line">
         <h4 className="font-bold text-primary mb-4 flex items-center gap-2">
           <BarChart3 className="w-4 h-4 text-accent-text" />
-          By Subject
+          {tr("By Subject")}
         </h4>
         <div className="space-y-3">
           {data.subjects.map((s) => {
@@ -198,14 +200,14 @@ export default function WeaknessHeatmap() {
         <div className="flex items-center justify-between mb-4">
           <h4 className="font-bold text-primary flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-warning" />
-            Topic Mastery Heatmap
+            {tr("Topic Mastery Heatmap")}
           </h4>
           <div className="hidden sm:flex items-center gap-2 text-[10px] text-muted">
-            <span className="px-1.5 py-0.5 rounded-sm bg-band-1 text-inverse">Critical</span>
-            <span className="px-1.5 py-0.5 rounded-sm bg-band-2 text-inverse">Weak</span>
-            <span className="px-1.5 py-0.5 rounded-sm bg-band-3 text-inverse">OK</span>
-            <span className="px-1.5 py-0.5 rounded-sm bg-band-4 text-inverse">Strong</span>
-            <span className="px-1.5 py-0.5 rounded-sm bg-band-5 text-inverse">Mastered</span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-band-1 text-inverse">{tr("Critical")}</span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-band-2 text-inverse">{tr("Weak")}</span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-band-3 text-inverse">{tr("OK")}</span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-band-4 text-inverse">{tr("Strong")}</span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-band-5 text-inverse">{tr("Mastered")}</span>
           </div>
         </div>
 
@@ -235,7 +237,7 @@ export default function WeaknessHeatmap() {
                     {group.accuracy}%
                   </span>
                   <span className="text-xs text-muted">
-                    {group.topics.length} {group.topics.length === 1 ? 'topic' : 'topics'}
+                    {group.topics.length} {group.topics.length === 1 ? tr('topic') : tr('topics')}
                   </span>
                 </button>
                 {!collapsed && (
@@ -250,7 +252,7 @@ export default function WeaknessHeatmap() {
                         >
                           <p className="text-[11px] font-medium opacity-90 truncate">{t.topic}</p>
                           <p className="text-lg font-bold mt-0.5">{t.accuracy}%</p>
-                          <p className="text-[10px] opacity-80">{t.total} attempts</p>
+                          <p className="text-[10px] opacity-80">{t.total} {tr("attempts")}</p>
                         </div>
                       );
                     })}
@@ -267,7 +269,7 @@ export default function WeaknessHeatmap() {
         <div className="bg-surface rounded-lg p-6 border border-line">
           <h4 className="font-bold text-primary mb-4 flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-danger" />
-            Recommended for Practice
+            {tr("Recommended for Practice")}
           </h4>
           <ul className="divide-y divide-subtle">
             {data.recommended.map((q) => (
@@ -280,7 +282,7 @@ export default function WeaknessHeatmap() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-muted">
                     {q.subject} · {q.topic}
-                    {q.marks > 0 && <> · {q.marks} marks</>}
+                    {q.marks > 0 && <> · {q.marks} {tr("marks")}</>}
                   </p>
                   <p className="text-sm text-primary line-clamp-2 mt-0.5">
                     {q.content}

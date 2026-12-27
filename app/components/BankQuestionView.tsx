@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /*
  * next/image is deliberately not used here.
@@ -35,6 +36,7 @@ type AiVerdict =
 
 /** What the AI marker said, under the marks it gave. */
 function AiFeedback({ verdict }: { verdict: AiVerdict }) {
+  const tr = useTranslations();
   const [showModel, setShowModel] = useState(false);
   if (!verdict.graded) {
     return <p className="text-sm text-warning">{verdict.notice}</p>;
@@ -43,14 +45,13 @@ function AiFeedback({ verdict }: { verdict: AiVerdict }) {
     <div className="space-y-2 text-sm">
       {!verdict.official && (
         <p className="rounded-md bg-surface-raised px-3 py-2 text-xs text-muted">
-          There was no mark scheme text for the AI to mark against, so this is its own judgement.
-          Check it against the mark scheme below.
+          {tr("There was no mark scheme text for the AI to mark against, so this is its own judgement. Check it against the mark scheme below.")}
         </p>
       )}
       {verdict.explanation && <div className="text-secondary"><FormattedMessage content={verdict.explanation} /></div>}
       {verdict.strengths.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-accent-text">Earned marks for</p>
+          <p className="text-xs font-semibold text-accent-text">{tr("Earned marks for")}</p>
           <ul className="ml-4 list-disc text-secondary">
             {verdict.strengths.map((item) => <li key={item}><FormattedMessage content={item} /></li>)}
           </ul>
@@ -58,7 +59,7 @@ function AiFeedback({ verdict }: { verdict: AiVerdict }) {
       )}
       {verdict.weaknesses.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-danger">Missed</p>
+          <p className="text-xs font-semibold text-danger">{tr("Missed")}</p>
           <ul className="ml-4 list-disc text-secondary">
             {verdict.weaknesses.map((item) => <li key={item}><FormattedMessage content={item} /></li>)}
           </ul>
@@ -72,7 +73,7 @@ function AiFeedback({ verdict }: { verdict: AiVerdict }) {
             aria-expanded={showModel}
             className="text-xs font-medium text-accent-text underline hover:no-underline"
           >
-            {showModel ? 'Hide model answer' : 'Show model answer'}
+            {showModel ? tr('Hide model answer') : tr('Show model answer')}
           </button>
           {showModel && (
             <div className="mt-1 rounded-md border border-subtle bg-surface-raised px-3 py-2 text-secondary">
@@ -100,6 +101,7 @@ type StoredAttempt = {
  * so reopening the question threw away the explanation they had paid for.
  */
 function LastAiMarking({ questionId }: { questionId: number }) {
+  const tr = useTranslations();
   const [last, setLast] = useState<StoredAttempt | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -114,7 +116,7 @@ function LastAiMarking({ questionId }: { questionId: number }) {
     return () => controller.abort();
   }, [questionId]);
   if (!last?.aiFeedback) return null;
-  const when = new Date(last.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const when = new Date(last.createdAt).toLocaleDateString(tr.locale, { day: 'numeric', month: 'short' });
   return (
     <div className="mb-3 rounded-md border border-subtle bg-surface-raised px-3 py-2">
       <button
@@ -124,7 +126,7 @@ function LastAiMarking({ questionId }: { questionId: number }) {
         className="flex w-full items-center gap-1.5 text-left text-sm font-medium text-primary"
       >
         <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
-        Last AI mark ({when}){last.awardedMarks !== null && last.outOfMarks !== null ? `: ${last.awardedMarks} of ${last.outOfMarks}` : ''}
+        {tr("Last AI mark (")}{when}){last.awardedMarks !== null && last.outOfMarks !== null ? `: ${last.awardedMarks}${tr(" of ")}${last.outOfMarks}` : ''}
         {open ? <ChevronUp className="ml-auto h-4 w-4" aria-hidden="true" /> : <ChevronDown className="ml-auto h-4 w-4" aria-hidden="true" />}
       </button>
       {open && <div className="mt-2"><AiFeedback verdict={last.aiFeedback} /></div>}
@@ -214,6 +216,7 @@ function ZoomOverlay({
   alt: string;
   onClose: () => void;
 }) {
+  const tr = useTranslations();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -240,7 +243,7 @@ function ZoomOverlay({
         type="button"
         onClick={onClose}
         className="sticky top-2 left-full z-10 mr-2 rounded-full bg-surface/90 p-2 text-primary shadow-overlay"
-        aria-label="Close"
+        aria-label={tr("Close")}
       >
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -290,6 +293,7 @@ function AnswerPanel({
   inkRef: React.RefObject<HandwrittenAnswerHandle | null>;
   hasInk: boolean;
 }) {
+  const tr = useTranslations();
   const answerLetter = question.markScheme?.answerLetter ?? null;
   const [answer, setAnswer] = useState('');
   const [saving, setSaving] = useState(false);
@@ -324,7 +328,7 @@ function AnswerPanel({
         body: JSON.stringify({ questionId: question.id, answer: value, ...(markWith ? { markWith } : {}) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not save your answer');
+      if (!res.ok) throw new Error(data?.error || tr('Could not save your answer'));
       setResult({
         attemptId: data.attempt?.id ?? null,
         isCorrect: data.attempt?.isCorrect ?? null,
@@ -361,7 +365,7 @@ function AnswerPanel({
         body: JSON.stringify({ attemptId: result.attemptId, ...payload }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not save your mark');
+      if (!res.ok) throw new Error(data?.error || tr('Could not save your mark'));
       setResult({
         ...result,
         isCorrect: data.attempt?.isCorrect ?? null,
@@ -386,24 +390,24 @@ function AnswerPanel({
     return (
       <div className="border-t border-subtle px-4 py-3">
         {isCorrect === true && (
-          <p className="text-sm font-medium text-accent-text">Correct.</p>
+          <p className="text-sm font-medium text-accent-text">{tr("Correct.")}</p>
         )}
         {/* Suppressed once marks are on the screen: "Not quite" is the wrong
           * word for 5 out of 6, and the marks say it better. */}
         {aiGraded && awardedMarks !== null && outOfMarks !== null && (
           <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-primary">
             <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            AI mark: {awardedMarks} of {outOfMarks}
+            {tr("AI mark:")} {awardedMarks} {tr("of")} {outOfMarks}
           </p>
         )}
         {ai && <div className="mb-3"><AiFeedback verdict={ai} /></div>}
         {isCorrect === false && awardedMarks === null && (
           <p className="text-sm font-medium text-danger">
-            Not quite.
+            {tr("Not quite.")}
             {correctLetter && (
               <>
                 {' '}
-                The answer is <span className="font-semibold">{correctLetter}</span>.
+                {tr("The answer is")} <span className="font-semibold">{correctLetter}</span>.
               </>
             )}
           </p>
@@ -411,7 +415,7 @@ function AnswerPanel({
         {isCorrect === null && !canAwardMarks && (
           <div className="space-y-2">
             <p className="text-sm text-secondary">
-              Answer saved. Check it against the mark scheme below, then mark it.
+              {tr("Answer saved. Check it against the mark scheme below, then mark it.")}
             </p>
             <div className="flex gap-2">
               <button
@@ -420,7 +424,7 @@ function AnswerPanel({
                 onClick={() => selfMark({ selfMarkedCorrect: true })}
                 className="rounded-md border border-accent px-3 py-1.5 text-sm font-medium text-accent-text hover:bg-accent-subtle disabled:opacity-50"
               >
-                I got it right
+                {tr("I got it right")}
               </button>
               <button
                 type="button"
@@ -428,7 +432,7 @@ function AnswerPanel({
                 onClick={() => selfMark({ selfMarkedCorrect: false })}
                 className="rounded-md border border-strong px-3 py-1.5 text-sm font-medium text-secondary hover:bg-surface-hover disabled:opacity-50"
               >
-                I got it wrong
+                {tr("I got it wrong")}
               </button>
             </div>
           </div>
@@ -436,12 +440,11 @@ function AnswerPanel({
         {canAwardMarks && (
           <div className="space-y-2">
             <p className="text-sm text-secondary">
-              Answer saved. Read the mark scheme below, then award yourself the marks
-              you would have earned.
+              {tr("Answer saved. Read the mark scheme below, then award yourself the marks you would have earned.")}
             </p>
             {/* Every mark, not right/wrong. On a question worth 12 a verdict
               * throws away almost everything marking it taught you. */}
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Marks awarded">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Marks awarded")}>
               {Array.from({ length: total + 1 }, (_, mark) => (
                 <button
                   key={mark}
@@ -454,14 +457,14 @@ function AnswerPanel({
                 </button>
               ))}
               <span className="self-center pl-1 text-xs text-muted">
-                out of {total}
+                {tr("out of")} {total}
               </span>
             </div>
           </div>
         )}
         {!aiGraded && awardedMarks !== null && outOfMarks !== null && (
           <p className="text-sm font-medium text-primary">
-            You awarded yourself {awardedMarks} of {outOfMarks} marks.
+            {tr("You awarded yourself")} {awardedMarks} {tr("of")} {outOfMarks} {tr("marks.")}
           </p>
         )}
         <button
@@ -472,7 +475,7 @@ function AnswerPanel({
           }}
           className="mt-2 text-xs text-accent-text underline hover:no-underline"
         >
-          Try again
+          {tr("Try again")}
         </button>
       </div>
     );
@@ -504,20 +507,20 @@ function AnswerPanel({
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
                 rows={4}
-                placeholder="Type your answer and working."
+                placeholder={tr("Type your answer and working.")}
                 className="w-full rounded-md border border-strong px-3 py-2 text-sm bg-surface text-primary"
               />
               <PhotoAnswerButtons
                 onText={(text) => setAnswer((current) => (current.trim() ? `${current.trim()}\n${text}` : text))}
               />
               {hasInk && (
-                <p className="text-xs text-muted">Your handwritten answer is kept and will be marked with this.</p>
+                <p className="text-xs text-muted">{tr("Your handwritten answer is kept and will be marked with this.")}</p>
               )}
             </>
           ) : (
             <p className="text-xs text-muted">
-              Write on the question above: in its answer boxes, as in the exam, or in the lined space under it.
-              {answer.trim() && ' Your typed answer is kept and will be marked with this.'}
+              {tr("Write on the question above: in its answer boxes, as in the exam, or in the lined space under it.")}
+              {answer.trim() && tr(' Your typed answer is kept and will be marked with this.')}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -529,7 +532,7 @@ function AnswerPanel({
                 className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 {aiMarking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-                {aiMarking ? 'Marking…' : 'Mark with AI'}
+                {aiMarking ? tr('Marking…') : tr('Mark with AI')}
               </button>
             )}
             <button
@@ -540,15 +543,15 @@ function AnswerPanel({
                 ? 'rounded-md border border-strong px-3 py-1.5 text-sm font-medium text-secondary hover:bg-surface-hover disabled:opacity-50'
                 : 'rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50'}
             >
-              {saving && !aiMarking ? 'Saving…' : canAiMark ? 'Mark it myself' : 'Save answer'}
+              {saving && !aiMarking ? tr('Saving…') : canAiMark ? tr('Mark it myself') : tr('Save answer')}
             </button>
           </div>
           {aiMarking && hasInk && (
-            <p className="text-xs text-muted">Reading your handwriting can take up to a minute.</p>
+            <p className="text-xs text-muted">{tr("Reading your handwriting can take up to a minute.")}</p>
           )}
         </div>
       )}
-      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger">{tr(error)}</p>}
     </div>
   );
 }
@@ -568,6 +571,7 @@ function AnswerPanel({
  * telling them.
  */
 function CommandTermPanel({ slugs }: { slugs: string[] }) {
+  const tr = useTranslations();
   const [open, setOpen] = useState(false);
   const terms = slugs.map(commandTerm).filter((term) => term !== null);
   if (!terms.length) return null;
@@ -575,13 +579,13 @@ function CommandTermPanel({ slugs }: { slugs: string[] }) {
   return (
     <div className="border-t border-subtle px-4 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">Asks you to</span>
+        <span className="text-xs text-muted">{tr("Asks you to")}</span>
         {terms.map((term) => (
           <span
             key={term.slug}
             className="rounded-full bg-surface-raised px-2 py-0.5 text-xs font-medium text-secondary"
           >
-            {term.label}
+            {tr.locale === 'en' ? term.label : tr(`Command: ${term.label}`)}
           </span>
         ))}
         <button
@@ -590,15 +594,15 @@ function CommandTermPanel({ slugs }: { slugs: string[] }) {
           aria-expanded={open}
           className="ml-auto text-xs text-muted underline-offset-2 hover:underline"
         >
-          {open ? 'Hide' : 'What earns the marks?'}
+          {open ? tr('Hide') : tr('What earns the marks?')}
         </button>
       </div>
       {open && (
         <ul className="mt-2 space-y-1.5">
           {terms.map((term) => (
             <li key={term.slug} className="text-xs text-secondary">
-              <span className="font-semibold text-primary">{term.label}:</span>{' '}
-              {term.guidance}
+              <span className="font-semibold text-primary">{tr.locale === 'en' ? term.label : tr(`Command: ${term.label}`)}:</span>{' '}
+              {tr(term.guidance)}
             </li>
           ))}
         </ul>
@@ -615,6 +619,7 @@ export default function BankQuestionCard({
   /** Called once an answer has been saved, so the list can mark the row done. */
   onAttempted?: () => void;
 }) {
+  const tr = useTranslations();
   const [showAnswer, setShowAnswer] = useState(false);
   const [zoomed, setZoomed] = useState<'question' | 'markScheme' | 'guidance' | null>(null);
   const [showGuidance, setShowGuidance] = useState(false);
@@ -638,16 +643,16 @@ export default function BankQuestionCard({
             like one. At text-sm it was the same size as the mark count beside
             it and read as another label. */}
         <h2 className="text-base font-semibold text-primary">
-          Question {question.rootNumber}
+          {tr("Question")} {question.rootNumber}
         </h2>
         <div className="flex items-center gap-3 text-xs text-muted">
           {/* The extractor stores 0 for a multiple-choice question it could not
               read a mark total from; "0 marks" is wrong, and the list already
               hides it. A question with a single answer letter is worth one. */}
           {question.totalMarks !== null && question.totalMarks > 0 ? (
-            <span>{question.totalMarks === 1 ? '1 mark' : `${question.totalMarks} marks`}</span>
+            <span>{question.totalMarks === 1 ? tr('1 mark') : `${question.totalMarks}${tr(" marks")}`}</span>
           ) : question.markScheme?.answerLetter ? (
-            <span>1 mark</span>
+            <span>{tr("1 mark")}</span>
           ) : null}
           <button
             type="button"
@@ -658,7 +663,7 @@ export default function BankQuestionCard({
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-surface-hover hover:text-secondary"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Enlarge
+            {tr("Enlarge")}
           </button>
           {/* The whole official mark scheme for this question's sitting, found
               from the paper the question was cut from -- so it is the right
@@ -668,18 +673,18 @@ export default function BankQuestionCard({
             href={`/api/bank/questions/${question.id}/mark-scheme-pdf`}
             target="_blank"
             rel="noopener"
-            title="Open the official mark scheme for this paper"
-            aria-label="Open the official mark scheme PDF for this paper"
+            title={tr("Open the official mark scheme for this paper")}
+            aria-label={tr("Open the official mark scheme PDF for this paper")}
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-surface-hover hover:text-secondary"
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            Mark scheme PDF
+            {tr("Mark scheme PDF")}
           </a>
           {question.pageStart !== null && (
             <span className="tabular-nums">
               {question.pageEnd && question.pageEnd !== question.pageStart
-                ? `pages ${question.pageStart}–${question.pageEnd}`
-                : `page ${question.pageStart}`}
+                ? `${tr("pages ")}${question.pageStart}–${question.pageEnd}`
+                : `${tr("page ")}${question.pageStart}`}
             </span>
           )}
         </div>
@@ -700,7 +705,7 @@ export default function BankQuestionCard({
         ) : (
         <>
         {text && (
-          <div role="tablist" aria-label="How to show this question" className="mb-2 inline-flex rounded-md border border-strong p-0.5 text-xs font-semibold">
+          <div role="tablist" aria-label={tr("How to show this question")} className="mb-2 inline-flex rounded-md border border-strong p-0.5 text-xs font-semibold">
             {(['text', 'scan'] as const).map((mode) => (
               <button
                 key={mode}
@@ -710,7 +715,7 @@ export default function BankQuestionCard({
                 onClick={() => setView(mode)}
                 className={`rounded-md px-2.5 py-1 ${view === mode ? 'bg-accent-subtle text-accent-text' : 'text-secondary hover:bg-surface-hover'}`}
               >
-                {mode === 'text' ? (text.audit === 'clean' ? 'Text' : 'Text (beta)') : 'Original scan'}
+                {mode === 'text' ? (text.audit === 'clean' ? tr('Text') : tr('Text (beta)')) : tr('Original scan')}
               </button>
             ))}
           </div>
@@ -719,7 +724,7 @@ export default function BankQuestionCard({
           <div>
             {text.audit !== 'clean' && (
               <p className="mb-2 rounded-md bg-surface-raised px-3 py-2 text-xs text-muted">
-                This text was read from the scan by a computer and may have missed something. If anything looks missing, check the original scan.
+                {tr("This text was read from the scan by a computer and may have missed something. If anything looks missing, check the original scan.")}
               </p>
             )}
             <div className="text-sm text-primary">
@@ -729,7 +734,7 @@ export default function BankQuestionCard({
         ) : (
           <StripStack
             strips={question.strips}
-            alt={`Question ${question.rootNumber} from the original paper`}
+            alt={`${tr("Question ")}${question.rootNumber}${tr(" from the original paper")}`}
             onZoom={() => setZoomed('question')}
             ask={{ bankQuestionId: question.id, from: 'question' }}
           />
@@ -765,7 +770,7 @@ export default function BankQuestionCard({
             aria-expanded={showAnswer}
             className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-secondary hover:bg-surface-hover"
           >
-            {showAnswer ? 'Hide mark scheme' : 'Show mark scheme'}
+            {showAnswer ? tr('Hide mark scheme') : tr('Show mark scheme')}
             {showAnswer ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
             ) : (
@@ -780,15 +785,15 @@ export default function BankQuestionCard({
                 // answer, the grid only the evidence for it.
                 <div className="space-y-2">
                   <p className="text-sm text-secondary">
-                    Answer:{' '}
+                    {tr("Answer:")}{' '}
                     <span className="font-semibold text-primary">{question.markScheme.answerLetter}</span>
                   </p>
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-muted hover:text-secondary">Show the answer grid from the mark scheme</summary>
+                    <summary className="cursor-pointer text-muted hover:text-secondary">{tr("Show the answer grid from the mark scheme")}</summary>
                     <div className="mt-2">
                       <StripStack
                         strips={question.markScheme.strips}
-                        alt={`Mark scheme for question ${question.rootNumber}`}
+                        alt={`${tr("Mark scheme for question ")}${question.rootNumber}`}
                         onZoom={() => setZoomed('markScheme')}
                         ask={{ bankQuestionId: question.id, from: 'markscheme' }}
                       />
@@ -798,14 +803,14 @@ export default function BankQuestionCard({
               ) : question.markScheme.strips.length > 0 ? (
                 <StripStack
                   strips={question.markScheme.strips}
-                  alt={`Mark scheme for question ${question.rootNumber}`}
+                  alt={`${tr("Mark scheme for question ")}${question.rootNumber}`}
                   onZoom={() => setZoomed('markScheme')}
                   ask={{ bankQuestionId: question.id, from: 'markscheme' }}
                 />
               ) : (
                 // A multiple-choice key is a letter, not an image.
                 <p className="text-sm text-secondary">
-                  Answer:{' '}
+                  {tr("Answer:")}{' '}
                   <span className="font-semibold">{question.markScheme.answerLetter}</span>
                 </p>
               )}
@@ -828,8 +833,7 @@ export default function BankQuestionCard({
       ) && question.guidance && (
         <div className="border-t border-subtle">
           <p className="px-4 pt-3 text-sm text-muted">
-            This question has no answer of its own. The paper&rsquo;s marking
-            guidance is below &mdash; it is not the answer to this question.
+            {tr("This question has no answer of its own. The paper’s marking guidance is below — it is not the answer to this question.")}
           </p>
           <button
             type="button"
@@ -837,7 +841,7 @@ export default function BankQuestionCard({
             aria-expanded={showGuidance}
             className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-secondary hover:bg-surface-hover"
           >
-            {showGuidance ? 'Hide marking guidance for this paper' : 'Show marking guidance for this paper'}
+            {showGuidance ? tr('Hide marking guidance for this paper') : tr('Show marking guidance for this paper')}
             {showGuidance ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
             ) : (
@@ -848,7 +852,7 @@ export default function BankQuestionCard({
             <div className="border-t border-subtle bg-surface-raised p-2 sm:p-4">
               <StripStack
                 strips={question.guidance.strips}
-                alt="Marking guidance for this paper"
+                alt={tr("Marking guidance for this paper")}
                 onZoom={() => setZoomed('guidance')}
                 ask={{ bankQuestionId: question.id, from: 'markscheme' }}
               />
@@ -863,8 +867,7 @@ export default function BankQuestionCard({
       ) && !question.guidance && (
         <div className="border-t border-subtle px-4 py-3">
           <p className="text-sm text-muted">
-            No mark scheme for this question yet. The question paper is complete
-            &mdash; it is the matching scheme that is still being processed.
+            {tr("No mark scheme for this question yet. The question paper is complete — it is the matching scheme that is still being processed.")}
           </p>
         </div>
       )}
@@ -880,10 +883,10 @@ export default function BankQuestionCard({
           }
           alt={
             zoomed === 'question'
-              ? `Question ${question.rootNumber} from the original paper`
+              ? `${tr("Question ")}${question.rootNumber}${tr(" from the original paper")}`
               : zoomed === 'guidance'
-                ? 'Marking guidance for this paper'
-                : `Mark scheme for question ${question.rootNumber}`
+                ? tr('Marking guidance for this paper')
+                : `${tr("Mark scheme for question ")}${question.rootNumber}`
           }
           onClose={() => setZoomed(null)}
         />

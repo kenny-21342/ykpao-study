@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useId } from 'react';
 import type {
@@ -47,6 +48,7 @@ export function Field({
   children: (ids: { id: string; describedBy?: string; invalid: boolean }) => ReactNode;
   className?: string;
 }) {
+  const tr = useTranslations();
   const base = useId();
   const id = `${base}-control`;
   const hintId = hint ? `${base}-hint` : undefined;
@@ -56,7 +58,7 @@ export function Field({
   return (
     <div className={cn('min-w-0', className)}>
       <label htmlFor={id} className="block text-sm font-medium text-primary mb-1.5">
-        {label}
+        {tr(label)}
         {required && (
           <span className="text-danger ml-0.5" aria-hidden="true">
             *
@@ -66,7 +68,7 @@ export function Field({
       {children({ id, describedBy, invalid: Boolean(error) })}
       {error ? (
         <p id={errorId} className="mt-1.5 text-xs text-danger">
-          {error}
+          {tr(error)}
         </p>
       ) : hint ? (
         <p id={hintId} className="mt-1.5 text-xs text-muted">
@@ -131,6 +133,7 @@ export function Checkbox({
   className,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: ReactNode }) {
+  const tr = useTranslations();
   const id = useId();
   return (
     <div className={cn('flex items-start gap-2', className)}>
@@ -141,7 +144,7 @@ export function Checkbox({
         {...rest}
       />
       <label htmlFor={id} className="text-sm text-primary select-none">
-        {label}
+        {tr(label)}
       </label>
     </div>
   );

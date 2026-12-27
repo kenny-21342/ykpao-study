@@ -1,4 +1,5 @@
 'use client';
+import { LanguagePicker, useTranslations } from '@/app/components/Language';
 
 /**
  * The application shell for routes that are real routes rather than tabs of
@@ -21,6 +22,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { GuestActions } from './GuestPreview';
 import { useRouter } from 'next/navigation';
 import { Menu, PanelLeft, PanelLeftClose, Sparkles } from 'lucide-react';
 
@@ -42,9 +45,12 @@ export default function AppChrome({
   active: SidebarSelection;
   children: React.ReactNode;
 }) {
+  const tr = useTranslations();
   const { collapsed, collapsedPreference, toggleCollapsed, mobileOpen, openMobile, closeMobile } =
     useSidebarChrome();
   const router = useRouter();
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
 
   // The tutor lives here as well as in `HomeShell`.
   //
@@ -57,7 +63,7 @@ export default function AppChrome({
   // Two mounts, not one shared instance: these are separate route trees, so
   // they never render together and there is no double toolbar or duplicate
   // conversation. Hoisting it to the root layout instead would put a tutor on
-  // the landing page, /terms and the auth screens, which are signed out.
+  // /terms and the auth screens, which are signed out.
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   // `FloatingAIAssistant.navigate` emits exactly { tab, questionId, view }, so
@@ -107,7 +113,7 @@ export default function AppChrome({
               <button
                 onClick={openMobile}
                 className="rounded-md p-2 transition-colors hover:bg-surface-hover lg:hidden"
-                aria-label="Open navigation"
+                aria-label={tr("Open navigation")}
                 aria-expanded={mobileOpen}
               >
                 <Menu className="h-5 w-5 text-secondary" />
@@ -116,8 +122,8 @@ export default function AppChrome({
               <button
                 onClick={toggleCollapsed}
                 className="hidden rounded-md p-2 transition-colors hover:bg-surface-hover lg:block"
-                aria-label={collapsedPreference ? 'Expand sidebar' : 'Collapse sidebar'}
-                title={collapsedPreference ? 'Show sidebar' : 'Hide sidebar'}
+                aria-label={collapsedPreference ? tr('Expand sidebar') : tr('Collapse sidebar')}
+                title={collapsedPreference ? tr('Show sidebar') : tr('Hide sidebar')}
               >
                 {collapsedPreference ? (
                   <PanelLeft className="h-5 w-5 text-secondary" />
@@ -128,19 +134,21 @@ export default function AppChrome({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              {isAuthenticated && <button
                 onClick={() => setAssistantOpen((open) => !open)}
                 className={`rounded-lg p-2 transition-colors ${
                   assistantOpen ? 'bg-accent text-white' : 'text-secondary hover:bg-surface-hover'
                 }`}
-                title="AI Tutor"
-                aria-label="AI Tutor"
+                title={tr("AI Tutor")}
+                aria-label={tr("AI Tutor")}
                 aria-expanded={assistantOpen}
               >
                 <Sparkles className="h-5 w-5" />
-              </button>
+              </button>}
+              <LanguagePicker />
               <ThemeToggle />
-              <NotificationBell />
+              {status === 'unauthenticated' && <GuestActions />}
+              {isAuthenticated && <NotificationBell />}
             </div>
           </header>
 
@@ -150,7 +158,7 @@ export default function AppChrome({
           <div className="flex-1 overflow-y-auto">{children}</div>
         </div>
 
-        <FloatingAIAssistant isOpen={assistantOpen} onClose={() => setAssistantOpen(false)} />
+        {isAuthenticated && <FloatingAIAssistant isOpen={assistantOpen} onClose={() => setAssistantOpen(false)} />}
       </div>
     </ScreenContextProvider>
   );

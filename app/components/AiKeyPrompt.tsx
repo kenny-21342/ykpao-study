@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ import { Sparkles, X } from 'lucide-react';
 const DISMISSED_KEY = 'ai-key-prompt-dismissed';
 
 export default function AiKeyPrompt() {
+  const tr = useTranslations();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export default function AiKeyPrompt() {
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss this message"
+        aria-label={tr("Dismiss this message")}
         className="absolute top-3 right-3 p-1 rounded-md text-warning hover:text-warning hover:bg-warning-subtle transition"
       >
         <X className="w-4 h-4" />
@@ -86,27 +88,24 @@ export default function AiKeyPrompt() {
         </span>
         <div className="min-w-0">
           <h3 className="font-semibold text-warning">
-            Turn on AI marking
+            {tr("Turn on AI marking")}
           </h3>
           <p className="mt-1 text-sm leading-relaxed text-warning">
-            Written answers are marked against the mark scheme, hints are generated as you
-            work, and mock papers are graded question by question — but all of it needs an
-            AI key, and your account does not have one yet. Add your own, or ask an
-            administrator for shared access.
+            {tr("Written answers are marked against the mark scheme, hints are generated as you work, and mock papers are graded question by question — but all of it needs an AI key, and your account does not have one yet. Add your own, or ask an administrator for shared access.")}
           </p>
           <p className="mt-3 flex flex-wrap items-center gap-4 text-sm">
             <Link
               href="/account"
               className="font-semibold text-warning underline underline-offset-2"
             >
-              Add an API key
+              {tr("Add an API key")}
             </Link>
             <button
               type="button"
               onClick={dismiss}
               className="text-warning hover:text-warning"
             >
-              Not now
+              {tr("Not now")}
             </button>
           </p>
         </div>

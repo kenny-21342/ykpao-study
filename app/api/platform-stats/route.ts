@@ -13,10 +13,6 @@ import { reportError } from '@/lib/error-reporting';
  * connections for every other route, took `/api/health` to 503 with them, and
  * a local script could not connect at all while it ran.
  *
- * Nothing in the app calls it. `LandingPage` queries the database directly so
- * its figures land in the crawled HTML, so the only traffic here comes from
- * outside -- which is exactly the traffic that should not be able to do that.
- *
  * `export const revalidate` does not cache a Route Handler in Next 16 without
  * Cache Components (verified: the route still built as dynamic, and the only
  * effect was the build evaluating it and logging a Prisma error). The
@@ -62,7 +58,7 @@ let cached: { at: number; value: Stats } | null = null;
 let inFlight: Promise<Stats> | null = null;
 
 /**
- * The numbers on the signed-out landing page.
+ * Public platform totals.
  *
  * These are the first claims a stranger sees about the platform, so each one
  * has to survive being checked. Three of the five were previously wrong in a

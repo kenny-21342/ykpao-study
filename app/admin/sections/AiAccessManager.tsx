@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -62,6 +63,7 @@ type AiAccessResponse = {
 };
 
 export default function AiAccessManager() {
+  const tr = useTranslations();
   const [data, setData] = useState<AiAccessResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,11 +86,11 @@ export default function AiAccessManager() {
       const res = await adminFetch<AiAccessResponse>(`/api/admin/ai-access?${params}`);
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load AI access');
+      setError(e instanceof Error ? e.message : tr('Failed to load AI access'));
     } finally {
       setLoading(false);
     }
-  }, [debouncedQ, grantedOnly, page]);
+  }, [debouncedQ, grantedOnly, page, tr]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
@@ -104,7 +106,7 @@ export default function AiAccessManager() {
       setConfirming(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the grant');
+      setError(e instanceof Error ? e.message : tr('Could not change the grant'));
       setConfirming(null);
     } finally {
       setActionLoading(null);
@@ -114,9 +116,9 @@ export default function AiAccessManager() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <header>
-        <h1 className="text-2xl font-bold">AI Access</h1>
+        <h1 className="text-2xl font-bold">{tr("AI Access")}</h1>
         <p className="text-sm text-muted mt-1">
-          Who may spend the platform&apos;s shared AI key instead of their own.
+          {tr("Who may spend the platform's shared AI key instead of their own.")}
         </p>
       </header>
 
@@ -126,14 +128,9 @@ export default function AiAccessManager() {
       <div className="bg-warning-subtle border border-warning-border rounded-lg p-4 flex items-start gap-3">
         <Wallet className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
         <div className="text-sm text-warning space-y-1">
-          <p className="font-semibold">A grant spends your money, not theirs.</p>
+          <p className="font-semibold">{tr("A grant spends your money, not theirs.")}</p>
           <p className="text-[13px] leading-5">
-            Normally every student pays their own AI provider with their own API key.
-            Granting shared access means this account&apos;s tutoring, hints, grading, mock
-            exams and OCR are billed to the platform owner&apos;s account instead. Granted
-            accounts still sit under the monthly per-user spend cap, but that cap is a limit
-            on your bill, not a substitute for one. Grant it for demos and for students who
-            genuinely cannot obtain a key, then revoke it when they no longer need it.
+            {tr("Normally every student pays their own AI provider with their own API key. Granting shared access means this account's tutoring, hints, grading, mock exams and OCR are billed to the platform owner's account instead. Granted accounts still sit under the monthly per-user spend cap, but that cap is a limit on your bill, not a substitute for one. Grant it for demos and for students who genuinely cannot obtain a key, then revoke it when they no longer need it.")}
           </p>
         </div>
       </div>
@@ -145,11 +142,9 @@ export default function AiAccessManager() {
         <div className="bg-warning-subtle border border-warning-border rounded-lg p-4 flex items-start gap-3">
           <Users className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
           <div className="text-sm text-warning space-y-1">
-            <p className="font-semibold">Every signed-in account can use the shared key.</p>
+            <p className="font-semibold">{tr("Every signed-in account can use the shared key.")}</p>
             <p className="text-[13px] leading-5">
-              <code>SHARED_AI_OPEN_TO_ALL</code> is on, so the grants below are not the
-              limit on who spends — they are only who was granted access individually.
-              Turn it off to make this list mean what it looks like.
+              <code>{tr("SHARED_AI_OPEN_TO_ALL")}</code> {tr("is on, so the grants below are not the limit on who spends — they are only who was granted access individually. Turn it off to make this list mean what it looks like.")}
             </p>
           </div>
         </div>
@@ -160,23 +155,20 @@ export default function AiAccessManager() {
         <div className="bg-surface rounded-lg border border-line p-4">
           <div className="flex items-center gap-2 mb-1">
             <Wallet className="w-4 h-4 text-secondary" />
-            <h2 className="font-semibold text-sm">Shared AI budget this month</h2>
+            <h2 className="font-semibold text-sm">{tr("Shared AI budget this month")}</h2>
           </div>
           {data.sharedBudget.limitUsd === null ? (
             <p className="text-[13px] leading-5 text-danger">
-              No platform-wide ceiling is set. <code>AI_MONTHLY_TOTAL_SPEND_LIMIT_USD</code>{' '}
-              is off, so nothing bounds what the shared key can spend this month.
-              {' '}${data.sharedBudget.usedUsd.toFixed(2)} reserved so far.
+              {tr("No platform-wide ceiling is set.")} <code>{tr("AI_MONTHLY_TOTAL_SPEND_LIMIT_USD")}</code>{' '}
+              {tr("is off, so nothing bounds what the shared key can spend this month.")}
+              {' '}${data.sharedBudget.usedUsd.toFixed(2)} {tr("reserved so far.")}
             </p>
           ) : (
             <p className="text-[13px] leading-5 text-muted">
               <span className="font-medium text-secondary">
-                ${data.sharedBudget.usedUsd.toFixed(2)} of ${data.sharedBudget.limitUsd.toFixed(2)}
+                ${data.sharedBudget.usedUsd.toFixed(2)} {tr("of $")}{data.sharedBudget.limitUsd.toFixed(2)}
               </span>{' '}
-              reserved · resets {data.sharedBudget.resetsAt}. When this is reached, AI pauses
-              for everyone on the shared key; students with their own key are unaffected.
-              Reservations are flat per request and never refunded, so this runs ahead of the
-              real bill.
+              {tr("reserved · resets")} {data.sharedBudget.resetsAt}{tr(". When this is reached, AI pauses for everyone on the shared key; students with their own key are unaffected. Reservations are flat per request and never refunded, so this runs ahead of the real bill.")}
             </p>
           )}
         </div>
@@ -186,9 +178,7 @@ export default function AiAccessManager() {
         <div className="bg-danger-subtle border border-danger-border rounded-lg p-4 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
           <p className="text-sm text-danger">
-            No shared server key is configured (<code>SHARED_AI_API_KEY</code>), so a grant
-            would currently do nothing. Existing grants are listed below and take effect as
-            soon as a key is set.
+            {tr("No shared server key is configured (")}<code>{tr("SHARED_AI_API_KEY")}</code>{tr("), so a grant would currently do nothing. Existing grants are listed below and take effect as soon as a key is set.")}
           </p>
         </div>
       )}
@@ -201,8 +191,8 @@ export default function AiAccessManager() {
             <KeyRound className="w-4 h-4 text-secondary" />
             <h2 className="font-semibold text-sm">
               {data.grants.length === 0
-                ? 'Nobody is on the shared key'
-                : `${data.grants.length} account${data.grants.length === 1 ? '' : 's'} currently on the shared key`}
+                ? tr('Nobody is on the shared key')
+                : `${data.grants.length}${tr(" account")}${data.grants.length === 1 || tr.locale !== 'en' ? '' : 's'}${tr(" currently on the shared key")}`}
             </h2>
           </div>
           {data.grants.length > 0 && (
@@ -210,15 +200,14 @@ export default function AiAccessManager() {
               {data.grants.map((g) => (
                 <li key={g.userId} className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium text-secondary">
-                    {g.name ?? 'Unnamed'}
+                    {g.name ?? tr('Unnamed')}
                   </span>
                   <span>{g.email}</span>
-                  {g.grantedAt && <span>· since {new Date(g.grantedAt).toLocaleDateString()}</span>}
-                  {g.grantedBy && <span>· by {g.grantedBy}</span>}
+                  {g.grantedAt && <span>{tr("· since")} {new Date(g.grantedAt).toLocaleDateString(tr.locale)}</span>}
+                  {g.grantedBy && <span>{tr("· by")} {g.grantedBy}</span>}
                   {g.hasOwnKey && (
                     <span className="text-accent-text">
-                      · also has their own key (their key is used first, so this grant costs
-                      you nothing today)
+                      {tr("· also has their own key (their key is used first, so this grant costs you nothing today)")}
                     </span>
                   )}
                 </li>
@@ -236,8 +225,8 @@ export default function AiAccessManager() {
             type="text"
             value={q}
             onChange={(e) => { setQ(e.target.value); setPage(1); }}
-            placeholder="Search by name or email"
-            aria-label="Search users by name or email"
+            placeholder={tr("Search by name or email")}
+            aria-label={tr("Search users by name or email")}
             className="w-full pl-9 pr-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none"
           />
         </div>
@@ -246,8 +235,8 @@ export default function AiAccessManager() {
           onChange={(e) => { setGrantedOnly(e.target.value === 'granted'); setPage(1); }}
           className="px-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none"
         >
-          <option value="all">All users</option>
-          <option value="granted">On the shared key</option>
+          <option value="all">{tr("All users")}</option>
+          <option value="granted">{tr("On the shared key")}</option>
         </select>
       </div>
 
@@ -260,10 +249,10 @@ export default function AiAccessManager() {
               <table className="w-full text-sm">
                 <thead className="bg-surface-raised text-muted text-xs uppercase">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium">User</th>
-                    <th className="text-left px-4 py-3 font-medium">Pays for AI with</th>
-                    <th className="text-left px-4 py-3 font-medium">Grant</th>
-                    <th className="text-right px-4 py-3 font-medium">Actions</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("User")}</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("Pays for AI with")}</th>
+                    <th className="text-left px-4 py-3 font-medium">{tr("Grant")}</th>
+                    <th className="text-right px-4 py-3 font-medium">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-subtle">
@@ -274,9 +263,9 @@ export default function AiAccessManager() {
                           <Avatar name={u.name} image={u.image} />
                           <div className="min-w-0">
                             <p className="font-medium truncate flex items-center gap-1.5">
-                              {u.name ?? 'Unnamed'}
+                              {u.name ?? tr('Unnamed')}
                               {u.effectiveAdmin && <Shield className="w-3.5 h-3.5 text-secondary" />}
-                              {u.banned && <span className="text-[10px] text-danger font-medium">BANNED</span>}
+                              {u.banned && <span className="text-[10px] text-danger font-medium">{tr("BANNED")}</span>}
                             </p>
                             <p className="text-xs text-muted truncate">{u.email}</p>
                           </div>
@@ -289,15 +278,15 @@ export default function AiAccessManager() {
                         {u.sharedKeyAccess ? (
                           <>
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-warning-subtle text-warning font-medium">
-                              <Wallet className="w-3 h-3" /> Billed to you
+                              <Wallet className="w-3 h-3" /> {tr("Billed to you")}
                             </span>
                             <span className="block mt-1 text-muted">
-                              {u.grantedAt ? new Date(u.grantedAt).toLocaleDateString() : 'date unknown'}
-                              {u.grantedBy ? ` · by ${u.grantedBy}` : ''}
+                              {u.grantedAt ? new Date(u.grantedAt).toLocaleDateString(tr.locale) : tr('date unknown')}
+                              {u.grantedBy ? `${tr(" · by ")}${u.grantedBy}` : ''}
                             </span>
                           </>
                         ) : (
-                          <span className="text-muted">None</span>
+                          <span className="text-muted">{tr("None")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -311,7 +300,7 @@ export default function AiAccessManager() {
                               {actionLoading === u.id
                                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 : <X className="w-3.5 h-3.5" />}
-                              Revoke
+                              {tr("Revoke")}
                             </button>
                           ) : (
                             <button
@@ -320,7 +309,7 @@ export default function AiAccessManager() {
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-warning border border-warning-border hover:bg-warning-subtle transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <Wallet className="w-3.5 h-3.5" />
-                              Grant at your expense
+                              {tr("Grant at your expense")}
                             </button>
                           )}
                         </div>
@@ -330,7 +319,7 @@ export default function AiAccessManager() {
                   {data.users.length === 0 && (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted">
-                        No users match this search.
+                        {tr("No users match this search.")}
                       </td>
                     </tr>
                   )}
@@ -342,13 +331,13 @@ export default function AiAccessManager() {
           {/* Pagination */}
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted">
-              {data.users.length} of {data.total} users · Page {data.page} of {data.totalPages}
+              {data.users.length} {tr("of")} {data.total} {tr("users · Page")} {data.page} {tr("of")} {data.totalPages}
             </p>
             <div className="flex gap-1">
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                aria-label="Previous page"
+                aria-label={tr("Previous page")}
                 className="p-2 rounded-md border border-line hover:bg-surface-hover disabled:opacity-30"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -356,7 +345,7 @@ export default function AiAccessManager() {
               <button
                 onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
                 disabled={page >= data.totalPages}
-                aria-label="Next page"
+                aria-label={tr("Next page")}
                 className="p-2 rounded-md border border-line hover:bg-surface-hover disabled:opacity-30"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -379,26 +368,23 @@ export default function AiAccessManager() {
             <div className="flex items-start justify-between mb-3">
               <h3 id="grant-confirm-title" className="font-bold flex items-center gap-2">
                 <Wallet className="w-5 h-5 text-warning" />
-                Bill this student&apos;s AI to you?
+                {tr("Bill this student's AI to you?")}
               </h3>
               <button
                 onClick={() => setConfirming(null)}
-                aria-label="Cancel"
+                aria-label={tr("Cancel")}
                 className="p-1 text-muted hover:text-secondary"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-sm text-secondary">
-              <span className="font-medium">{confirming.name ?? 'This account'}</span>{' '}
-              ({confirming.email}) will be able to use the platform&apos;s shared AI key.
-              Every request they make — tutoring, hints, grading, mock exams — is charged to
-              the platform owner&apos;s provider account, up to the monthly per-user cap.
+              <span className="font-medium">{confirming.name ?? tr('This account')}</span>{' '}
+              ({confirming.email}{tr(") will be able to use the platform's shared AI key. Every request they make — tutoring, hints, grading, mock exams — is charged to the platform owner's provider account, up to the monthly per-user cap.")}
             </p>
             {confirming.hasOwnKey && (
               <p className="mt-3 text-xs text-accent-text">
-                They already have their own key saved. Their own key is always used first, so
-                this grant only starts costing you if they delete it.
+                {tr("They already have their own key saved. Their own key is always used first, so this grant only starts costing you if they delete it.")}
               </p>
             )}
             <div className="mt-5 flex gap-2">
@@ -406,7 +392,7 @@ export default function AiAccessManager() {
                 onClick={() => setConfirming(null)}
                 className="flex-1 py-2.5 rounded-md border border-line text-sm font-medium hover:bg-surface-hover"
               >
-                Cancel
+                {tr("Cancel")}
               </button>
               <button
                 onClick={() => setGrant(confirming, true)}
@@ -416,7 +402,7 @@ export default function AiAccessManager() {
                 {actionLoading === confirming.id
                   ? <Loader2 className="w-4 h-4 animate-spin" />
                   : <Check className="w-4 h-4" />}
-                Grant
+                {tr("Grant")}
               </button>
             </div>
           </div>
@@ -431,11 +417,12 @@ export default function AiAccessManager() {
  * own key first, then a grant, so a student with both costs the owner nothing.
  */
 function PaysWith({ user }: { user: AiAccessUser }) {
+  const tr = useTranslations();
   if (user.hasOwnKey) {
     return (
       <div className="text-xs">
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent-subtle text-accent-text font-medium">
-          <KeyRound className="w-3 h-3" /> Their own key
+          <KeyRound className="w-3 h-3" /> {tr("Their own key")}
         </span>
         {user.textModel && <span className="block mt-1 text-muted truncate">{user.textModel}</span>}
       </div>
@@ -444,11 +431,11 @@ function PaysWith({ user }: { user: AiAccessUser }) {
   if (user.sharedKeyAccess) {
     return (
       <span className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-warning-subtle text-warning font-medium">
-        <Wallet className="w-3 h-3" /> Your shared key
+        <Wallet className="w-3 h-3" /> {tr("Your shared key")}
       </span>
     );
   }
-  return <span className="text-xs text-muted">AI switched off</span>;
+  return <span className="text-xs text-muted">{tr("AI switched off")}</span>;
 }
 
 function Avatar({ name, image }: { name: string | null; image: string | null }) {

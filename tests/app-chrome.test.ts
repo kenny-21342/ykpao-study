@@ -72,6 +72,7 @@ test('the chrome has exactly one scroll container and no title of its own', asyn
  */
 const TAB_VIEWS = [
   'HomeShell.tsx',
+  'GuestPreview.tsx',
   'StudyCoach.tsx',
   // Practice renders BankPractice by default and QuestionsDatabase only when
   // a link names a legacy question, so both are "the Practice screen" and both
@@ -87,7 +88,7 @@ const TAB_VIEWS = [
 ];
 
 /** These render outside the shell and are their own page, so they own an h1. */
-const OUTSIDE_SHELL = ['LandingPage.tsx', 'LegalPage.tsx', 'PaperBrowser.tsx', 'PaperViewer.tsx'];
+const OUTSIDE_SHELL = ['LegalPage.tsx', 'PaperBrowser.tsx', 'PaperViewer.tsx'];
 
 /**
  * A title reaches the page either as a literal <h1> or through <PageHeader>,

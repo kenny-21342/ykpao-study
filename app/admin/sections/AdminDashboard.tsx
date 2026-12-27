@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { Users, FileText, MessageSquare, DollarSign, Activity, TrendingUp, Megaphone } from 'lucide-react';
@@ -17,6 +18,7 @@ type Stats = {
 };
 
 export default function AdminDashboard() {
+  const tr = useTranslations();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,22 +40,22 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <header>
-        <h1 className="text-2xl font-bold">Platform Overview</h1>
-        <p className="text-sm text-muted mt-1">Real-time snapshot of your platform&apos;s health.</p>
+        <h1 className="text-2xl font-bold">{tr("Platform Overview")}</h1>
+        <p className="text-sm text-muted mt-1">{tr("Real-time snapshot of your platform's health.")}</p>
       </header>
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KpiCard icon={Users} label="Total Users" value={stats.users.total.toLocaleString()} sub={`+${stats.users.new7d} this week`} />
-        <KpiCard icon={MessageSquare} label="Content Items" value={(stats.content.threads + stats.content.posts + stats.content.schoolResources).toLocaleString()} sub={`${stats.content.threads} threads`} />
-        <KpiCard icon={Activity} label="AI Requests" value={stats.ai.totalRequests.toLocaleString()} sub={`$${stats.ai.totalCost.toFixed(4)} total`} />
-        <KpiCard icon={Megaphone} label="Active Announcements" value={stats.announcements.active.toLocaleString()} sub={`${stats.announcements.total} total`} />
+        <KpiCard icon={Users} label={tr("Total Users")} value={stats.users.total.toLocaleString()} sub={`+${stats.users.new7d}${tr(" this week")}`} />
+        <KpiCard icon={MessageSquare} label={tr("Content Items")} value={(stats.content.threads + stats.content.posts + stats.content.schoolResources).toLocaleString()} sub={`${stats.content.threads}${tr(" threads")}`} />
+        <KpiCard icon={Activity} label={tr("AI Requests")} value={stats.ai.totalRequests.toLocaleString()} sub={`$${stats.ai.totalCost.toFixed(4)}${tr(" total")}`} />
+        <KpiCard icon={Megaphone} label={tr("Active Announcements")} value={stats.announcements.active.toLocaleString()} sub={`${stats.announcements.total}${tr(" total")}`} />
       </div>
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Signups chart */}
-        <ChartCard title="User Signups (14 days)">
+        <ChartCard title={tr("User Signups (14 days)")}>
           <div className="flex items-end gap-1.5 h-40">
             {stats.charts.signupsByDay.map((s) => (
               // `h-full` is load-bearing, the same way it is on /usage: the bar
@@ -74,7 +76,7 @@ export default function AdminDashboard() {
         </ChartCard>
 
         {/* AI cost by feature */}
-        <ChartCard title="AI Cost by Feature (30d)">
+        <ChartCard title={tr("AI Cost by Feature (30d)")}>
           {stats.charts.usageByFeature.length === 0 ? (
             <Empty />
           ) : (
@@ -90,7 +92,7 @@ export default function AdminDashboard() {
                       <span className="text-[10px] text-white font-medium">${u.cost.toFixed(3)}</span>
                     </div>
                   </div>
-                  <span className="text-xs text-muted w-16 text-right">{u.requests} req</span>
+                  <span className="text-xs text-muted w-16 text-right">{u.requests} {tr("req")}</span>
                 </div>
               ))}
             </div>
@@ -100,15 +102,15 @@ export default function AdminDashboard() {
 
       {/* Detailed breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <InfoCard title="Content Breakdown">
-          <StatRow icon={MessageSquare} label="Discussion Threads" value={stats.content.threads} />
-          <StatRow icon={MessageSquare} label="Discussion Posts" value={stats.content.posts} />
-          <StatRow icon={FileText} label="School Resources" value={stats.content.schoolResources} />
-          <StatRow icon={Activity} label="Mock Exams" value={stats.content.mockExams} />
-          <StatRow icon={TrendingUp} label="Past-Paper Attempts" value={stats.content.pastPaperAttempts} />
+        <InfoCard title={tr("Content Breakdown")}>
+          <StatRow icon={MessageSquare} label={tr("Discussion Threads")} value={stats.content.threads} />
+          <StatRow icon={MessageSquare} label={tr("Discussion Posts")} value={stats.content.posts} />
+          <StatRow icon={FileText} label={tr("School Resources")} value={stats.content.schoolResources} />
+          <StatRow icon={Activity} label={tr("Mock Exams")} value={stats.content.mockExams} />
+          <StatRow icon={TrendingUp} label={tr("Past-Paper Attempts")} value={stats.content.pastPaperAttempts} />
         </InfoCard>
 
-        <InfoCard title="User Roles">
+        <InfoCard title={tr("User Roles")}>
           {stats.charts.roleDistribution.length === 0 ? (
             <Empty />
           ) : (
@@ -117,15 +119,15 @@ export default function AdminDashboard() {
             ))
           )}
           <div className="pt-2 mt-2 border-t border-subtle">
-            <StatRow label="Banned" value={stats.users.banned} />
+            <StatRow label={tr("Banned")} value={stats.users.banned} />
           </div>
         </InfoCard>
 
-        <InfoCard title="AI Usage">
-          <StatRow icon={DollarSign} label="Total Cost" value={`$${stats.ai.totalCost.toFixed(4)}`} />
-          <StatRow icon={Activity} label="Total Requests" value={stats.ai.totalRequests} />
-          <StatRow label="Cost (30d)" value={`$${stats.ai.cost30d.toFixed(4)}`} />
-          <StatRow label="Requests (30d)" value={stats.ai.requests30d} />
+        <InfoCard title={tr("AI Usage")}>
+          <StatRow icon={DollarSign} label={tr("Total Cost")} value={`$${stats.ai.totalCost.toFixed(4)}`} />
+          <StatRow icon={Activity} label={tr("Total Requests")} value={stats.ai.totalRequests} />
+          <StatRow label={tr("Cost (30d)")} value={`$${stats.ai.cost30d.toFixed(4)}`} />
+          <StatRow label={tr("Requests (30d)")} value={stats.ai.requests30d} />
         </InfoCard>
       </div>
     </div>
@@ -135,13 +137,14 @@ export default function AdminDashboard() {
 /* ---------------- shared bits ---------------- */
 
 function KpiCard({ icon: Icon, label, value, sub }: { icon: typeof Users; label: string; value: string; sub: string }) {
+  const tr = useTranslations();
   return (
     <div className="bg-surface rounded-lg border border-line p-4">
       <div className={`w-10 h-10 rounded-md bg-surface-raised flex items-center justify-center mb-3`}>
         <Icon className="w-5 h-5 text-secondary" />
       </div>
       <p className="text-2xl font-bold">{value}</p>
-      <p className="text-xs text-muted mt-0.5">{label}</p>
+      <p className="text-xs text-muted mt-0.5">{tr(label)}</p>
       <p className="text-[10px] text-muted mt-1">{sub}</p>
     </div>
   );
@@ -166,11 +169,12 @@ function InfoCard({ title, children }: { title: string; children: React.ReactNod
 }
 
 function StatRow({ icon: Icon, label, value }: { icon?: typeof Users; label: string; value: number | string }) {
+  const tr = useTranslations();
   return (
     <div className="flex items-center justify-between text-sm">
       <span className="flex items-center gap-2 text-secondary">
         {Icon && <Icon className="w-3.5 h-3.5" />}
-        {label}
+        {tr(label)}
       </span>
       <span className="font-medium">{typeof value === 'number' ? value.toLocaleString() : value}</span>
     </div>
@@ -178,7 +182,8 @@ function StatRow({ icon: Icon, label, value }: { icon?: typeof Users; label: str
 }
 
 function Empty() {
-  return <p className="text-sm text-muted italic py-4 text-center">No data</p>;
+  const tr = useTranslations();
+  return <p className="text-sm text-muted italic py-4 text-center">{tr("No data")}</p>;
 }
 
 export function LoadingSpinner() {
@@ -190,10 +195,11 @@ export function LoadingSpinner() {
 }
 
 export function ErrorBox({ message }: { message: string }) {
+  const tr = useTranslations();
   return (
     <div className="bg-danger-subtle border border-danger-border rounded-lg p-4 text-sm text-danger">
-      <p className="font-medium">Error</p>
-      <p className="mt-1">{message}</p>
+      <p className="font-medium">{tr("Error")}</p>
+      <p className="mt-1">{tr(message).replace(/^Request failed(?= \(\d+\)$)/, tr('Request failed'))}</p>
     </div>
   );
 }

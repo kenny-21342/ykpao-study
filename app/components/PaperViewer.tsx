@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ type PaperResponse = {
 };
 
 export default function PaperViewer({ paperId }: { paperId: number }) {
+  const tr = useTranslations();
   const [data, setData] = useState<PaperResponse | null>(null);
   const [activeId, setActiveId] = useState(paperId);
   /** Documents opened so far: each stays mounted so switching back is instant. */
@@ -54,7 +56,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
     const controller = new AbortController();
     fetch(`/api/papers/${paperId}`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error((await response.json()).error ?? 'Failed to load paper');
+        if (!response.ok) throw new Error((await response.json()).error ?? tr('Failed to load paper'));
         return response.json() as Promise<PaperResponse>;
       })
       .then((payload) => {
@@ -66,7 +68,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
         if (cause.name !== 'AbortError') setError(cause.message);
       });
     return () => controller.abort();
-  }, [paperId]);
+  }, [paperId, tr]);
 
   const toggleSplit = () => {
     setSplit((current) => {
@@ -86,7 +88,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
     const { subjectName, subjectCode, year, sessionLabel, label } = data.instance;
     update({
       tab: 'past-papers',
-      description: `Reading the ${active?.docTypeLabel ?? 'paper'} for ${subjectName} ${year} ${sessionLabel}, ${label}`,
+      description: `${tr("Reading the ")}${active?.docTypeLabel ?? tr('paper')}${tr(" for ")}${subjectName} ${year} ${sessionLabel}, ${label}`,
       data: {
         questionSubject: subjectName,
         // CAIE codes feed RAG filtering; IB slugs are ignored downstream.
@@ -102,11 +104,11 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
     return (
       <div className="mx-auto max-w-3xl p-6">
         <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger">
-          {error}
+          {tr(error)}
         </div>
         <Link href="/papers" className="mt-4 inline-flex items-center gap-1.5 text-sm text-accent-text">
           <ArrowLeft className="h-4 w-4" />
-          Back to past papers
+          {tr("Back to past papers")}
         </Link>
       </div>
     );
@@ -116,7 +118,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-muted">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading paper…
+        {tr("Loading paper…")}
       </div>
     );
   }
@@ -138,18 +140,18 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
         <div className="flex min-w-0 items-center gap-2">
           <Link
             href="/papers"
-            aria-label="Back to past papers"
-            title="Past papers"
+            aria-label={tr("Back to past papers")}
+            title={tr("Past papers")}
             className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-accent-text"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-base font-bold text-primary">
-              {data.instance.subjectName} · {data.instance.label}
+              {data.instance.subjectName} · {data.instance.label.replace(/^Paper /, tr('Paper') + ' ')}
             </h1>
             <p className="truncate text-xs text-muted">
-              {data.curriculum.label} · {data.instance.year} · {data.instance.sessionLabel}
+              {data.curriculum.label} · {data.instance.year} · {tr(data.instance.sessionLabel)}
             </p>
           </div>
         </div>
@@ -160,11 +162,11 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
               type="button"
               onClick={enterFullscreen}
               className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm font-medium text-secondary transition-colors hover:bg-surface-hover"
-              title="Show the paper full screen (Esc to leave)"
-              aria-label="Full screen"
+              title={tr("Show the paper full screen (Esc to leave)")}
+              aria-label={tr("Full screen")}
             >
               <Maximize className="h-4 w-4" />
-              Full screen
+              {tr("Full screen")}
             </button>
           )}
           {canSplit ? (
@@ -179,7 +181,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
               }`}
             >
               <Columns2 className="h-4 w-4" />
-              Side by side
+              {tr("Side by side")}
             </button>
           ) : null}
           <a
@@ -187,7 +189,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
             className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover"
           >
             <Download className="h-4 w-4" />
-            Download
+            {tr("Download")}
           </a>
         </div>
       </div>
@@ -197,13 +199,13 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
           {[questionPaper, markScheme].map((document) => (
             <section key={document.id} className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface">
               <h2 className="flex items-center justify-between border-b border-line px-3 py-1.5 text-sm font-semibold text-primary">
-                {documentLabel(document)}
+                {tr(documentLabel(document))}
                 <a
                   href={`/api/papers/${document.id}/file?download=1`}
                   download={document.filename}
                   className="rounded-md p-1 text-muted hover:bg-surface-hover hover:text-secondary"
-                  title={`Download ${documentLabel(document)}`}
-                  aria-label={`Download ${documentLabel(document)}`}
+                  title={`${tr("Download ")}${tr(documentLabel(document))}`}
+                  aria-label={`${tr("Download ")}${tr(documentLabel(document))}`}
                 >
                   <Download className="h-4 w-4" />
                 </a>
@@ -234,7 +236,7 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
                 : 'border-transparent text-muted hover:text-secondary'
             }`}
           >
-            {documentLabel(document)}
+            {tr(documentLabel(document))}
           </button>
         ))}
       </div>
@@ -244,11 +246,10 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
           <div className="space-y-3 p-6">
             <div className="flex items-center gap-2 text-primary">
               <Music className="h-5 w-5 text-accent-text" />
-              <h2 className="font-semibold">{documentLabel(active)}</h2>
+              <h2 className="font-semibold">{tr(documentLabel(active))}</h2>
             </div>
             <p className="text-sm text-muted">
-              The recording for this listening paper. Play it alongside the question paper and
-              score booklet, which are the other tabs above.
+              {tr("The recording for this listening paper. Play it alongside the question paper and score booklet, which are the other tabs above.")}
             </p>
             {/* preload="metadata" so the duration shows without pulling several
                 megabytes for a track the student may not play. */}
@@ -259,8 +260,8 @@ export default function PaperViewer({ paperId }: { paperId: number }) {
               className="w-full"
               src={`/api/papers/${active.id}/file`}
             >
-              Your browser cannot play audio.{' '}
-              <a href={`/api/papers/${active.id}/file?download=1`}>Download the track instead.</a>
+              {tr("Your browser cannot play audio.")}{' '}
+              <a href={`/api/papers/${active.id}/file?download=1`}>{tr("Download the track instead.")}</a>
             </audio>
           </div>
         ) : null}

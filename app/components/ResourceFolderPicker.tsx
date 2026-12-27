@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { ChevronRight, Folder, FolderPlus, Home, Loader2 } from 'lucide-react';
@@ -14,6 +15,7 @@ export default function ResourceFolderPicker({
   initialBreadcrumb?: Crumb[];
   disabled?: boolean;
 }) {
+  const tr = useTranslations();
   const [breadcrumb, setBreadcrumb] = useState<Crumb[]>(initialBreadcrumb);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [name, setName] = useState('');
@@ -25,12 +27,12 @@ export default function ResourceFolderPicker({
     fetch(`/api/school-resource-folders?parentId=${encodeURIComponent(value ?? '')}`)
       .then(async (response) => {
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error || 'Could not load folders');
+        if (!response.ok) throw new Error(body.error || tr('Could not load folders'));
         if (active) setFolders(body.folders ?? []);
       })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load folders'); });
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : tr('Could not load folders')); });
     return () => { active = false; };
-  }, [value]);
+  }, [tr, value]);
 
   const navigate = (id: string | null, crumbs: Crumb[]) => {
     setBreadcrumb(crumbs);
@@ -49,11 +51,11 @@ export default function ResourceFolderPicker({
         body: JSON.stringify({ name: trimmed, parentId: value }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Could not create folder');
+      if (!response.ok) throw new Error(body.error || tr('Could not create folder'));
       setName('');
       navigate(body.folder.id, [...breadcrumb, { id: body.folder.id, name: body.folder.name }]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not create folder');
+      setError(cause instanceof Error ? cause.message : tr('Could not create folder'));
     } finally {
       setBusy(false);
     }
@@ -62,7 +64,7 @@ export default function ResourceFolderPicker({
   return (
     <div className="rounded-lg border border-line bg-surface-raised p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-1 text-xs">
-        <button type="button" disabled={disabled} onClick={() => navigate(null, [])} className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-surface disabled:opacity-50"><Home className="h-3.5 w-3.5" /> Root</button>
+        <button type="button" disabled={disabled} onClick={() => navigate(null, [])} className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-surface disabled:opacity-50"><Home className="h-3.5 w-3.5" /> {tr("Root")}</button>
         {breadcrumb.map((crumb, index) => (
           <span key={crumb.id} className="inline-flex items-center gap-1">
             <ChevronRight className="h-3 w-3 text-muted" />
@@ -70,7 +72,7 @@ export default function ResourceFolderPicker({
           </span>
         ))}
       </div>
-      <p className="text-xs text-muted">Upload destination: {breadcrumb.length ? breadcrumb.map((c) => c.name).join(' / ') : 'Root'}</p>
+      <p className="text-xs text-muted">{tr("Upload destination:")} {breadcrumb.length ? breadcrumb.map((c) => c.name).join(' / ') : tr('Root')}</p>
       {folders.length > 0 && (
         <div className="max-h-36 overflow-y-auto grid gap-1 sm:grid-cols-2">
           {folders.map((folder) => (
@@ -81,12 +83,12 @@ export default function ResourceFolderPicker({
         </div>
       )}
       <div className="flex gap-2">
-        <input value={name} onChange={(event) => setName(event.target.value)} disabled={disabled || busy} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void create(); } }} placeholder="New folder name" aria-label="New folder name" className="min-w-0 flex-1 rounded-md border border-strong bg-surface px-2 py-1.5 text-sm" />
+        <input value={name} onChange={(event) => setName(event.target.value)} disabled={disabled || busy} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void create(); } }} placeholder={tr("New folder name")} aria-label={tr("New folder name")} className="min-w-0 flex-1 rounded-md border border-strong bg-surface px-2 py-1.5 text-sm" />
         <button type="button" disabled={disabled || busy || !name.trim()} onClick={() => void create()} className="inline-flex items-center gap-1 rounded-md border border-strong px-2 py-1.5 text-sm disabled:opacity-50">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderPlus className="h-4 w-4" />} Create
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderPlus className="h-4 w-4" />} {tr("Create")}
         </button>
       </div>
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p className="text-xs text-danger">{tr(error)}</p>}
     </div>
   );
 }

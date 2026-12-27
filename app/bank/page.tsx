@@ -1,3 +1,4 @@
+import { serverTranslations } from '@/lib/i18n/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FileText } from 'lucide-react';
@@ -8,9 +9,12 @@ import { PageHeader } from '@/app/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Question bank',
-};
+export async function generateMetadata() {
+  const tr = await serverTranslations();
+  return {
+    title: tr('Question bank'),
+  };
+}
 
 const SESSIONS: Record<string, string> = {
   s: 'May/June',
@@ -26,6 +30,7 @@ const SESSIONS: Record<string, string> = {
  * empty branches. It can grow into one once the archive is filled in.
  */
 export default async function BankIndexPage() {
+  const tr = await serverTranslations();
   const user = await getSessionUser();
   if (!user) redirect('/auth/login');
 
@@ -40,16 +45,16 @@ export default async function BankIndexPage() {
             something a student cannot infer -- that these are crops of the real
             paper rather than retyped text. */}
         <PageHeader
-          back={{ href: '/papers', label: 'Past papers' }}
-          title="Question bank"
-          description="Past-paper questions, one at a time, shown as they appear on the paper."
+          back={{ href: '/papers', label: tr('Past papers') }}
+          title={tr("Question bank")}
+          description={tr("Past-paper questions, one at a time, shown as they appear on the paper.")}
         />
 
         <PreviewNotice feature="question-bank" />
 
         {papers.length === 0 ? (
           <p className="rounded-lg border border-line bg-surface p-6 text-sm text-muted">
-            No papers have been published to the bank yet.
+            {tr("No papers have been published to the bank yet.")}
           </p>
         ) : (
           <ul className="divide-y divide-subtle overflow-hidden rounded-lg border border-line bg-surface">
@@ -62,7 +67,7 @@ export default async function BankIndexPage() {
                   <FileText className="h-4 w-4 flex-shrink-0 text-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-primary">
-                      {paper.subject.name} · Paper{' '}
+                      {paper.subject.name} {tr("· Paper")}{' '}
                       {paper.variant ? `${paper.paperNumber}${paper.variant}` : paper.paperNumber}
                     </span>
                     <span className="block text-xs text-muted">

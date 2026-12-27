@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useRef, useState, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { useConfirm } from './useConfirm';
@@ -226,6 +227,7 @@ function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
 
 const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
   ({ width = 800, height = 500, className = '', onSave, onStrokesChange, ruled = false, stylusAware = false, backdrop = null }, ref) => {
+  const tr = useTranslations();
     const backdropHeight = backdrop && backdrop.naturalWidth > 0
       ? Math.round(width * (backdrop.naturalHeight / backdrop.naturalWidth))
       : 0;
@@ -602,15 +604,15 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
         strokesRef.current.length > 0 || textBoxes.length > 0 || bgImage !== null;
       if (hasWork) {
         const ok = await confirm({
-          title: 'Clear the canvas?',
+          title: tr('Clear the canvas?'),
           message:
-            'Everything drawn here is removed. You can bring it back with Redo, but only until you leave the page.',
-          confirmLabel: 'Clear canvas',
+            tr('Everything drawn here is removed. You can bring it back with Redo, but only until you leave the page.'),
+          confirmLabel: tr('Clear canvas'),
         });
         if (!ok) return;
       }
       clearAll();
-    }, [bgImage, clearAll, confirm, textBoxes]);
+    }, [bgImage, clearAll, confirm, textBoxes.length, tr]);
 
     useImperativeHandle(ref, () => ({
       exportDataURL,
@@ -663,13 +665,13 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
         <div className="flex items-center gap-1 mb-2 p-1.5 bg-surface-raised rounded-md border border-line flex-wrap">
           {/* Tool selection */}
           <div className="flex items-center gap-0.5 bg-surface rounded-md p-0.5 border border-line">
-            <ToolButton active={tool === 'pen'} onClick={() => setTool('pen')} title="Pen">
+            <ToolButton active={tool === 'pen'} onClick={() => setTool('pen')} title={tr("Pen")}>
               <Pencil className="w-4 h-4" />
             </ToolButton>
-            <ToolButton active={tool === 'eraser'} onClick={() => setTool('eraser')} title="Eraser">
+            <ToolButton active={tool === 'eraser'} onClick={() => setTool('eraser')} title={tr("Eraser")}>
               <Eraser className="w-4 h-4" />
             </ToolButton>
-            <ToolButton active={tool === 'text'} onClick={() => setTool('text')} title="Text">
+            <ToolButton active={tool === 'text'} onClick={() => setTool('text')} title={tr("Text")}>
               <Type className="w-4 h-4" />
             </ToolButton>
           </div>
@@ -681,7 +683,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
             <button
               onClick={() => setShowColorPicker((s) => !s)}
               className="w-8 h-8 rounded-md border border-strong flex items-center justify-center"
-              title="Color" aria-label="Pen colour" aria-expanded={showColorPicker}
+              title={tr("Color")} aria-label={tr("Pen colour")} aria-expanded={showColorPicker}
               style={{
                 backgroundColor: tool === 'eraser' ? '#fff' : color,
                 // An outline on top of the fill: near-black ink on a dark toolbar
@@ -689,12 +691,12 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
                 boxShadow: 'inset 0 0 0 2px rgba(255,255,255,0.75)',
               }}
             >
-              {tool === 'eraser' && <span className="text-[10px] text-muted">Erase</span>}
+              {tool === 'eraser' && <span className="text-[10px] text-muted">{tr("Erase")}</span>}
             </button>
             {showColorPicker && (
               <div
                 role="listbox"
-                aria-label="Pen colours"
+                aria-label={tr("Pen colours")}
                 className="absolute top-9 left-0 z-10 bg-surface rounded-md shadow-overlay border border-line p-2"
                 // Explicit sizes: the swatches collapsed on top of each other when
                 // the grid shrank to fit its absolutely-positioned container.
@@ -706,7 +708,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
                     type="button"
                     role="option"
                     aria-selected={color === c}
-                    aria-label={`Colour ${c}`}
+                    aria-label={`${tr("Colour ")}${c}`}
                     onClick={() => { setColor(c); setShowColorPicker(false); if (tool === 'eraser') setTool('pen'); }}
                     className="shrink-0 rounded-full"
                     style={{
@@ -731,7 +733,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
                   key={s}
                   onClick={() => setPenSize(s)}
                   type="button"
-                  aria-label={`Pen size ${s}`}
+                  aria-label={`${tr("Pen size ")}${s}`}
                   aria-pressed={penSize === s}
                   className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
                     penSize === s ? 'bg-accent-subtle ring-1 ring-accent' : 'hover:bg-surface-hover'
@@ -751,13 +753,13 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           <Divider />
 
           {/* Undo / Redo */}
-          <ToolButton onClick={undo} title="Undo">
+          <ToolButton onClick={undo} title={tr("Undo")}>
             <Undo2 className="w-4 h-4" />
           </ToolButton>
-          <ToolButton onClick={redo} title="Redo">
+          <ToolButton onClick={redo} title={tr("Redo")}>
             <Redo2 className="w-4 h-4" />
           </ToolButton>
-          <ToolButton onClick={handleClearClick} title="Clear all">
+          <ToolButton onClick={handleClearClick} title={tr("Clear all")}>
             <Trash2 className="w-4 h-4 text-danger" />
           </ToolButton>
 
@@ -767,18 +769,18 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           <button
             type="button"
             onClick={() => cameraInputRef.current?.click()}
-            title="Take a photo of your work" aria-label="Take a photo of your work"
+            title={tr("Take a photo of your work")} aria-label={tr("Take a photo of your work")}
             className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted hover:bg-surface-hover"
           >
-            <Camera className="w-4 h-4" /> <span>Take photo</span>
+            <Camera className="w-4 h-4" /> <span>{tr("Take photo")}</span>
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Upload a photo or image" aria-label="Upload a photo or image"
+            title={tr("Upload a photo or image")} aria-label={tr("Upload a photo or image")}
             className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted hover:bg-surface-hover"
           >
-            <Upload className="w-4 h-4" /> <span>Upload</span>
+            <Upload className="w-4 h-4" /> <span>{tr("Upload")}</span>
           </button>
           {/* `capture` opens the rear camera on phones and tablets; desktops fall back to a file picker. */}
           <input
@@ -809,7 +811,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
               // line, a long way from the tools it belongs with.
               className="sm:ml-auto px-3 py-1.5 text-xs font-semibold bg-accent text-white rounded-md transition-all"
             >
-              Save Drawing
+              {tr("Save Drawing")}
             </button>
           )}
         </div>
@@ -818,18 +820,18 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           <p className="mb-2 text-xs text-muted">
             {penOnly ? (
               <>
-                Pencil mode: only a pen writes, fingers scroll.{' '}
+                {tr("Pencil mode: only a pen writes, fingers scroll.")}{' '}
                 <button type="button" onClick={() => setStylusPreference(false)} className="underline hover:no-underline">
-                  Draw with fingers
+                  {tr("Draw with fingers")}
                 </button>
               </>
             ) : (
-              'Write with a stylus, finger or mouse. With an Apple Pencil, fingers switch to scrolling.'
+              tr('Write with a stylus, finger or mouse. With an Apple Pencil, fingers switch to scrolling.')
             )}
           </p>
         )}
 
-        {photoError && <p role="alert" className="mb-2 text-xs text-danger">{photoError}</p>}
+        {photoError && <p role="alert" className="mb-2 text-xs text-danger">{tr(photoError)}</p>}
 
         {/* Canvas.
             `inline-block` shrink-wraps the canvas's own pixel width, which is
@@ -892,7 +894,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
               value={tb.text}
               onChange={(e) => updateTextBox(tb.id, e.target.value)}
               onBlur={() => commitTextBox(tb.id, tb.text)}
-              placeholder="e.g. Force, angle, or x = 3"
+              placeholder={tr("e.g. Force, angle, or x = 3")}
               className="absolute bg-transparent border border-dashed border-strong rounded-sm p-1 resize-none outline-none focus:border-accent focus:bg-surface"
               style={{
                 left: `${tb.x}px`,

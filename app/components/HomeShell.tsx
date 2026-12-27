@@ -1,10 +1,11 @@
 "use client";
+import { LanguagePicker, useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import GuestPreview, { GuestActions, GuestMaterials, GuestPapers, guestStats, type GuestAnswers } from './GuestPreview';
 import ThemeToggle from './ThemeToggle';
 import {
   parseRoute,
@@ -105,16 +106,23 @@ const formatStat = (value: number | undefined, suffix = '') => {
   return `${new Intl.NumberFormat('en-US').format(value)}${suffix}`;
 };
 
-const formatRelativeActivityTime = (iso: string) => {
+const formatRelativeActivityTime = (iso: string, locale: string) => {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.max(0, Math.floor(diff / 60000));
+  if (locale !== 'en') {
+    const time = new Intl.RelativeTimeFormat(locale);
+    if (m < 60) return time.format(-m, 'minute');
+    if (m < 1440) return time.format(-Math.floor(m / 60), 'hour');
+    return time.format(-Math.floor(m / 1440), 'day');
+  }
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
   return `${Math.floor(h / 24)}d ago`;
 };
 
-export default function SmartEduPlatform() {
+export default function SmartEduPlatform({ guest }: { guest: boolean }) {
+  const tr = useTranslations();
   const { data: session, status } = useSession();
   const [activeTab, setActiveTab] = useState<MainTab>('dashboard');
   const [pendingQuestionId, setPendingQuestionId] = useState<number | null>(null);
@@ -242,9 +250,9 @@ export default function SmartEduPlatform() {
   // fresh object each render would recompute that on every keystroke.
   const practiceShortcut = useMemo(
     () => (bankIsPreview
-      ? { label: 'Past Papers', icon: Library, action: () => openPracticeOrPapers() }
-      : { label: 'Practice', icon: Database, action: () => openPracticeOrPapers() }),
-    [bankIsPreview, openPracticeOrPapers],
+      ? { label: tr('Past Papers'), icon: Library, action: () => openPracticeOrPapers() }
+      : { label: tr('Practice'), icon: Database, action: () => openPracticeOrPapers() }),
+    [bankIsPreview, openPracticeOrPapers, tr],
   );
 
   // Escape closes the mobile navigation drawer.
@@ -287,7 +295,7 @@ export default function SmartEduPlatform() {
   }, [openRoute]);
 
   const user = session?.user;
-  const isAuthenticated = status === 'authenticated';
+  const isAuthenticated = !guest && status === 'authenticated';
   /**
    * NextAuth reports 'loading' until it has resolved the session, and treating
    * that as signed-out is how a signed-in student is shown "Sign in to save
@@ -295,7 +303,8 @@ export default function SmartEduPlatform() {
    * the first seconds of every load. It is what made a working Google login
    * look broken. Anything that says "you are signed out" has to wait for this.
    */
-  const isSessionLoading = status === 'loading';
+  const isSessionLoading = !guest && status === 'loading';
+  const preview = !isAuthenticated && !isSessionLoading;
   // User-customizable background image (fetched from /api/account via session).
   const [bgImage, setBgImage] = useState<string | null>(null);
 
@@ -308,12 +317,8 @@ export default function SmartEduPlatform() {
   // Bumped to force a dashboard refresh (e.g. after onboarding completes).
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // This shell only ever renders for a signed-in user -- `app/page.tsx` decides
-  // that on the server and hands a guest the landing page instead -- so the
-  // public platform totals it used to fetch have moved there, where they are
-  // server-rendered and therefore crawlable.
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [statsError, setStatsError] = useState<string | null>(null);
+  const [personalStats, setStats] = useState<DashboardStats | null>(null);
+  const [personalError, setStatsError] = useState<string | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
@@ -335,7 +340,7 @@ export default function SmartEduPlatform() {
       // overview hides its panel rather than emptying it, and an absent
       // onboarding answer simply does not raise the wizard -- but this one has
       // a zero state that looks like real data, so it has to say so.
-      setStatsError(data ? null : 'Your progress could not be loaded just now.');
+      setStatsError(data ? null : tr('Your progress could not be loaded just now.'));
       if (data) {
         setStats({
           questionsAnswered: data.questionsAnswered ?? 0,
@@ -351,7 +356,7 @@ export default function SmartEduPlatform() {
         setActivity(Array.isArray(data.recentActivity)
           ? data.recentActivity.map((item: Omit<ActivityItem, 'timeLabel'>) => ({
               ...item,
-              timeLabel: formatRelativeActivityTime(item.time),
+              timeLabel: formatRelativeActivityTime(item.time, tr.locale),
             }))
           : []);
       }
@@ -365,7 +370,7 @@ export default function SmartEduPlatform() {
       }
     });
     return () => { cancelled = true; };
-  }, [isAuthenticated, refreshTick]);
+  }, [isAuthenticated, refreshTick, tr]);
 
   // Allow child components (e.g. NotificationBell) to switch tabs without
   // prop drilling a setter through the whole tree.
@@ -437,7 +442,7 @@ export default function SmartEduPlatform() {
     // to read it, so those users were silently bounced to the dashboard with
     // no idea why the link they clicked did nothing.
     if (params.get('admin') === 'forbidden') {
-      toast.error('You need administrator access to open that page.');
+      toast.error(tr('You need administrator access to open that page.'));
       const cleaned = new URLSearchParams(window.location.search);
       cleaned.delete('admin');
       const query = cleaned.toString();
@@ -454,7 +459,7 @@ export default function SmartEduPlatform() {
     const route = parseRoute(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration init, see block comment above
     if (route) applyRoute(route);
-  }, [applyRoute]);
+  }, [applyRoute, tr]);
 
   useEffect(() => {
     if (window.location.pathname === '/' && window.location.hash === '#announcements') {
@@ -462,7 +467,10 @@ export default function SmartEduPlatform() {
     }
   }, []);
 
-  const recentActivity = isAuthenticated && activity.length > 0 ? activity : [];
+  const stats = isAuthenticated ? personalStats : null;
+  const statsError = isAuthenticated ? personalError : null;
+  const recentActivity = isAuthenticated ? activity : [];
+  const [guestAnswers, setGuestAnswers] = useState<GuestAnswers>({});
 
   /**
    * Four figures for the header row. They were four bordered cards, each with
@@ -475,57 +483,59 @@ export default function SmartEduPlatform() {
     value: string;
     hint?: string;
     delta?: { value: string; direction: 'up' | 'down' | 'flat' };
-  }> = [
+  }> = preview ? guestStats : [
     {
-      label: 'Answered',
+      label: tr('Answered'),
       value: formatStat(stats?.questionsAnswered),
       delta: stats
         ? {
-            value: `${stats.weekDelta >= 0 ? '+' : ''}${stats.weekDelta}% this week`,
+            value: `${stats.weekDelta >= 0 ? '+' : ''}${stats.weekDelta}${tr('% this week')}`,
             direction: stats.weekDelta > 0 ? 'up' : stats.weekDelta < 0 ? 'down' : 'flat',
           }
         : undefined,
-      hint: stats ? undefined : 'Loading practice history',
+      hint: stats ? undefined : tr('Loading practice history'),
     },
     {
-      label: 'Accuracy',
+      label: tr('Accuracy'),
       value: formatStat(stats?.accuracy, '%'),
       hint: stats
         ? stats.accuracy >= 80
-          ? 'Great work'
+          ? tr('Great work')
           : stats.accuracy > 0
-            ? 'Keep practicing'
-            : 'Start a session'
-        : 'Loading graded attempts',
+            ? tr('Keep practicing')
+            : tr('Start a session')
+        : tr('Loading graded attempts'),
     },
     {
-      label: 'Streak',
-      value: stats ? `${formatStat(stats.studyStreak)} days` : '...',
+      label: tr('Streak'),
+      value: stats ? `${formatStat(stats.studyStreak)} ${tr("days")}` : '...',
       hint: stats
-        ? stats.studyStreak > 0 ? 'Keep it going' : 'Study today to start'
-        : 'Loading activity days',
+        ? stats.studyStreak > 0 ? tr('Keep it going') : tr('Study today to start')
+        : tr('Loading activity days'),
     },
     {
-      label: 'Hours studied',
-      value: stats ? `${formatStat(stats.hoursStudied)}h` : '...',
+      label: tr('Hours studied'),
+      value: stats ? `${formatStat(stats.hoursStudied)}${tr("h")}` : '...',
       hint: stats
         ? stats.hoursStudied > 0
-          ? `${stats.noteCount} note${stats.noteCount === 1 ? '' : 's'} written`
-          : 'Log a session'
-        : 'Loading study sessions',
+          ? `${stats.noteCount}${tr(" note")}${stats.noteCount === 1 || tr.locale !== 'en' ? '' : 's'}${tr(" written")}`
+          : tr('Log a session')
+        : tr('Loading study sessions'),
     },
   ];
 
   const dashboardFocus = useMemo(() => {
     if (!isAuthenticated) {
       return {
-        title: 'Sign in to save your progress',
-        body: 'Use one account for planning, practice, and materials.',
-        primaryLabel: 'Sign in',
-        primaryHref: '/auth/login',
+        title: tr('Practise with real IGCSE questions'),
+        body: tr('Check your answer instantly. Sign in to save your progress.'),
+        primaryLabel: tr('Open practice'),
+        primaryAction: () => openRoute({ tab: 'practice' }),
         shortcuts: [
-          practiceShortcut,
-          { label: 'Materials', icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
+          { label: tr('Practice'), icon: Database, action: () => openRoute({ tab: 'practice' }) },
+          { label: tr('Past Papers'), icon: Library, action: () => router.push('/papers') },
+          { label: tr('Mock exams'), icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
+          { label: tr('Materials'), icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
         ],
       };
     }
@@ -537,15 +547,15 @@ export default function SmartEduPlatform() {
 
     if (dueReviews > 0) {
       return {
-        title: 'Review due cards',
-        body: `${dueReviews} review item${dueReviews === 1 ? '' : 's'} are waiting.`,
-        primaryLabel: 'Open review',
+        title: tr('Review due cards'),
+        body: `${dueReviews}${tr(" review item")}${dueReviews === 1 || tr.locale !== 'en' ? '' : 's'}${tr(" are waiting.")}`,
+        primaryLabel: tr('Open review'),
         primaryAction: () => openRoute({ tab: 'study', studyView: 'review' }),
         shortcuts: [
-          { label: 'Study', icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
+          { label: tr('Study'), icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
           practiceShortcut,
-          { label: 'Materials', icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
-          { label: 'Mock exams', icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
+          { label: tr('Materials'), icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
+          { label: tr('Mock exams'), icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
         ],
       };
     }
@@ -553,15 +563,15 @@ export default function SmartEduPlatform() {
     if (overdueTask || todayTask) {
       const task = overdueTask ?? todayTask;
       return {
-        title: overdueTask ? 'Finish an overdue task' : 'Continue today\'s plan',
-        body: `${task?.title} · ${task?.subject} · ${task?.durationMinutes} min`,
-        primaryLabel: 'Open study',
+        title: overdueTask ? tr('Finish an overdue task') : tr('Continue today\'s plan'),
+        body: `${task?.title} · ${task?.subject} · ${task?.durationMinutes}${tr(" min")}`,
+        primaryLabel: tr('Open study'),
         primaryAction: () => openRoute({ tab: 'study', studyView: 'today' }),
         shortcuts: [
-          { label: 'Study', icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
+          { label: tr('Study'), icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
           practiceShortcut,
-          { label: 'Materials', icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
-          { label: 'Mock exams', icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
+          { label: tr('Materials'), icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
+          { label: tr('Mock exams'), icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
         ],
       };
     }
@@ -571,32 +581,32 @@ export default function SmartEduPlatform() {
     // makes, and the one least worth making right now.
     if (nextQuestion && !bankIsPreview) {
       return {
-        title: 'Practice your weakest topic',
+        title: tr('Practice your weakest topic'),
         body: `${nextQuestion.topic} · ${nextQuestion.subject}`,
-        primaryLabel: 'Open question',
+        primaryLabel: tr('Open question'),
         primaryAction: () => openRoute({ tab: 'practice', questionId: nextQuestion.questionId, practiceMode: 'practice' }),
         shortcuts: [
-          { label: 'Study', icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'plan' }) },
+          { label: tr('Study'), icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'plan' }) },
           practiceShortcut,
-          { label: 'Materials', icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
-          { label: 'Mock exams', icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
+          { label: tr('Materials'), icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
+          { label: tr('Mock exams'), icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
         ],
       };
     }
 
     return {
-      title: 'Choose a starting point',
-      body: 'Plan, practice, review, or open your materials.',
-      primaryLabel: 'Open study',
+      title: tr('Choose a starting point'),
+      body: tr('Plan, practice, review, or open your materials.'),
+      primaryLabel: tr('Open study'),
       primaryAction: () => openRoute({ tab: 'study', studyView: 'today' }),
       shortcuts: [
-        { label: 'Study', icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
+        { label: tr('Study'), icon: Brain, action: () => openRoute({ tab: 'study', studyView: 'today' }) },
         practiceShortcut,
-        { label: 'Materials', icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
-        { label: 'Mock exams', icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
+        { label: tr('Materials'), icon: Layers3, action: () => openRoute({ tab: 'materials' }) },
+        { label: tr('Mock exams'), icon: ClipboardList, action: () => openRoute({ tab: 'mock-exams' }) },
       ],
     };
-  }, [isAuthenticated, learningOverview, openRoute, practiceShortcut, bankIsPreview]);
+  }, [isAuthenticated, learningOverview?.dueReviews, learningOverview?.overdueTasks, learningOverview?.todayTasks, learningOverview?.adaptiveQueue, bankIsPreview, tr, practiceShortcut, openRoute, router]);
 
   // Collapsing is a desktop-only affordance. While the mobile drawer is open
   // it is always shown expanded, so the labels don't stay `sr-only` inside a
@@ -631,6 +641,7 @@ export default function SmartEduPlatform() {
       <SidebarScrim open={isMobileNavOpen} onClose={() => closeMobile()} />
 
       <AppSidebar
+        guest={preview}
         active={activeTab}
         collapsed={sidebarCollapsed}
         mobileOpen={isMobileNavOpen}
@@ -659,13 +670,13 @@ export default function SmartEduPlatform() {
             the notifications menu inside it can only rise above the page if
             the bar itself does. Without it, any later translucent panel in
             the page painted over the open menu. */}
-        <header className="relative z-30 flex items-center justify-between px-6 py-4 border-b border-line bg-surface/80 backdrop-blur-xl">
-          <div className="flex items-center space-x-4">
+        <header className="relative z-30 flex items-center justify-between px-2 sm:px-6 py-4 border-b border-line bg-surface/80 backdrop-blur-xl">
+          <div className="flex items-center gap-1 sm:gap-3">
             {/* Mobile: open the navigation drawer. */}
             <button
               onClick={() => openMobile()}
               className="p-2 hover:bg-surface-hover rounded-md transition-colors lg:hidden"
-              aria-label="Open navigation"
+              aria-label={tr("Open navigation")}
               aria-expanded={isMobileNavOpen}
             >
               <Menu className="w-5 h-5 text-secondary" />
@@ -675,8 +686,8 @@ export default function SmartEduPlatform() {
             <button
               onClick={toggleCollapsed}
               className="hidden p-2 hover:bg-surface-hover rounded-md transition-colors lg:block"
-              aria-label={isMainSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={isMainSidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+              aria-label={isMainSidebarCollapsed ? tr('Expand sidebar') : tr('Collapse sidebar')}
+              title={isMainSidebarCollapsed ? tr('Show sidebar') : tr('Hide sidebar')}
             >
               {isMainSidebarCollapsed ? (
                 <PanelLeft className="w-5 h-5 text-secondary" />
@@ -693,20 +704,22 @@ export default function SmartEduPlatform() {
               * where you are; the bar carries navigation and actions.
               */}
           </div>
-          <div className="flex items-center space-x-4">
-            <button
+          <div className="flex items-center gap-1 sm:gap-3">
+            {isAuthenticated && <button
               onClick={() => setIsAIAssistantOpen(!isAIAssistantOpen)}
               className={`p-2.5 rounded-lg transition-all duration-200 ${
                 isAIAssistantOpen
                   ? 'bg-accent text-white'
                   : 'text-secondary hover:bg-surface-hover'
               }`}
-              title="AI Tutor" aria-label="AI Tutor" data-tour="ai-tutor"
+              title={tr("AI Tutor")} aria-label={tr("AI Tutor")} data-tour="ai-tutor"
             >
               <Sparkles className="w-5 h-5" />
-            </button>
+            </button>}
+            <LanguagePicker />
             <ThemeToggle />
-            <NotificationBell />
+            {preview && <GuestActions />}
+            {isAuthenticated && <NotificationBell />}
           </div>
         </header>
 
@@ -736,11 +749,11 @@ export default function SmartEduPlatform() {
                     {/* "Back" only once there is something to come back to:
                         a first visit (nothing answered, no activity) is a
                         welcome, not a return. */}
-                    {`${stats && stats.questionsAnswered === 0 && activity.length === 0 ? 'Welcome' : 'Welcome back'}${
-                      isSessionLoading ? '' : `, ${user?.name?.split(' ')[0] ?? 'Student'}`
-                    }!`}
+                    {preview ? tr('Welcome to YKPao Study') : `${stats && stats.questionsAnswered === 0 && activity.length === 0 ? tr('Welcome') : tr('Welcome back')}${
+                      isSessionLoading ? '' : `${tr.locale === 'en' ? ', ' : '，'}${user?.name?.split(' ')[0] ?? tr('Student')}`
+                    }${tr.locale === 'en' ? '!' : '！'}`}
                   </h1>
-                  <p className="mt-1 text-sm text-secondary">One next step, then the next.</p>
+                  <p className="mt-1 text-sm text-secondary">{preview ? tr('Available without an account') : tr('One next step, then the next.')}</p>
                 </div>
               </div>
 
@@ -752,7 +765,7 @@ export default function SmartEduPlatform() {
                     key={card.label}
                     label={card.label}
                     value={card.value}
-                    hint={card.hint}
+                    hint={tr(card.hint)}
                     delta={card.delta}
                   />
                 ))}
@@ -767,16 +780,16 @@ export default function SmartEduPlatform() {
                   directly above it are wrong. */}
               {statsError ? (
                 <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning">
-                  <span>{statsError} The figures above are not your real totals.</span>
+                  <span>{tr(statsError)} {tr("The figures above are not your real totals.")}</span>
                   <button
                     type="button"
                     onClick={() => setRefreshTick((n) => n + 1)}
                     className="font-semibold underline underline-offset-2"
                   >
-                    Try again
+                    {tr("Try again")}
                   </button>
                 </div>
-              ) : (
+              ) : isAuthenticated && (
                 <>
                   <AnnouncementBanner />
                   <AiKeyPrompt />
@@ -786,12 +799,12 @@ export default function SmartEduPlatform() {
               <section className="rounded-lg border border-line bg-surface p-5 md:p-6">
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                   <div className="max-w-2xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Next step</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">{tr("Next step")}</p>
                     <h2 className="mt-2 text-2xl font-bold text-primary">
-                      {isSessionLoading ? 'Getting your dashboard ready…' : dashboardFocus.title}
+                      {isSessionLoading ? tr('Getting your dashboard ready…') : dashboardFocus.title}
                     </h2>
                     <p className="mt-2 text-sm text-secondary">
-                      {isSessionLoading ? 'One moment.' : dashboardFocus.body}
+                      {isSessionLoading ? tr('One moment.') : dashboardFocus.body}
                     </p>
                     {/* The pill row that used to sit here said the same three
                         things as the nudge buttons at the foot of this card --
@@ -801,15 +814,7 @@ export default function SmartEduPlatform() {
                         they are the ones that went. */}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {isSessionLoading ? null : dashboardFocus.primaryHref ? (
-                      <Link
-                        href={dashboardFocus.primaryHref}
-                        className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
-                      >
-                        {dashboardFocus.primaryLabel}
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    ) : (
+                    {isSessionLoading ? null : (
                       <button
                         onClick={dashboardFocus.primaryAction}
                         className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
@@ -832,7 +837,7 @@ export default function SmartEduPlatform() {
                       >
                         <span className="inline-flex items-center gap-2">
                           <Icon className="h-4 w-4 text-accent-text" />
-                          {shortcut.label}
+                          {tr(shortcut.label)}
                         </span>
                         <ArrowRight className="h-4 w-4 text-muted" />
                       </button>
@@ -842,7 +847,7 @@ export default function SmartEduPlatform() {
                 {stats?.nudges && stats.nudges.length > 0 && (
                   <div
                     className="mt-4 flex flex-wrap gap-2 border-t border-subtle pt-4"
-                    aria-label="Study updates"
+                    aria-label={tr("Study updates")}
                   >
                     {stats.nudges.map((nudge) => (
                       <button
@@ -856,7 +861,7 @@ export default function SmartEduPlatform() {
                         }
                         className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-xs font-semibold text-secondary transition-colors hover:border-accent-border hover:bg-accent-subtle"
                       >
-                        {nudge.label}
+                        {tr(nudge.label)}
                         <ArrowRight className="h-3.5 w-3.5 text-muted" />
                       </button>
                     ))}
@@ -873,64 +878,79 @@ export default function SmartEduPlatform() {
               )}
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
-                <section className="rounded-lg border border-line bg-surface p-6">
-                  <div className="mb-5 flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-lg font-bold text-primary">Recent activity</h2>
-                      <p className="mt-1 text-xs text-muted">Keep the streak moving from here.</p>
-                    </div>
-                    <button
-                      onClick={() => openPracticeOrPapers()}
-                      className="inline-flex items-center gap-2 text-sm font-medium text-accent-text hover:text-accent-text"
-                    >
-                      {practiceShortcut.label}
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="space-y-3">
-                    {recentActivity.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface-raised py-12 text-muted">
-                        <BookMarked className="h-10 w-10 opacity-40" />
-                        <p className="mt-3 text-sm font-medium">No activity yet</p>
-                        <p className="mt-1 text-xs">{bankIsPreview ? 'Open a past paper to get started.' : 'Answer a few questions to fill this in.'}</p>
-                      </div>
-                    ) : (
-                      recentActivity.map((a, idx) => (
+                {preview ? (
+                  <>
+                    <GuestPapers />
+                    <GuestMaterials />
+                  </>
+                ) : (
+                  <>
+                    <section className="rounded-lg border border-line bg-surface p-6">
+                      <div className="mb-5 flex items-center justify-between gap-3">
+                        <div>
+                          <h2 className="text-lg font-bold text-primary">{tr("Recent activity")}</h2>
+                          <p className="mt-1 text-xs text-muted">{tr("Keep the streak moving from here.")}</p>
+                        </div>
                         <button
-                          key={idx}
-                          onClick={() => openRoute({ tab: 'practice', practiceMode: 'browse' })}
-                          className="flex w-full items-center justify-between gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 text-left transition-colors hover:border-accent-border hover:bg-accent-subtle"
+                          onClick={() => openPracticeOrPapers()}
+                          className="inline-flex items-center gap-2 text-sm font-medium text-accent-text hover:text-accent-text"
                         >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-raised text-secondary">
-                              <BookMarked className="h-5 w-5" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-primary">{a.subject}</p>
-                              <p className="truncate text-sm text-secondary">{a.questions} question{a.questions === 1 ? '' : 's'}{a.accuracy === null ? ' · not marked yet' : ` · ${a.accuracy}% accuracy`}</p>
-                            </div>
-                          </div>
-                          <span className="text-xs text-muted">{a.timeLabel}</span>
+                          {tr(practiceShortcut.label)}
+                          <ArrowRight className="h-4 w-4" />
                         </button>
-                      ))
-                    )}
-                  </div>
-                </section>
+                      </div>
+                      <div className="space-y-3">
+                        {recentActivity.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface-raised py-12 text-muted">
+                            <BookMarked className="h-10 w-10 opacity-40" />
+                            <p className="mt-3 text-sm font-medium">{tr("No activity yet")}</p>
+                            <p className="mt-1 text-xs">{bankIsPreview ? tr('Open a past paper to get started.') : tr('Answer a few questions to fill this in.')}</p>
+                          </div>
+                        ) : (
+                          recentActivity.map((a, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => openRoute({ tab: 'practice', practiceMode: 'browse' })}
+                              className="flex w-full items-center justify-between gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 text-left transition-colors hover:border-accent-border hover:bg-accent-subtle"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-raised text-secondary">
+                                  <BookMarked className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate font-semibold text-primary">{a.subject}</p>
+                                  <p className="truncate text-sm text-secondary">{a.questions} {tr("question")}{a.questions === 1 || tr.locale !== 'en' ? '' : 's'}{a.accuracy === null ? tr(' · not marked yet') : ` · ${a.accuracy}${tr("% accuracy")}`}</p>
+                                </div>
+                              </div>
+                              <span className="text-xs text-muted">{a.timeLabel}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </section>
 
-                <div className="space-y-6">
-                  {isAuthenticated && (
-                    <TodaysTen
-                      onOpenQuestion={(bankQuestionId) =>
-                        openRoute({ tab: 'practice', bankQuestionId, practiceMode: 'practice' })}
-                    />
-                  )}
-                  <DailyChallenge />
-                </div>
+                    <div className="space-y-6">
+                      {isAuthenticated && (
+                        <TodaysTen
+                          onOpenQuestion={(bankQuestionId) =>
+                            openRoute({ tab: 'practice', bankQuestionId, practiceMode: 'practice' })}
+                        />
+                      )}
+                      {isAuthenticated && <DailyChallenge />}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </main>
         )}
 
+        {preview && activeTab !== 'dashboard' && (activeTab === 'practice'
+          ? <GuestPreview tab="practice" answers={guestAnswers} onAnswer={setGuestAnswers} />
+          : <GuestPreview key={activeTab} tab={activeTab} />
+        )}
+
+        {isAuthenticated && <>
         {/* VIEW 1: Study */}
         {activeTab === 'study' && (
           <StudyCoach
@@ -1005,17 +1025,18 @@ export default function SmartEduPlatform() {
           />
         )}
 
+        </>}
         </div>
       </div>
 
       {/* Floating AI Assistant */}
-      <FloatingAIAssistant
+      {isAuthenticated && <FloatingAIAssistant
         isOpen={isAIAssistantOpen}
         onClose={() => setIsAIAssistantOpen(false)}
-      />
+      />}
 
       {/* First-login onboarding wizard */}
-      {showOnboarding && (
+      {isAuthenticated && showOnboarding && (
         <OnboardingWizard
           onComplete={() => {
             setShowOnboarding(false);
@@ -1030,7 +1051,7 @@ export default function SmartEduPlatform() {
       )}
 
       {/* Guided walkthrough of the shell, once per account. */}
-      {showTour && !showOnboarding && <ProductTour onFinish={() => setShowTour(false)} />}
+      {isAuthenticated && showTour && !showOnboarding && <ProductTour onFinish={() => setShowTour(false)} />}
     </div>
     </ScreenContextProvider>
   );

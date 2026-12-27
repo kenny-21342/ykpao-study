@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTabActive } from './useTabActive';
@@ -35,17 +36,24 @@ const TYPE_META: Record<string, { icon: typeof Bell; tint: string }> = {
   discussion_mention: { icon: AtSign, tint: 'bg-surface-raised text-secondary' },
 };
 
-function fmtRelative(iso: string) {
+function fmtRelative(iso: string, locale: string) {
   const d = new Date(iso);
   const diffMs = Date.now() - d.getTime();
   const diffMin = Math.floor(diffMs / 60000);
   const diffHr = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHr / 24);
+  if (locale !== 'en' && diffDay < 7) {
+    if (diffMin < 1) return locale === 'zh-Hant' ? '剛剛' : '刚刚';
+    const time = new Intl.RelativeTimeFormat(locale);
+    if (diffMin < 60) return time.format(-diffMin, 'minute');
+    if (diffHr < 24) return time.format(-diffHr, 'hour');
+    return time.format(-diffDay, 'day');
+  }
   if (diffMin < 1) return 'just now';
   if (diffMin < 60) return `${diffMin}m ago`;
   if (diffHr < 24) return `${diffHr}h ago`;
   if (diffDay < 7) return `${diffDay}d ago`;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 function stripHtml(html: string): string {
@@ -70,6 +78,7 @@ function normalizeNotificationUrl(url: string | null): string | null {
 }
 
 export default function NotificationBell() {
+  const tr = useTranslations();
   const { status } = useSession();
   const isAuthenticated = status === 'authenticated';
   // Hidden or abandoned tabs stop talking to the server entirely.
@@ -235,8 +244,8 @@ export default function NotificationBell() {
         ref={buttonRef}
         onClick={onOpen}
         className="relative p-2.5 text-secondary hover:bg-surface-hover rounded-lg transition-all duration-200"
-        title="Notifications"
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+        title={tr("Notifications")}
+        aria-label={`${tr("Notifications")}${unreadCount > 0 ? ` (${unreadCount}${tr(" unread)")}` : ''}`}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
@@ -254,10 +263,10 @@ export default function NotificationBell() {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-subtle">
             <h3 className="text-sm font-bold text-primary">
-              Notifications
+              {tr("Notifications")}
               {unreadCount > 0 && (
                 <span className="ml-2 text-xs font-medium text-muted">
-                  {unreadCount} unread
+                  {unreadCount} {tr("unread")}
                 </span>
               )}
             </h3>
@@ -267,9 +276,9 @@ export default function NotificationBell() {
                   onClick={markAllRead}
                   disabled={markingAll}
                   className="text-xs font-medium text-accent-text hover:underline disabled:opacity-50"
-                  title="Mark all as read" aria-label="Mark all as read"
+                  title={tr("Mark all as read")} aria-label={tr("Mark all as read")}
                 >
-                  {markingAll ? 'Marking…' : 'Mark all read'}
+                  {markingAll ? tr('Marking…') : tr('Mark all read')}
                 </button>
               )}
               <button
@@ -285,13 +294,13 @@ export default function NotificationBell() {
           <div className="flex-1 overflow-y-auto">
             {loading && notifications.length === 0 ? (
               <div className="flex items-center justify-center py-10 text-muted">
-                <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading…
+                <Loader2 className="w-5 h-5 animate-spin mr-2" /> {tr("Loading…")}
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-12 px-6 text-center">
                 <Bell className="w-8 h-8 mx-auto text-muted mb-2" />
-                <p className="text-sm font-medium text-muted">All caught up</p>
-                <p className="text-xs text-muted mt-0.5">You have no notifications yet.</p>
+                <p className="text-sm font-medium text-muted">{tr("All caught up")}</p>
+                <p className="text-xs text-muted mt-0.5">{tr("You have no notifications yet.")}</p>
               </div>
             ) : (
               <ul className="divide-y divide-subtle">
@@ -341,14 +350,14 @@ export default function NotificationBell() {
                               {stripHtml(n.body)}
                             </p>
                           )}
-                          <p className="text-[11px] text-muted mt-1">{fmtRelative(n.createdAt)}</p>
+                          <p className="text-[11px] text-muted mt-1">{fmtRelative(n.createdAt, tr.locale)}</p>
                         </div>
 
                         {/* Unread dot */}
                         {!n.read && (
                           <span
                             className="mt-1 w-2 h-2 bg-accent rounded-full flex-shrink-0"
-                            aria-label="Unread"
+                            aria-label={tr("Unread")}
                           />
                         )}
                       </a>
@@ -371,7 +380,7 @@ export default function NotificationBell() {
                 }}
                 className="text-xs font-medium text-muted hover:text-secondary"
               >
-                Go to discussions
+                {tr("Go to discussions")}
               </button>
             </div>
           )}

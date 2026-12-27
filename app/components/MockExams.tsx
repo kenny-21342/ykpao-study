@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
@@ -248,10 +249,10 @@ const STATUS_META: Record<ExamStatus, { label: string; tone: BadgeTone }> = {
 
 const DIFFICULTY_OPTIONS = ['mixed', 'easy', 'medium', 'hard'] as const;
 
-function fmtDate(iso: string | null) {
+function fmtDate(iso: string | null, locale: string) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function fmtTime(totalSeconds: number) {
@@ -282,6 +283,7 @@ export default function MockExams({
    */
   initialSubjectCode?: string | null;
 } = {}) {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const [view, setView] = useState<View>(
     initialSubjectCode ? { name: 'configure' } : { name: 'list' },
@@ -296,15 +298,15 @@ export default function MockExams({
     setListError(null);
     try {
       const res = await fetch('/api/mock-exams?page=1&limit=50');
-      if (!res.ok) throw new Error('Failed to load exams');
+      if (!res.ok) throw new Error(tr('Failed to load exams'));
       const data = await res.json();
       setExams(data.exams ?? []);
     } catch (e) {
-      setListError(e instanceof Error ? e.message : 'Failed to load exams');
+      setListError(e instanceof Error ? e.message : tr('Failed to load exams'));
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     if (view.name === 'list') {
@@ -359,11 +361,11 @@ export default function MockExams({
     scored.reduce((acc, e) => acc + (e.score ?? 0) / (e.totalMarks || 1), 0) / scored.length * 100,
   );
   const summary = exams.length === 0 ? undefined : [
-    `${exams.length} ${exams.length === 1 ? 'paper' : 'papers'}`,
-    completed.length > 0 ? `${completed.length} completed` : null,
+    `${exams.length} ${tr(exams.length === 1 ? 'paper' : 'papers')}`,
+    completed.length > 0 ? `${completed.length} ${tr('completed')}` : null,
     exams.filter((e) => e.status === 'in_progress').length > 0
-      ? `${exams.filter((e) => e.status === 'in_progress').length} in progress` : null,
-    average === null ? null : `${average}% average`,
+      ? `${exams.filter((e) => e.status === 'in_progress').length} ${tr('in progress')}` : null,
+    average === null ? null : `${average}% ${tr('average')}`,
   ].filter(Boolean).join(' · ');
 
   return (
@@ -371,7 +373,7 @@ export default function MockExams({
       <div className="max-w-6xl mx-auto space-y-6">
         <PreviewNotice feature="mock-exams" />
         <PageHeader
-          title="Mock Exams"
+          title={tr("Mock Exams")}
           /*
            * The four stat tiles that were here are one line now.
            *
@@ -388,7 +390,7 @@ export default function MockExams({
           description={summary}
           actions={
             <Button variant="primary" onClick={() => setView({ name: 'configure' })} icon={Plus}>
-              New Mock Exam
+              {tr("New Mock Exam")}
             </Button>
           }
         />
@@ -396,7 +398,7 @@ export default function MockExams({
         {/* List */}
         {loadingList && exams.length === 0 ? (
           <div className="flex items-center justify-center py-16 text-muted">
-            <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading exams…
+            <Loader2 className="w-6 h-6 animate-spin mr-2" /> {tr("Loading exams…")}
           </div>
         ) : listError ? (
           <ErrorBanner message={listError} onRetry={refreshList} />
@@ -418,19 +420,19 @@ export default function MockExams({
                 exam={exam}
                 onDelete={async () => {
                   const ok = await confirm({
-                    title: 'Delete this mock exam?',
-                    message: `"${exam.title}" and every answer and mark on it will be removed. This cannot be undone.`,
-                    confirmLabel: 'Delete exam',
+                    title: tr('Delete this mock exam?'),
+                    message: `"${exam.title}${tr("\" and every answer and mark on it will be removed. This cannot be undone.")}`,
+                    confirmLabel: tr('Delete exam'),
                   });
                   if (!ok) return;
                   try {
                     const res = await fetch(`/api/mock-exams/${exam.id}`, { method: 'DELETE' });
-                  if (!res.ok) throw new Error('Failed to delete');
+                  if (!res.ok) throw new Error(tr('Failed to delete'));
                   refreshList();
                 } catch (e) {
                     setNotice({
-                      title: 'Delete failed',
-                      message: e instanceof Error ? e.message : 'The mock exam could not be deleted.',
+                      title: tr('Delete failed'),
+                      message: e instanceof Error ? e.message : tr('The mock exam could not be deleted.'),
                       tone: 'error',
                     });
                 }
@@ -460,21 +462,21 @@ export default function MockExams({
 
 // --------------------------- Subcomponents: list ---------------------------
 function EmptyState({ onCreate }: { onCreate: () => void }) {
+  const tr = useTranslations();
   return (
     <div className="bg-surface rounded-lg border border-dashed border-strong p-12 text-center">
       <div className="w-16 h-16 mx-auto rounded-lg bg-accent flex items-center justify-center mb-4">
         <Sparkles className="w-8 h-8 text-white" />
       </div>
-      <h3 className="text-lg font-bold text-primary">No mock exams yet</h3>
+      <h3 className="text-lg font-bold text-primary">{tr("No mock exams yet")}</h3>
       <p className="text-sm text-muted mt-1 max-w-md mx-auto">
-        Create your first mock exam. Pick a subject and a mark total —
-        we&apos;ll assemble a paper from real past-paper questions.
+        {tr("Create your first mock exam. Pick a subject and a mark total — we'll assemble a paper from real past-paper questions.")}
       </p>
       <button
         onClick={onCreate}
         className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 bg-accent text-white rounded-lg font-semibold transition-all"
       >
-        <Plus className="w-5 h-5" /> Generate a Mock Exam
+        <Plus className="w-5 h-5" /> {tr("Generate a Mock Exam")}
       </button>
     </div>
   );
@@ -520,6 +522,7 @@ function ExamCard({
   onViewResults: () => void;
   onDelete: () => void;
 }) {
+  const tr = useTranslations();
   const meta = STATUS_META[exam.status];
   const [pdfBusy, setPdfBusy] = useState(false);
   const downloadPdf = async () => {
@@ -527,7 +530,7 @@ function ExamCard({
     try {
       await downloadExamPdf(exam);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not build the PDF');
+      toast.error(error instanceof Error ? error.message : tr('Could not build the PDF'));
     } finally {
       setPdfBusy(false);
     }
@@ -562,12 +565,12 @@ function ExamCard({
           <h3 className="text-lg font-semibold tracking-tight text-primary truncate">
             {exam.title}
           </h3>
-          <Badge tone={meta.tone}>{meta.label}</Badge>
+          <Badge tone={meta.tone}>{tr(meta.label)}</Badge>
         </div>
         <p className="mt-1 text-sm text-secondary">{detail}</p>
         <p className="mt-0.5 text-xs text-muted">
-          Created {fmtDate(exam.createdAt)}
-          {pct !== null && ` · scored ${Math.round(exam.score ?? 0)} of ${exam.totalMarks}`}
+          {tr("Created")} {fmtDate(exam.createdAt, tr.locale)}
+          {pct !== null && `${tr(" · scored ")}${Math.round(exam.score ?? 0)}${tr(" of ")}${exam.totalMarks}`}
         </p>
       </div>
 
@@ -599,15 +602,15 @@ function ExamCard({
         )}
         {exam.status === 'failed' ? (
           <span className="text-xs text-danger max-w-[16rem] text-right">
-            {exam.generationError ?? 'This paper could not be generated.'}
+            {exam.generationError ?? tr('This paper could not be generated.')}
           </span>
         ) : exam.status === 'generating' ? (
-          <span className="text-xs text-muted">Still building…</span>
+          <span className="text-xs text-muted">{tr("Still building…")}</span>
         ) : exam.status === 'completed' ? (
-          <Button variant="secondary" size="sm" onClick={onViewResults}>View results</Button>
+          <Button variant="secondary" size="sm" onClick={onViewResults}>{tr("View results")}</Button>
         ) : (
           <Button variant="primary" size="sm" onClick={onOpen} icon={Play}>
-            {exam.status === 'in_progress' ? 'Resume' : 'Start'}
+            {exam.status === 'in_progress' ? tr('Resume') : tr('Start')}
           </Button>
         )}
         {exam.status !== 'failed' && exam.status !== 'generating' && exam.questionCount > 0 && (
@@ -615,7 +618,7 @@ function ExamCard({
             onClick={() => void downloadPdf()}
             disabled={pdfBusy}
             className="p-2 text-muted hover:text-primary hover:bg-surface-hover rounded-md transition-colors disabled:opacity-60"
-            title="Download as PDF" aria-label={`Download ${exam.title} as PDF`}
+            title={tr("Download as PDF")} aria-label={`${tr("Download ")}${exam.title}${tr(" as PDF")}`}
           >
             {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           </button>
@@ -623,7 +626,7 @@ function ExamCard({
         <button
           onClick={onDelete}
           className="p-2 text-muted hover:text-danger hover:bg-danger-subtle rounded-md transition-colors"
-          title="Delete" aria-label={`Delete ${exam.title}`}
+          title={tr("Delete")} aria-label={`${tr("Delete ")}${exam.title}`}
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -633,14 +636,15 @@ function ExamCard({
 }
 
 function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const tr = useTranslations();
   return (
     <div className="bg-danger-subtle border border-danger-border rounded-lg p-5 flex items-start gap-3">
       <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
       <div className="flex-1">
-        <p className="text-sm font-semibold text-danger">{message}</p>
+        <p className="text-sm font-semibold text-danger">{tr(message)}</p>
         {onRetry && (
           <button onClick={onRetry} className="mt-2 text-sm text-danger underline">
-            Try again
+            {tr("Try again")}
           </button>
         )}
       </div>
@@ -709,6 +713,7 @@ function ConfigureView({
   onCancel: () => void;
   onGenerated: (id: string) => void;
 }) {
+  const tr = useTranslations();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loadingFilters, setLoadingFilters] = useState(true);
 
@@ -747,7 +752,7 @@ function ConfigureView({
         // app/api/mock-exams/subjects/route.ts. The old source listed every
         // subject with a paper, which is how 0606 got offered and then refused.
         const res = await fetch('/api/mock-exams/subjects');
-        if (!res.ok) throw new Error('Failed to load subjects');
+        if (!res.ok) throw new Error(tr('Failed to load subjects'));
         const data = await res.json();
         if (cancelled) return;
         setSubjects(data.subjects ?? []);
@@ -769,7 +774,7 @@ function ConfigureView({
           setSubjectCode(requested?.code ?? data.subjects[0].code);
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load subjects');
+        if (!cancelled) setError(e instanceof Error ? e.message : tr('Failed to load subjects'));
       } finally {
         if (!cancelled) setLoadingFilters(false);
       }
@@ -883,10 +888,10 @@ function ConfigureView({
       });
       const data = await res.json();
       // A predicted paper streams: its status is 200 and a failure is in the body.
-      if (!res.ok || data.error || !data.exam) throw new Error(data.error || 'Failed to generate exam');
+      if (!res.ok || data.error || !data.exam) throw new Error(data.error || tr('Failed to generate exam'));
       onGenerated(data.exam.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate exam');
+      setError(e instanceof Error ? e.message : tr('Failed to generate exam'));
       setGenerating(false);
     }
   };
@@ -903,13 +908,13 @@ function ConfigureView({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h2 className="text-2xl font-bold text-primary">Generate a Mock Exam</h2>
+            <h2 className="text-2xl font-bold text-primary">{tr("Generate a Mock Exam")}</h2>
             <p className="text-sm text-muted">
               {mode === 'predicted'
                 ? curatedPrediction
-                  ? 'A paper shaped after the structure of your subject\u2019s real past papers, with the questions chosen for you.'
-                  : 'A paper shaped after the structure of your subject\u2019s real past papers \u2014 same mark total, same length, same spread of question sizes.'
-                : 'Questions are drawn from the bank to match your mark total. No wait \u2014 the paper is ready as soon as you press the button.'}
+                  ? tr('A paper shaped after the structure of your subject\u2019s real past papers, with the questions chosen for you.')
+                  : tr('A paper shaped after the structure of your subject\u2019s real past papers \u2014 same mark total, same length, same spread of question sizes.')
+                : tr('Questions are drawn from the bank to match your mark total. No wait \u2014 the paper is ready as soon as you press the button.')}
             </p>
           </div>
         </div>
@@ -918,22 +923,22 @@ function ConfigureView({
 
         {/* Wizard steps indicator */}
         <div className="flex items-center gap-2 text-sm">
-          <StepDot n={1} label="Configure" active />
+          <StepDot n={1} label={tr("Configure")} active />
           <div className="flex-1 h-px bg-surface-active" />
-          <StepDot n={2} label="Generate" />
+          <StepDot n={2} label={tr("Generate")} />
           <div className="flex-1 h-px bg-surface-active" />
-          <StepDot n={3} label="Take Exam" />
+          <StepDot n={3} label={tr("Take Exam")} />
         </div>
 
         {/* Form card */}
         <div className="bg-surface rounded-lg border border-line p-6 space-y-5">
           {loadingFilters ? (
             <div className="flex items-center justify-center py-10 text-muted">
-              <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading subjects…
+              <Loader2 className="w-5 h-5 animate-spin mr-2" /> {tr("Loading subjects…")}
             </div>
           ) : (
             <>
-              <Field label="Paper type">
+              <Field label={tr("Paper type")}>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -944,7 +949,7 @@ function ConfigureView({
                         : 'bg-surface text-secondary border-strong hover:border-accent'
                     }`}
                   >
-                    Mock exam
+                    {tr("Mock exam")}
                   </button>
                   <button
                     type="button"
@@ -955,33 +960,31 @@ function ConfigureView({
                         : 'bg-surface text-secondary border-strong hover:border-strong'
                     }`}
                   >
-                    Predicted paper
+                    {tr("Predicted paper")}
                   </button>
                 </div>
                 <p className="text-xs text-muted mt-1">
-                  Predicted papers use the question bank plus observed paper structure and mark schemes.
+                  {tr("Predicted papers use the question bank plus observed paper structure and mark schemes.")}
                 </p>
               </Field>
 
-              <Field label="Exam title (optional)">
+              <Field label={tr("Exam title (optional)")}>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Paper 2 mechanics refresher"
+                  placeholder={tr("e.g. Paper 2 mechanics refresher")}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary focus:ring-2 focus:ring-ring/25 focus:border-transparent outline-none"
                 />
               </Field>
 
-              <Field label="Subject" required>
+              <Field label={tr("Subject")} required>
                 {subjects.length === 0 ? (
                   // Rather than an empty dropdown above a dead button. This is
                   // reachable: a student may be enrolled only in subjects whose
                   // mark schemes have not been linked yet.
                   <p className="text-sm text-muted">
-                    None of your subjects have marked questions in the bank yet, so a
-                    paper cannot be assembled. Browse the question bank in Practice
-                    in the meantime.
+                    {tr("None of your subjects have marked questions in the bank yet, so a paper cannot be assembled. Browse the question bank in Practice in the meantime.")}
                   </p>
                 ) : (
                   <select
@@ -1002,7 +1005,7 @@ function ConfigureView({
                   takes its topics from the custom form, and nothing drawn by
                   query is steered by difficulty yet. */}
               {showPredictionSteering && (
-              <Field label="Difficulty">
+              <Field label={tr("Difficulty")}>
                 <div className="grid grid-cols-4 gap-2">
                   {DIFFICULTY_OPTIONS.map((d) => (
                     <button
@@ -1023,7 +1026,7 @@ function ConfigureView({
               )}
 
               {formats.length > 0 && (
-                <Field label="Paper">
+                <Field label={tr("Paper")}>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {formats.map((format) => (
                       <button
@@ -1038,7 +1041,7 @@ function ConfigureView({
                         }`}
                       >
                         <span className="block text-sm font-semibold">
-                          Paper {format.paperNumber}
+                          {tr("Paper")} {format.paperNumber}
                           {showLevels && format.level && <span className="font-medium"> · {levelLabel(format.level)}</span>}
                         </span>
                         {/* The board's name where there is one. It is what the
@@ -1050,7 +1053,7 @@ function ConfigureView({
                           </span>
                         )}
                         <span className={`block text-xs ${isSelected(format) ? 'text-white/80' : 'text-muted'}`}>
-                          {format.totalMarks} marks
+                          {format.totalMarks} {tr("marks")}
                           {shortDuration(format.minutes) ? ` · ${shortDuration(format.minutes)}` : ''}
                         </span>
                       </button>
@@ -1064,28 +1067,27 @@ function ConfigureView({
                           : 'bg-surface text-secondary border-strong hover:border-accent'
                       }`}
                     >
-                      <span className="block text-sm font-semibold">Custom</span>
+                      <span className="block text-sm font-semibold">{tr("Custom")}</span>
                       <span className={`block text-xs ${paperNumber === null ? 'text-white/80' : 'text-muted'}`}>
-                        {mode === 'mock' ? 'Your own papers and topics' : 'Choose your own mark total'}
+                        {mode === 'mock' ? tr('Your own papers and topics') : tr('Choose your own mark total')}
                       </span>
                     </button>
                   </div>
                   {selectedFormat && (
                     <p className="mt-2 text-xs text-muted">
-                      {selectedFormat.questionCount} {selectedFormat.style === 'mcq' ? 'multiple-choice questions' : 'questions'}
-                      {' '}worth {selectedFormat.totalMarks} marks
-                      {selectedFormat.minutes ? ` in ${shortDuration(selectedFormat.minutes)}` : ''}, drawn from
-                      different past papers and laid out like the
-                      {' '}{selectedFormat.papersObserved} real sittings this shape was measured from.
+                      {selectedFormat.questionCount} {selectedFormat.style === 'mcq' ? tr('multiple-choice questions') : tr('questions')}
+                      {' '}{tr("worth")} {selectedFormat.totalMarks} {tr("marks")}
+                      {selectedFormat.minutes ? `${tr(" in ")}${shortDuration(selectedFormat.minutes)}` : ''}{tr(", drawn from different past papers and laid out like the")}
+                      {' '}{selectedFormat.papersObserved} {tr("real sittings this shape was measured from.")}
                       {/* Saying where the total comes from matters: it is the
                           board's figure, so it matches the real cover, while
                           the question count is ours. */}
                       {selectedFormat.marksAreOfficial && (
                         <>
-                          {' '}The mark total and timing are
+                          {' '}{tr("The mark total and timing are")}
                           {selectedFormat.officialSource === 'ib-paper-cover'
-                            ? ' the ones printed on the real IB paper.'
-                            : ' the ones in the Cambridge syllabus.'}
+                            ? tr(' the ones printed on the real IB paper.')
+                            : tr(' the ones in the Cambridge syllabus.')}
                         </>
                       )}
                     </p>
@@ -1095,7 +1097,7 @@ function ConfigureView({
 
               {formatsLoading && (
                 <p className="flex items-center gap-2 text-sm text-muted">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading papers…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {tr("Loading papers…")}
                 </p>
               )}
               {isCustom && !formatsLoading && subjectCode && <CustomPaperBuilder paper={custom} />}
@@ -1106,7 +1108,7 @@ function ConfigureView({
                     chosen -- a Paper 4 is 70 marks because that is what a
                     Paper 4 is, and a slider beside it would imply otherwise. */}
                 {paperNumber === null && (
-                <Field label={`Total marks: ${totalMarks}`}>
+                <Field label={`${tr("Total marks: ")}${totalMarks}`}>
                   <input
                     type="range"
                     min={20}
@@ -1128,13 +1130,13 @@ function ConfigureView({
                     rule as the mark total above: a Paper 1 is sat in 45 minutes
                     because that is what a Paper 1 is. */}
                 {selectedFormat?.minutes ? (
-                  <Field label="Duration">
+                  <Field label={tr("Duration")}>
                     <p className="text-sm text-secondary">
-                      {shortDuration(selectedFormat.minutes)}, as the real paper is timed.
+                      {shortDuration(selectedFormat.minutes)}{tr(", as the real paper is timed.")}
                     </p>
                   </Field>
                 ) : (
-                  <Field label={`Duration: ${durationMinutes} min`}>
+                  <Field label={`${tr("Duration: ")}${durationMinutes}${tr(" min")}`}>
                     <input
                       type="range"
                       min={30}
@@ -1153,16 +1155,16 @@ function ConfigureView({
               )}
 
               {showPredictionSteering && (
-                <Field label="Topics (comma-separated, optional)">
+                <Field label={tr("Topics (comma-separated, optional)")}>
                   <input
                     type="text"
                     value={topicsRaw}
                     onChange={(e) => setTopicsRaw(e.target.value)}
-                    placeholder="e.g. kinematics, forces, momentum"
+                    placeholder={tr("e.g. kinematics, forces, momentum")}
                     className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary focus:ring-2 focus:ring-ring/25 focus:border-transparent outline-none"
                   />
                   <p className="text-xs text-muted mt-1">
-                    Leave blank to sample across the whole subject.
+                    {tr("Leave blank to sample across the whole subject.")}
                   </p>
                 </Field>
               )}
@@ -1179,7 +1181,7 @@ function ConfigureView({
             disabled={generating}
             className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-50"
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           <button
             onClick={handleGenerate}
@@ -1188,11 +1190,11 @@ function ConfigureView({
           >
             {generating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Generating…
+                <Loader2 className="w-4 h-4 animate-spin" /> {tr("Generating…")}
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> {mode === 'predicted' ? 'Generate Predicted Paper' : isCustom && custom.unread ? 'Read my description' : 'Generate Exam'}
+                <Sparkles className="w-4 h-4" /> {mode === 'predicted' ? tr('Generate Predicted Paper') : isCustom && custom.unread ? tr('Read my description') : tr('Generate Exam')}
               </>
             )}
           </button>
@@ -1203,8 +1205,8 @@ function ConfigureView({
             <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />
             <span>
               {mode === 'predicted' && curatedPrediction
-                ? 'Reading your subject\u2019s past papers, choosing questions, and writing the marking guidance. This usually takes 10\u201330 seconds.'
-                : 'Measuring your subject\u2019s past papers and drawing questions to match.'}
+                ? tr('Reading your subject\u2019s past papers, choosing questions, and writing the marking guidance. This usually takes 10\u201330 seconds.')
+                : tr('Measuring your subject\u2019s past papers and drawing questions to match.')}
             </span>
           </div>
         )}
@@ -1214,10 +1216,11 @@ function ConfigureView({
 }
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  const tr = useTranslations();
   return (
     <label className="block">
       <span className="block text-sm font-medium text-secondary mb-1.5">
-        {label} {required && <span className="text-danger">*</span>}
+        {tr(label)} {required && <span className="text-danger">*</span>}
       </span>
       {children}
     </label>
@@ -1225,6 +1228,7 @@ function Field({ label, required, children }: { label: string; required?: boolea
 }
 
 function StepDot({ n, label, active, done }: { n: number; label: string; active?: boolean; done?: boolean }) {
+  const tr = useTranslations();
   return (
     <div className="flex items-center gap-2">
       <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
@@ -1237,7 +1241,7 @@ function StepDot({ n, label, active, done }: { n: number; label: string; active?
         {done ? <CheckCircle2 className="w-4 h-4" /> : n}
       </div>
       <span className={`text-xs font-medium ${active ? 'text-primary' : 'text-muted'}`}>
-        {label}
+        {tr(label)}
       </span>
     </div>
   );
@@ -1246,6 +1250,7 @@ function StepDot({ n, label, active, done }: { n: number; label: string; active?
 // Take Exam view (timer + per-question answer inputs)
 // ===================================================================
 function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit: () => void; onSubmitted: (id: string) => void }) {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const [exam, setExam] = useState<ExamDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1441,7 +1446,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
         body: JSON.stringify({ answers, images }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to submit exam');
+      if (!res.ok) throw new Error(data.error || tr('Failed to submit exam'));
       // The paper is saved either way. When AI marking is off, multiple choice
       // is still marked from its key and everything else comes back unmarked
       // with the mark scheme attached -- say so, or a half-marked paper reads
@@ -1454,9 +1459,9 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
           (
             <span>
               {data.aiNotice ??
-                'Your paper was saved. AI marking is off for your account, so written answers are unmarked — compare them against the mark scheme.'}{' '}
+                tr('Your paper was saved. AI marking is off for your account, so written answers are unmarked — compare them against the mark scheme.')}{' '}
               <Link href="/account" className="font-semibold underline underline-offset-2">
-                Add an API key
+                {tr("Add an API key")}
               </Link>
             </span>
           ),
@@ -1465,7 +1470,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
       }
       onSubmitted(examId);
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Failed to submit exam');
+      setSubmitError(e instanceof Error ? e.message : tr('Failed to submit exam'));
       setSubmitting(false);
       submittedRef.current = false;
     }
@@ -1509,14 +1514,14 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center text-muted">
-        <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading exam…
+        <Loader2 className="w-6 h-6 animate-spin mr-2" /> {tr("Loading exam…")}
       </div>
     );
   }
   if (error || !exam) {
     return (
       <div className="h-full p-8">
-        <ErrorBanner message={error ?? 'Exam not found'} onRetry={onExit} />
+        <ErrorBanner message={error ?? tr('Exam not found')} onRetry={onExit} />
       </div>
     );
   }
@@ -1525,16 +1530,15 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
     return (
       <div className="h-full flex flex-col items-center justify-center gap-3 p-8 text-center">
         <Loader2 className="w-7 h-7 animate-spin text-accent-text" />
-        <p className="text-lg font-semibold text-primary">Building your paper…</p>
+        <p className="text-lg font-semibold text-primary">{tr("Building your paper…")}</p>
         <p className="max-w-sm text-sm text-secondary">
-          Choosing questions from the bank. This usually takes under a minute, and
-          the timer does not start until the paper is ready.
+          {tr("Choosing questions from the bank. This usually takes under a minute, and the timer does not start until the paper is ready.")}
         </p>
         <button
           onClick={onExit}
           className="mt-2 rounded-lg border border-strong px-4 py-2 text-sm font-medium text-secondary transition-colors hover:bg-surface-hover"
         >
-          Back to exams
+          {tr("Back to exams")}
         </button>
       </div>
     );
@@ -1554,15 +1558,15 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
       const data = await readUploadResult(res);
       setImages((prev) => ({ ...prev, [itemId]: data.fileUrl }));
-      toast.success('Photo attached');
+      toast.success(tr('Photo attached'));
     } catch (uploadError) {
       // Swallowing this mid-exam was the worst case in the app: the student
       // photographs their working, nothing appears, and they have no idea
       // whether it was saved.
       toast.error(
         uploadError instanceof Error && uploadError.message
-          ? `Photo upload failed: ${uploadError.message}`
-          : 'Photo upload failed. Your typed answer is still saved — try again or type your working.',
+          ? `${tr("Photo upload failed: ")}${uploadError.message}`
+          : tr('Photo upload failed. Your typed answer is still saved — try again or type your working.'),
       );
     }
   };
@@ -1578,7 +1582,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
         body: JSON.stringify({ image: imageUrl }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Transcription failed');
+      if (!res.ok) throw new Error(data.error || tr('Transcription failed'));
       const transcript = (data.text || '').trim();
       if (transcript) {
         setAnswers((prev) => {
@@ -1589,13 +1593,13 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
       } else {
         // A successful call that read nothing is not the same as a failure,
         // but it still needs saying — otherwise the button just does nothing.
-        toast('Nothing readable was found in that photo. Try a clearer, straighter shot.');
+        toast(tr('Nothing readable was found in that photo. Try a clearer, straighter shot.'));
       }
     } catch (ocrError) {
       toast.error(
         ocrError instanceof Error && ocrError.message
-          ? `Transcription failed: ${ocrError.message}`
-          : 'Transcription failed. Your photo is still attached — you can type your answer instead.',
+          ? `${tr("Transcription failed: ")}${ocrError.message}`
+          : tr('Transcription failed. Your photo is still attached — you can type your answer instead.'),
       );
     }
     setOcrLoading(null);
@@ -1614,10 +1618,10 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
               // autosave and the SSE connection until the student noticed the
               // OS dialog and dismissed it -- mid-exam.
               const ok = await confirm({
-                title: 'Leave the exam?',
+                title: tr('Leave the exam?'),
                 message:
-                  'Your answers are saved and you can resume later, but the timer keeps running while you are away.',
-                confirmLabel: 'Save and leave',
+                  tr('Your answers are saved and you can resume later, but the timer keeps running while you are away.'),
+                confirmLabel: tr('Save and leave'),
                 destructive: false,
               });
               if (!ok) return;
@@ -1625,14 +1629,14 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
               onExit();
             }}
             className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-md transition-colors"
-            title="Save & exit exam" aria-label="Save & exit exam"
+            title={tr("Save & exit exam")} aria-label={tr("Save & exit exam")}
           >
             <X className="w-5 h-5" />
           </button>
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-primary truncate">{exam.title}</h2>
             <p className="text-xs text-muted">
-              {exam.subjectCode ?? 'Exam'} • {totalItems} questions • {exam.totalMarks} marks
+              {exam.subjectCode ?? tr('Exam')} • {totalItems} {tr("questions •")} {exam.totalMarks} {tr("marks")}
             </p>
             {exam.description && (
               <p className="text-[11px] text-muted mt-1 line-clamp-2">{exam.description}</p>
@@ -1653,7 +1657,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
               navigates to it hears the time on demand. */}
           <div
             role="timer"
-            aria-label={timeLow ? 'Time remaining, running low' : 'Time remaining'}
+            aria-label={timeLow ? tr('Time remaining, running low') : tr('Time remaining')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono text-sm font-semibold tabular-nums ${
               timeLow
                 ? 'bg-danger-subtle text-danger border border-danger-border motion-safe:animate-pulse'
@@ -1664,10 +1668,10 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
             {secondsLeft !== null ? fmtTime(secondsLeft) : '—'}
           </div>
           <span className="text-xs text-muted hidden md:inline">
-            {answeredCount}/{totalItems} answered
+            {answeredCount}/{totalItems} {tr("answered")}
             {flaggedCount > 0 && (
               <span className="ml-2 inline-flex items-center gap-1 text-warning">
-                <Flag className="w-3 h-3" /> {flaggedCount} flagged
+                <Flag className="w-3 h-3" /> {flaggedCount} {tr("flagged")}
               </span>
             )}
           </span>
@@ -1677,7 +1681,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
       <div className="flex-1 flex overflow-hidden">
         {/* Question navigator sidebar */}
         <aside className="w-14 md:w-48 bg-surface-raised border-r border-line overflow-y-auto p-2 flex-shrink-0">
-          <p className="hidden md:block text-xs font-semibold text-muted uppercase px-2 py-2">Questions</p>
+          <p className="hidden md:block text-xs font-semibold text-muted uppercase px-2 py-2">{tr("Questions")}</p>
           <div className="grid grid-cols-1 gap-1">
             {exam.items.map((it, idx) => {
               const answered = !!(answers[it.id] ?? '').trim();
@@ -1693,7 +1697,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                         ? 'bg-accent-subtle text-accent-text'
                         : 'text-secondary hover:bg-surface-active'
                   }`}
-                  title={`Q${it.number}${it.part || ''}${it.subPart || ''}${isFlagged ? ' (flagged for review)' : ''}`} aria-label={`Q${it.number}${it.part || ''}${it.subPart || ''}${isFlagged ? ' (flagged for review)' : ''}`}
+                  title={`Q${it.number}${it.part || ''}${it.subPart || ''}${isFlagged ? tr(' (flagged for review)') : ''}`} aria-label={`Q${it.number}${it.part || ''}${it.subPart || ''}${isFlagged ? tr(' (flagged for review)') : ''}`}
                 >
                   <span className="w-6 text-center font-mono text-xs flex-shrink-0">
                     {idx + 1}
@@ -1724,12 +1728,12 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                   const rule = exam.sections?.find((section) => section.title === item.sectionTitle);
                   return rule && rule.answer !== 'all' ? (
                     <span className="text-xs font-semibold px-2 py-1 bg-accent-subtle text-accent-text border border-accent-border rounded-md">
-                      {rule.instruction} Only your best {rule.answer} count{rule.answer === 1 ? 's' : ''}.
+                      {rule.instruction} {tr("Only your best")} {rule.answer} {tr("count")}{rule.answer === 1 && tr.locale === 'en' ? 's' : ''}.
                     </span>
                   ) : null;
                 })()}
                 <span className="text-sm font-bold text-primary">
-                  Question {activeIdx + 1} of {totalItems}
+                  {tr("Question")} {activeIdx + 1} {tr("of")} {totalItems}
                 </span>
                 <span className="text-xs text-muted">
                   Q{item.number}{item.part || ''}{item.subPart || ''}
@@ -1737,7 +1741,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold px-2 py-1 bg-warning-subtle text-warning border border-warning-border rounded-md">
-                  [{item.marks} marks]
+                  [{item.marks} {tr("marks]")}
                 </span>
                 <button
                   type="button"
@@ -1747,10 +1751,10 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                       ? 'bg-warning text-white border-warning hover:bg-warning'
                       : 'bg-surface text-warning border-warning-border hover:bg-warning-subtle'
                   }`}
-                  title={flagged[item.id] ? 'Remove review flag' : 'Mark for review'} aria-label={flagged[item.id] ? 'Remove review flag' : 'Mark for review'}
+                  title={flagged[item.id] ? tr('Remove review flag') : tr('Mark for review')} aria-label={flagged[item.id] ? tr('Remove review flag') : tr('Mark for review')}
                 >
                   <Flag className="w-3.5 h-3.5" fill={flagged[item.id] ? 'currentColor' : 'none'} />
-                  {flagged[item.id] ? 'Flagged' : 'Mark for review'}
+                  {flagged[item.id] ? tr('Flagged') : tr('Mark for review')}
                 </button>
               </div>
             </div>
@@ -1769,7 +1773,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                   <ExamContent
                     content={item.content}
                     strips={item.strips}
-                    alt={`Question ${item.number}`}
+                    alt={`${tr("Question ")}${item.number}`}
                   />
                 </div>
               )}
@@ -1789,7 +1793,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
             {item.options?.length ? (
               <div>
                 <label className="block text-sm font-medium text-secondary mb-2">
-                  Your answer
+                  {tr("Your answer")}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {item.options.map((letter) => {
@@ -1814,16 +1818,16 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                   })}
                 </div>
                 <p className="text-xs text-muted mt-2">
-                  {answers[item.id]?.trim() ? 'Answer saved' : 'Not yet answered'} • You can change your answer until you submit.
-                  {saving && <span className="ml-2 text-muted">• Saving…</span>}
-                  {!saving && lastSavedAt && <span className="ml-2 text-accent-text">• Saved to server</span>}
+                  {answers[item.id]?.trim() ? tr('Answer saved') : tr('Not yet answered')} {tr("• You can change your answer until you submit.")}
+                  {saving && <span className="ml-2 text-muted">{tr("• Saving…")}</span>}
+                  {!saving && lastSavedAt && <span className="ml-2 text-accent-text">{tr("• Saved to server")}</span>}
                 </p>
               </div>
             ) : (
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="block text-sm font-medium text-secondary">
-                    Your answer
+                    {tr("Your answer")}
                   </label>
                   <div className="flex items-center gap-2">
                     {images[item.id] && (
@@ -1833,7 +1837,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-warning text-white hover:bg-warning disabled:opacity-60 transition-all"
                       >
                         {ocrLoading === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lightbulb className="w-3.5 h-3.5" />}
-                        {ocrLoading === item.id ? 'Transcribing…' : 'Transcribe'}
+                        {ocrLoading === item.id ? tr('Transcribing…') : tr('Transcribe')}
                       </button>
                     )}
                     <button
@@ -1849,15 +1853,15 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                       }}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-surface-raised text-secondary hover:bg-surface-hover transition-all"
                     >
-                      <ImageIcon className="w-3.5 h-3.5" /> Upload photo
+                      <ImageIcon className="w-3.5 h-3.5" /> {tr("Upload photo")}
                     </button>
                   </div>
                 </div>
                 {images[item.id] && (
                   <div className="mb-2 flex items-center gap-2 p-2 rounded-md border border-line bg-surface-raised">
-                    <img src={images[item.id]} alt="Uploaded answer" className="w-12 h-12 object-cover rounded-sm border border-line" />
-                    <span className="text-xs text-muted flex-1">Photo attached — transcribe or submit as-is.</span>
-                    <button onClick={() => setImages((prev) => { const next = { ...prev }; delete next[item.id]; return next; })} className="text-xs font-medium text-danger hover:text-danger">Remove</button>
+                    <img src={images[item.id]} alt={tr("Uploaded answer")} className="w-12 h-12 object-cover rounded-sm border border-line" />
+                    <span className="text-xs text-muted flex-1">{tr("Photo attached — transcribe or submit as-is.")}</span>
+                    <button onClick={() => setImages((prev) => { const next = { ...prev }; delete next[item.id]; return next; })} className="text-xs font-medium text-danger hover:text-danger">{tr("Remove")}</button>
                   </div>
                 )}
                 <div className="mb-2">
@@ -1866,7 +1870,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                 {answerMode === 'write' ? (
                   item.strips?.length ? (
                     <p className="text-xs text-muted">
-                      Write on the question above: in its answer boxes, or in the lined space under it.
+                      {tr("Write on the question above: in its answer boxes, or in the lined space under it.")}
                     </p>
                   ) : (
                     // A question with text and no scan gets a blank page.
@@ -1878,12 +1882,12 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                     <RichTextEditor
                       content={answers[item.id] ?? ''}
                       onChange={(html) => setAnswers((a) => ({ ...a, [item.id]: html }))}
-                      placeholder="Explain your method, final answer, and any LaTeX working."
+                      placeholder={tr("Explain your method, final answer, and any LaTeX working.")}
                     />
                     <p className="text-xs text-muted mt-1.5">
-                      {answers[item.id]?.trim() ? 'Saved locally' : 'Not yet answered'} • Show your working for partial credit. Anything you wrote by hand is marked too.
-                      {saving && <span className="ml-2 text-muted">• Saving…</span>}
-                      {!saving && lastSavedAt && <span className="ml-2 text-accent-text">• Saved to server</span>}
+                      {answers[item.id]?.trim() ? tr('Saved locally') : tr('Not yet answered')} {tr("• Show your working for partial credit. Anything you wrote by hand is marked too.")}
+                      {saving && <span className="ml-2 text-muted">{tr("• Saving…")}</span>}
+                      {!saving && lastSavedAt && <span className="ml-2 text-accent-text">{tr("• Saved to server")}</span>}
                     </p>
                   </>
                 )}
@@ -1897,14 +1901,14 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                 disabled={activeIdx === 0}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ArrowLeft className="w-4 h-4" /> Previous
+                <ArrowLeft className="w-4 h-4" /> {tr("Previous")}
               </button>
               {activeIdx < totalItems - 1 ? (
                 <button
                   onClick={() => setActiveIdx((i) => Math.min(totalItems - 1, i + 1))}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
                 >
-                  Next <ArrowRight className="w-4 h-4" />
+                  {tr("Next")} <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <button
@@ -1913,7 +1917,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg transition-all disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  {submitting ? 'Grading…' : 'Submit Exam'}
+                  {submitting ? tr('Grading…') : tr('Submit Exam')}
                 </button>
               )}
             </div>
@@ -1921,16 +1925,16 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
             {confirmSubmit && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface/50 backdrop-blur-sm">
                 <div className="mx-4 w-full max-w-md rounded-lg bg-surface p-6 shadow-overlay">
-                  <h3 className="text-lg font-bold text-primary">Submit Exam?</h3>
+                  <h3 className="text-lg font-bold text-primary">{tr("Submit Exam?")}</h3>
                   <div className="mt-3 space-y-2 text-sm text-secondary">
-                    <p>You&apos;ve answered {answeredCount} of {totalItems} questions.</p>
+                    <p>{tr("You've answered")} {answeredCount} {tr("of")} {totalItems} {tr("questions.")}</p>
                     {flaggedCount > 0 && (
                       <p className="text-warning font-medium">
-                        {flaggedCount} question{flaggedCount === 1 ? ' is' : 's are'} still flagged for review.
+                        {flaggedCount} {tr("question")}{flaggedCount === 1 ? tr(' is') : tr('s are')} {tr("still flagged for review.")}
                       </p>
                     )}
                     <p className="font-medium text-primary">
-                      Submit for grading now? You cannot change your answers afterwards.
+                      {tr("Submit for grading now? You cannot change your answers afterwards.")}
                     </p>
                   </div>
                   <div className="mt-6 flex items-center justify-end gap-3">
@@ -1938,13 +1942,13 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
                       onClick={() => setConfirmSubmit(false)}
                       className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors"
                     >
-                      Go back
+                      {tr("Go back")}
                     </button>
                     <button
                       onClick={() => { setConfirmSubmit(false); handleSubmit(); }}
                       className="px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg transition-all"
                     >
-                      Submit for grading
+                      {tr("Submit for grading")}
                     </button>
                   </div>
                 </div>
@@ -1956,7 +1960,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
             {submitting && (
               <div className="bg-accent-subtle border border-accent-border rounded-lg p-4 text-sm text-accent-text flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />
-                <span>AI is grading your answers against the markschemes. This can take a minute or two.</span>
+                <span>{tr("AI is grading your answers against the markschemes. This can take a minute or two.")}</span>
               </div>
             )}
           </div>
@@ -1981,13 +1985,14 @@ function TopicBreakdown({
   rows: NonNullable<ExamDetail['topicBreakdown']>;
   onPractise?: (topic: string) => void;
 }) {
+  const tr = useTranslations();
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? rows : rows.slice(0, 6);
   return (
     <section className="rounded-lg border border-line bg-surface p-4 sm:p-5" aria-labelledby="topic-breakdown-title">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="topic-breakdown-title" className="text-lg font-bold text-primary">Marks by topic</h3>
-        <p className="text-xs text-muted">Questions covering several topics are split by marks, so these are estimates.</p>
+        <h3 id="topic-breakdown-title" className="text-lg font-bold text-primary">{tr("Marks by topic")}</h3>
+        <p className="text-xs text-muted">{tr("Questions covering several topics are split by marks, so these are estimates.")}</p>
       </div>
       <ul className="space-y-2.5">
         {shown.map((row) => {
@@ -2000,7 +2005,7 @@ function TopicBreakdown({
                   <span className="truncate font-medium text-primary" title={row.topic}>{row.topic}</span>
                   <span className="shrink-0 tabular-nums text-secondary">
                     {row.earned} / {row.available}
-                    {row.lost > 0 && <span className="text-muted"> · lost {row.lost}</span>}
+                    {row.lost > 0 && <span className="text-muted"> {tr("· lost")} {row.lost}</span>}
                   </span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
@@ -2013,7 +2018,7 @@ function TopicBreakdown({
                   onClick={() => onPractise(row.topic)}
                   className="rounded-md border border-strong px-2 py-1 text-xs font-semibold text-accent-text hover:bg-surface-hover"
                 >
-                  Practise
+                  {tr("Practise")}
                 </button>
               ) : (
                 <span />
@@ -2028,7 +2033,7 @@ function TopicBreakdown({
           onClick={() => setShowAll((value) => !value)}
           className="mt-3 text-xs font-semibold text-accent-text hover:underline"
         >
-          {showAll ? 'Show fewer' : `Show all ${rows.length} topics`}
+          {showAll ? tr('Show fewer') : `${tr("Show all ")}${rows.length}${tr(" topics")}`}
         </button>
       )}
     </section>
@@ -2043,6 +2048,7 @@ function ResultsView({
   onRetake: () => void;
   onPractiseTopic?: (subjectCode: string, topic: string) => void;
 }) {
+  const tr = useTranslations();
   const [exam, setExam] = useState<ExamDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -2053,7 +2059,7 @@ function ResultsView({
     (async () => {
       try {
         const res = await fetch(`/api/mock-exams/${examId}`);
-        if (!res.ok) throw new Error('Failed to load results');
+        if (!res.ok) throw new Error(tr('Failed to load results'));
         const data = await res.json();
         if (cancelled) return;
         setExam(data.exam);
@@ -2061,13 +2067,13 @@ function ResultsView({
           setOpenItems(new Set([data.exam.items[0].id]));
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load results');
+        if (!cancelled) setError(e instanceof Error ? e.message : tr('Failed to load results'));
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [examId]);
+  }, [examId, tr]);
 
   const toggleItem = (id: string) =>
     setOpenItems((prev) => {
@@ -2080,14 +2086,14 @@ function ResultsView({
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center text-muted">
-        <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading results…
+        <Loader2 className="w-6 h-6 animate-spin mr-2" /> {tr("Loading results…")}
       </div>
     );
   }
   if (error || !exam) {
     return (
       <div className="h-full p-8">
-        <ErrorBanner message={error ?? 'Results not found'} onRetry={onExit} />
+        <ErrorBanner message={error ?? tr('Results not found')} onRetry={onExit} />
       </div>
     );
   }
@@ -2155,29 +2161,28 @@ function ResultsView({
               onClick={onExit}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-white/15 hover:bg-white/25 rounded-lg backdrop-blur transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" /> Back to exams
+              <ArrowLeft className="w-4 h-4" /> {tr("Back to exams")}
             </button>
             <button
               onClick={onRetake}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-white/15 hover:bg-white/25 rounded-lg backdrop-blur transition-colors"
             >
-              <RefreshCw className="w-4 h-4" /> New exam
+              <RefreshCw className="w-4 h-4" /> {tr("New exam")}
             </button>
           </div>
 
           <div className="mt-6 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
-              <p className="text-accent-text text-sm">Mock Exam Results</p>
+              <p className="text-accent-text text-sm">{tr("Mock Exam Results")}</p>
               <h2 className="text-3xl font-bold mt-1">{exam.title}</h2>
               <p className="text-accent-text text-sm mt-2">
-                {exam.subjectCode ?? 'Exam'} • Submitted {fmtDate(exam.submittedAt)}
+                {exam.subjectCode ?? tr('Exam')} {tr("• Submitted")} {fmtDate(exam.submittedAt, tr.locale)}
               </p>
               {/* The score is out of the whole paper, so an unmarked question
                   silently costs marks the student may well have earned. */}
               {markedAnswers.length > 0 && unmarkedAnswers > 0 && (
                 <p className="text-accent-text text-sm mt-2 max-w-md leading-relaxed">
-                  {unmarkedAnswers} of your {answered.length} answers could not be marked
-                  automatically and count as zero here. Mark those yourself below.
+                  {unmarkedAnswers} {tr("of your")} {answered.length} {tr("answers could not be marked automatically and count as zero here. Mark those yourself below.")}
                 </p>
               )}
             </div>
@@ -2194,11 +2199,9 @@ function ResultsView({
             */}
             {answered.length > 0 && markedAnswers.length === 0 ? (
               <div className="max-w-sm md:text-right">
-                <div className="text-3xl font-bold">Not marked</div>
+                <div className="text-3xl font-bold">{tr("Not marked")}</div>
                 <p className="text-accent-text text-sm mt-2 leading-relaxed">
-                  None of your answers could be marked automatically, so this
-                  paper has no score. They are saved below — award yourself the
-                  marks against each mark scheme.
+                  {tr("None of your answers could be marked automatically, so this paper has no score. They are saved below — award yourself the marks against each mark scheme.")}
                 </p>
               </div>
             ) : (
@@ -2206,22 +2209,22 @@ function ResultsView({
                 <div className="text-center">
                   <div className="text-5xl font-bold">{grade}</div>
                   <div className="text-xs text-accent-text mt-1 uppercase tracking-wide">
-                    {exam.grade?.scale === 'ib' ? 'IB Grade' : 'Grade'}
+                    {exam.grade?.scale === 'ib' ? tr('IB Grade') : tr('Grade')}
                   </div>
                   {gradeNote && (
-                    <div className="text-[10px] text-accent-text mt-1 max-w-[9rem] leading-tight">{gradeNote}</div>
+                    <div className="text-[10px] text-accent-text mt-1 max-w-[9rem] leading-tight">{tr(gradeNote)}</div>
                   )}
                 </div>
                 <div className="text-center">
                   <div className="text-5xl font-bold">{scorePct}%</div>
-                  <div className="text-xs text-accent-text mt-1 uppercase tracking-wide">Score</div>
+                  <div className="text-xs text-accent-text mt-1 uppercase tracking-wide">{tr("Score")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold">
                     {Math.round(exam.score ?? 0)}
                     <span className="text-lg text-accent-text">/{exam.totalMarks}</span>
                   </div>
-                  <div className="text-xs text-accent-text mt-1 uppercase tracking-wide">Marks</div>
+                  <div className="text-xs text-accent-text mt-1 uppercase tracking-wide">{tr("Marks")}</div>
                 </div>
                 {/* The target line. A grade on its own says where the student
                     landed; this says where they were aiming and what the gap
@@ -2229,21 +2232,21 @@ function ResultsView({
                 {exam.targetProgress && (
                   <div className="max-w-[11rem] border-l border-white/25 pl-6 text-left">
                     <div className="text-xs uppercase tracking-wide text-accent-text">
-                      Target {exam.targetProgress.target.grade}
+                      {tr("Target")} {exam.targetProgress.target.grade}
                     </div>
                     <div className="mt-1 text-lg font-bold">
                       {exam.targetProgress.met
-                        ? 'Target met'
-                        : `${exam.targetProgress.shortfall} ${exam.targetProgress.shortfall === 1 ? 'mark' : 'marks'} short`}
+                        ? tr('Target met')
+                        : `${exam.targetProgress.shortfall} ${exam.targetProgress.shortfall === 1 ? tr('mark') : tr('marks')}${tr(" short")}`}
                     </div>
                     <div className="mt-1 text-[11px] leading-tight text-accent-text">
-                      Needed {exam.targetProgress.requiredMarks}/{exam.totalMarks}
+                      {tr("Needed")} {exam.targetProgress.requiredMarks}/{exam.totalMarks}
                       {' '}({exam.targetProgress.target.requiredPercent}%)
                       {exam.targetProgress.target.isFallback
-                        ? ' — estimated, no boundaries on file'
+                        ? tr(' — estimated, no boundaries on file')
                         : exam.targetProgress.target.source === 'published'
-                          ? ' — official boundary'
-                          : ' — school boundary'}
+                          ? tr(' — official boundary')
+                          : tr(' — school boundary')}
                     </div>
                   </div>
                 )}
@@ -2256,10 +2259,10 @@ function ResultsView({
       {/* Body */}
       <div className="max-w-5xl mx-auto px-6 md:px-8 py-6 space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <SummaryStat icon={<FileText className="w-5 h-5" />} label="Questions" value={`${exam.items.length}`} tint="blue" />
-          <SummaryStat icon={<CheckCircle2 className="w-5 h-5" />} label="Attempted" value={`${attempted.length}`} tint="indigo" />
-          <SummaryStat icon={<Target className="w-5 h-5" />} label="Fully correct" value={`${correctCount}`} tint="green" />
-          <SummaryStat icon={<Award className="w-5 h-5" />} label="Accuracy" value={`${attempted.length ? Math.round((correctCount / attempted.length) * 100) : 0}%`} tint="purple" />
+          <SummaryStat icon={<FileText className="w-5 h-5" />} label={tr("Questions")} value={`${exam.items.length}`} tint="blue" />
+          <SummaryStat icon={<CheckCircle2 className="w-5 h-5" />} label={tr("Attempted")} value={`${attempted.length}`} tint="indigo" />
+          <SummaryStat icon={<Target className="w-5 h-5" />} label={tr("Fully correct")} value={`${correctCount}`} tint="green" />
+          <SummaryStat icon={<Award className="w-5 h-5" />} label={tr("Accuracy")} value={`${attempted.length ? Math.round((correctCount / attempted.length) * 100) : 0}%`} tint="purple" />
         </div>
 
         {exam.topicBreakdown && exam.topicBreakdown.length > 0 && (
@@ -2285,10 +2288,10 @@ function ResultsView({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-bold text-primary">{sectionTitle}</h3>
-                  {rule && rule.answer !== 'all' && <p className="text-sm text-muted">{rule.instruction} Your best {rule.answer} counted.</p>}
+                  {rule && rule.answer !== 'all' && <p className="text-sm text-muted">{rule.instruction} {tr("Your best")} {rule.answer} {tr("counted.")}</p>}
                 </div>
                 <span className={`text-sm font-semibold ${gradeColor}`}>
-                  {Math.round(sectionScore)} / {sectionMax} marks
+                  {Math.round(sectionScore)} / {sectionMax} {tr("marks")}
                 </span>
               </div>
 
@@ -2318,10 +2321,10 @@ function ResultsView({
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-primary truncate">
                             Q{item.number}{item.part || ''}{item.subPart || ''}{' '}
-                            <span className="text-muted font-normal">· {item.marks} marks</span>
+                            <span className="text-muted font-normal">· {item.marks} {tr("marks")}</span>
                           </p>
                           <p className="text-xs text-muted mt-0.5">
-                            {unanswered ? 'Not attempted' : `Scored ${item.score ?? 0} / ${item.marks}`}
+                            {unanswered ? tr('Not attempted') : `${tr("Scored ")}${item.score ?? 0} / ${item.marks}`}
                           </p>
                         </div>
                       </div>
@@ -2331,46 +2334,46 @@ function ResultsView({
                     {isOpen && (
                       <div className="px-4 pb-4 pt-1 border-t border-subtle space-y-4">
                         <div>
-                          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Question</p>
+                          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">{tr("Question")}</p>
                           <div className="text-sm text-primary">
                             <ExamContent
                               content={item.content}
                               strips={item.strips}
-                              alt={`Question ${item.number}`}
+                              alt={`${tr("Question ")}${item.number}`}
                             />
                           </div>
                         </div>
 
                         <div>
-                          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Your answer</p>
+                          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">{tr("Your answer")}</p>
                           {item.answer ? (
                             <div className="bg-surface-raised border border-line rounded-lg p-3 text-sm text-primary whitespace-pre-wrap">
                               {item.answer}
                             </div>
                           ) : (
-                            <p className="text-sm text-muted italic">No answer submitted.</p>
+                            <p className="text-sm text-muted italic">{tr("No answer submitted.")}</p>
                           )}
                         </div>
 
                         {item.modelAnswer && (
-                          <FeedbackBlock label="Model answer" icon={<CheckCircle2 className="w-4 h-4" />} tone="green">
+                          <FeedbackBlock label={tr("Model answer")} icon={<CheckCircle2 className="w-4 h-4" />} tone="green">
                             <FormattedMessage content={item.modelAnswer} />
                           </FeedbackBlock>
                         )}
 
                         {(item.markschemeContent ||
                           (item.markschemeStrips?.length ?? 0) > 0) && (
-                          <FeedbackBlock label="Original mark scheme" icon={<FileText className="w-4 h-4" />} tone="blue">
+                          <FeedbackBlock label={tr("Original mark scheme")} icon={<FileText className="w-4 h-4" />} tone="blue">
                             <ExamContent
                               content={item.markschemeContent}
                               strips={item.markschemeStrips}
-                              alt={`Mark scheme for question ${item.number}`}
+                              alt={`${tr("Mark scheme for question ")}${item.number}`}
                             />
                           </FeedbackBlock>
                         )}
 
                         {item.explanation && (
-                          <FeedbackBlock label="Examiner feedback" icon={<Lightbulb className="w-4 h-4" />} tone="amber">
+                          <FeedbackBlock label={tr("Examiner feedback")} icon={<Lightbulb className="w-4 h-4" />} tone="amber">
                             <FormattedMessage content={item.explanation} />
                           </FeedbackBlock>
                         )}
@@ -2379,7 +2382,7 @@ function ResultsView({
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             {item.strengths?.length > 0 && (
                               <div className="bg-accent-subtle border border-accent-border rounded-lg p-3">
-                                <p className="text-xs font-semibold text-accent-text uppercase mb-2">Strengths</p>
+                                <p className="text-xs font-semibold text-accent-text uppercase mb-2">{tr("Strengths")}</p>
                                 <ul className="space-y-1">
                                   {item.strengths.map((s, i) => (
                                     <li key={i} className="text-sm text-accent-text flex gap-2">
@@ -2391,7 +2394,7 @@ function ResultsView({
                             )}
                             {item.weaknesses?.length > 0 && (
                               <div className="bg-danger-subtle border border-danger-border rounded-lg p-3">
-                                <p className="text-xs font-semibold text-danger uppercase mb-2">To improve</p>
+                                <p className="text-xs font-semibold text-danger uppercase mb-2">{tr("To improve")}</p>
                                 <ul className="space-y-1">
                                   {item.weaknesses.map((w, i) => (
                                     <li key={i} className="text-sm text-danger flex gap-2">
@@ -2417,6 +2420,7 @@ function ResultsView({
 }
 
 function SummaryStat({ icon, label, value, tint }: { icon: React.ReactNode; label: string; value: string; tint: 'blue' | 'green' | 'amber' | 'purple' | 'indigo' }) {
+  const tr = useTranslations();
   const tints: Record<string, string> = {
     blue: 'bg-surface-raised text-secondary',
     green: 'bg-accent-subtle text-accent-text',
@@ -2431,13 +2435,14 @@ function SummaryStat({ icon, label, value, tint }: { icon: React.ReactNode; labe
       </div>
       <div>
         <p className="text-xl font-bold text-primary">{value}</p>
-        <p className="text-xs text-muted">{label}</p>
+        <p className="text-xs text-muted">{tr(label)}</p>
       </div>
     </div>
   );
 }
 
 function FeedbackBlock({ label, icon, tone, children }: { label: string; icon: React.ReactNode; tone: 'green' | 'amber' | 'blue'; children: React.ReactNode }) {
+  const tr = useTranslations();
   const tones: Record<string, string> = {
     green: 'bg-accent-subtle border-accent-border text-accent-text',
     amber: 'bg-warning-subtle border-warning-border text-warning',
@@ -2446,7 +2451,7 @@ function FeedbackBlock({ label, icon, tone, children }: { label: string; icon: R
   return (
     <div className={`rounded-lg border p-3 ${tones[tone]}`}>
       <p className="text-xs font-semibold uppercase tracking-wide mb-2 flex items-center gap-1.5 opacity-80">
-        {icon} {label}
+        {icon} {tr(label)}
       </p>
       <div className="text-sm">{children}</div>
     </div>

@@ -1,3 +1,5 @@
+import { LanguageProvider } from './components/Language';
+import { languageSettings, serverTranslations } from '@/lib/i18n/server';
 import type { Metadata } from "next";
 import Script from "next/script";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
@@ -33,32 +35,36 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "YKPao Study - Intelligent Learning Platform",
-  description: "An integrated smart education platform with past papers, AI tutoring, and collaborative notes",
-  icons: {
-    // No favicon.ico entry here on purpose. app/favicon.ico is a file
-    // convention: the App Router serves it and emits its own <link> for it, so
-    // listing it again produced two identical icon links in every page head.
-    // It carries 16, 32 and 48 for a tab, a retina tab and a bookmark list.
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
-    // iOS ignores the manifest for the home-screen icon and reads this link
-    // tag instead, so without it an installed app shows a screenshot thumbnail.
-    apple: "/apple-touch-icon.png",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await serverTranslations();
+  return {
+    title: tr("YKPao Study - Intelligent Learning Platform"),
+    description: tr("An integrated smart education platform with past papers, AI tutoring, and collaborative notes"),
+    icons: {
+      // No favicon.ico entry here on purpose. app/favicon.ico is a file
+      // convention: the App Router serves it and emits its own <link> for it, so
+      // listing it again produced two identical icon links in every page head.
+      // It carries 16, 32 and 48 for a tab, a retina tab and a bookmark list.
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      // iOS ignores the manifest for the home-screen icon and reads this link
+      // tag instead, so without it an installed app shows a screenshot thumbnail.
+      apple: "/apple-touch-icon.png",
+    },
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, messages } = await languageSettings();
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -82,17 +88,19 @@ export default function RootLayout({
             root.style.colorScheme = theme;
           })();`}
         </Script>
-        <SessionProvider>
-          {children}
-          <PWAInstall />
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              className: "!bg-surface !text-primary !border !border-line !rounded-lg !text-sm",
-              duration: 4500,
-            }}
-          />
-        </SessionProvider>
+        <LanguageProvider locale={locale} messages={messages}>
+          <SessionProvider>
+            {children}
+            <PWAInstall />
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                className: "!bg-surface !text-primary !border !border-line !rounded-lg !text-sm",
+                duration: 4500,
+              }}
+            />
+          </SessionProvider>
+        </LanguageProvider>
         {/* Vercel-only scripts: off the platform (the VPS) they 404 and spam the console. */}
         {process.env.VERCEL ? (
           <>

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -9,9 +10,12 @@ import { useMeasuredCanvasWidth } from './useMeasuredCanvasWidth';
 
 const DrawingCanvas = dynamic(() => import('./DrawingCanvas'), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-60 items-center justify-center text-sm text-muted">Loading the writing area…</div>
-  ),
+  loading: function LoadingCanvas() {
+    const tr = useTranslations();
+    return (
+    <div className="flex h-60 items-center justify-center text-sm text-muted">{tr("Loading the writing area…")}</div>
+    );
+  },
 });
 
 export type HandwrittenAnswerHandle = {
@@ -62,6 +66,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  * strips are same-origin, so the canvas stays readable for export.
  */
 function useStitchedPaper(strips: PaperStrip[] | undefined) {
+  const tr = useTranslations();
   const [paper, setPaper] = useState<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
   const key = strips?.map((strip) => strip.url).join('|') ?? '';
@@ -90,7 +95,7 @@ function useStitchedPaper(strips: PaperStrip[] | undefined) {
         canvas.width = Math.round(widest * scale);
         canvas.height = Math.round(total * scale);
         const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('no 2d context');
+        if (!ctx) throw new Error(tr('no 2d context'));
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         let y = 0;
@@ -146,6 +151,7 @@ type HandwrittenAnswerProps = {
 
 const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerProps>(
   function HandwrittenPage({ questionRef, paper: paperStrips, onInkChange, onHeight }, ref) {
+  const tr = useTranslations();
     const onPaper = Boolean(paperStrips?.length);
     const { paper, failed: paperFailed } = useStitchedPaper(paperStrips);
     const canvasRef = useRef<DrawingCanvasHandle | null>(null);
@@ -267,7 +273,7 @@ const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerPro
       <div>
         {onPaper && paperFailed && (
           <p className="mb-2 text-xs text-warning">
-            The question scan could not be loaded to write on, so this is a blank page instead.
+            {tr("The question scan could not be loaded to write on, so this is a blank page instead.")}
           </p>
         )}
         <div ref={frameRef}>
@@ -284,17 +290,17 @@ const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerPro
           )}
           {(width === null || height === null) && (
             <div className="flex h-60 items-center justify-center text-sm text-muted">
-              {onPaper ? 'Preparing the question to write on…' : 'Loading the writing area…'}
+              {onPaper ? tr('Preparing the question to write on…') : tr('Loading the writing area…')}
             </div>
           )}
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
           <span className={saveState === 'error' ? 'text-warning' : undefined} role="status">
             {saveState === 'error'
-              ? 'Not saved yet. Retrying…'
+              ? tr('Not saved yet. Retrying…')
               : saveState === 'saving'
-                ? 'Saving…'
-                : 'Saved automatically'}
+                ? tr('Saving…')
+                : tr('Saved automatically')}
           </span>
           {height !== null && (
             <button
@@ -303,7 +309,7 @@ const HandwrittenPage = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerPro
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-surface-hover hover:text-secondary"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              More space
+              {tr("More space")}
             </button>
           )}
         </div>
@@ -328,6 +334,7 @@ const FAR_PX = 3000;
  */
 const HandwrittenAnswer = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerProps>(
   function HandwrittenAnswer(props, ref) {
+  const tr = useTranslations();
     const holderRef = useRef<HTMLDivElement | null>(null);
     const [near, setNear] = useState(false);
     const [lastHeight, setLastHeight] = useState(360);
@@ -371,7 +378,7 @@ const HandwrittenAnswer = forwardRef<HandwrittenAnswerHandle, HandwrittenAnswerP
             style={{ height: lastHeight + 60 }}
             className="flex items-center justify-center rounded-md border border-line bg-surface-raised text-sm text-muted"
           >
-            Your writing on this question is saved.
+            {tr("Your writing on this question is saved.")}
           </div>
         )}
       </div>
@@ -414,8 +421,9 @@ export function useAnswerMode(): [AnswerMode, (mode: AnswerMode) => void] {
 }
 
 export function AnswerModeToggle({ mode, onChange }: { mode: AnswerMode; onChange: (mode: AnswerMode) => void }) {
+  const tr = useTranslations();
   return (
-    <div role="tablist" aria-label="How to answer" className="inline-flex rounded-md border border-strong p-0.5 text-xs font-semibold">
+    <div role="tablist" aria-label={tr("How to answer")} className="inline-flex rounded-md border border-strong p-0.5 text-xs font-semibold">
       {([
         ['type', 'Type', Keyboard],
         ['write', 'Write by hand', PenLine],
@@ -431,7 +439,7 @@ export function AnswerModeToggle({ mode, onChange }: { mode: AnswerMode; onChang
           }`}
         >
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {label}
+          {tr(label)}
         </button>
       ))}
     </div>

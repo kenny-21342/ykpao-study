@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
@@ -31,6 +32,7 @@ type PDFViewerProps = {
 // auto-height container -- so `h-full` resolved to nothing and the paper
 // rendered as a blank 150px sliver.
 export default function PDFViewer({ fileUrl, fileName, fill = false, toolbar = true }: PDFViewerProps) {
+  const tr = useTranslations();
   /**
    * Past papers are multi-megabyte scans, and until one arrives the `<object>`
    * paints nothing at all -- so the whole panel was a blank 520px rectangle
@@ -63,15 +65,15 @@ export default function PDFViewer({ fileUrl, fileName, fill = false, toolbar = t
           href={`${fileUrl}${fileUrl.includes('?') ? '&' : '?'}download=1`}
           download={fileName}
           className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-secondary transition-colors hover:bg-surface-hover"
-          title="Download PDF" aria-label="Download PDF"
+          title={tr("Download PDF")} aria-label={tr("Download PDF")}
         >
           <Download className="h-4 w-4" />
-          Download
+          {tr("Download")}
         </a>
       </div>}
       {!loaded && (
         <SkeletonRegion
-          label="Loading the paper"
+          label={tr("Loading the paper")}
           className={`pointer-events-none absolute inset-x-0 bottom-0 ${toolbar ? 'top-[41px]' : 'top-0'} z-10 flex flex-col items-center gap-3 overflow-hidden bg-surface-raised p-6`}
         >
           {/* Page-shaped, so the wait looks like a document arriving rather
@@ -87,7 +89,7 @@ export default function PDFViewer({ fileUrl, fileName, fill = false, toolbar = t
           </div>
           {slow && (
             <p className="text-sm text-secondary">
-              Still downloading this paper — scans can be a few megabytes.
+              {tr("Still downloading this paper — scans can be a few megabytes.")}
             </p>
           )}
         </SkeletonRegion>
@@ -104,7 +106,7 @@ export default function PDFViewer({ fileUrl, fileName, fill = false, toolbar = t
             mobile browsers, or a PDF plugin that's been disabled). */}
         <div className="flex h-full flex-col items-center justify-center gap-3 bg-surface-raised p-8 text-center">
           <p className="text-sm text-secondary">
-            Your browser can&apos;t preview this PDF inline.
+            {tr("Your browser can't preview this PDF inline.")}
           </p>
           <a
             href={`${fileUrl}${fileUrl.includes('?') ? '&' : '?'}download=1`}
@@ -112,7 +114,7 @@ export default function PDFViewer({ fileUrl, fileName, fill = false, toolbar = t
             className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm text-white transition-colors hover:bg-accent-hover"
           >
             <Download className="h-4 w-4" />
-            Download instead
+            {tr("Download instead")}
           </a>
         </div>
       </object>

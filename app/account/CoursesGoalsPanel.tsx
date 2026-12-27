@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, Loader2, Save } from 'lucide-react';
@@ -47,6 +48,7 @@ const TARGET_TONE: Record<CourseTarget['status'], string> = {
 };
 
 export default function CoursesGoalsPanel() {
+  const tr = useTranslations();
   const [catalog, setCatalog] = useState<CatalogCourse[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preferences, setPreferences] = useState<Record<string, Preference>>({});
@@ -75,9 +77,9 @@ export default function CoursesGoalsPanel() {
           personalizationEnabled: course.personalizationEnabled,
         }])));
       })
-      .catch(() => setError('Could not load your courses.'))
+      .catch(() => setError(tr('Could not load your courses.')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [tr]);
 
   const selectedCourses = useMemo(() => catalog.filter((course) => selected.has(course.id)), [catalog, selected]);
   const toggle = (id: string) => setSelected((current) => {
@@ -99,23 +101,23 @@ export default function CoursesGoalsPanel() {
         body: JSON.stringify({ courses: selectedCourses.map((course) => ({ courseId: course.id, ...(preferences[course.id] ?? {}) })) }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not save courses.');
+      if (!response.ok) throw new Error(data.error || tr('Could not save courses.'));
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save courses.');
+      setError(err instanceof Error ? err.message : tr('Could not save courses.'));
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="flex items-center gap-2 text-sm text-muted"><Loader2 className="w-4 h-4 animate-spin" /> Loading courses…</div>;
+  if (loading) return <div className="flex items-center gap-2 text-sm text-muted"><Loader2 className="w-4 h-4 animate-spin" /> {tr("Loading courses…")}</div>;
 
   return (
     <section className="border border-line bg-surface rounded-lg p-6 space-y-5">
       <div className="flex items-center gap-2">
         <BookOpen className="w-5 h-5 text-accent-text" />
-        <h2 className="text-lg font-bold text-primary">Courses &amp; goals</h2>
+        <h2 className="text-lg font-bold text-primary">{tr("Courses & goals")}</h2>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {catalog.map((course) => (
@@ -129,20 +131,20 @@ export default function CoursesGoalsPanel() {
         const preference = preferences[course.id] ?? { targetGrade: '', examDate: '', currentLevel: '', recentResult: '', personalizationEnabled: true };
         return (
           <div key={course.id} className="border-t border-line pt-4 space-y-3">
-            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-primary">{course.name}</h3><label className="text-xs text-muted inline-flex items-center gap-2"><input type="checkbox" checked={preference.personalizationEnabled} onChange={(event) => updatePreference(course.id, { personalizationEnabled: event.target.checked })} /> Use activity signals</label></div>
+            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-primary">{course.name}</h3><label className="text-xs text-muted inline-flex items-center gap-2"><input type="checkbox" checked={preference.personalizationEnabled} onChange={(event) => updatePreference(course.id, { personalizationEnabled: event.target.checked })} /> {tr("Use activity signals")}</label></div>
             {targets[course.id] && <p className={`text-xs ${TARGET_TONE[targets[course.id].status]}`}>{targets[course.id].label}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input value={preference.targetGrade} onChange={(event) => updatePreference(course.id, { targetGrade: event.target.value })} placeholder="Target grade" className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
-              <input type="date" value={preference.examDate} onChange={(event) => updatePreference(course.id, { examDate: event.target.value })} aria-label={`${course.name} exam date`} className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
-              <input value={preference.currentLevel} onChange={(event) => updatePreference(course.id, { currentLevel: event.target.value })} placeholder="Current level" className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
-              <input value={preference.recentResult} onChange={(event) => updatePreference(course.id, { recentResult: event.target.value })} placeholder="Recent result" className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
+              <input value={preference.targetGrade} onChange={(event) => updatePreference(course.id, { targetGrade: event.target.value })} placeholder={tr("Target grade")} className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
+              <input type="date" value={preference.examDate} onChange={(event) => updatePreference(course.id, { examDate: event.target.value })} aria-label={`${course.name}${tr(" exam date")}`} className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
+              <input value={preference.currentLevel} onChange={(event) => updatePreference(course.id, { currentLevel: event.target.value })} placeholder={tr("Current level")} className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
+              <input value={preference.recentResult} onChange={(event) => updatePreference(course.id, { recentResult: event.target.value })} placeholder={tr("Recent result")} className="px-3 py-2 bg-surface-raised border border-strong rounded-md text-sm" />
             </div>
           </div>
         );
       })}
-      {signals.length > 0 && <div className="border-t border-line pt-4"><p className="text-xs font-semibold uppercase text-muted">Activity signals in use</p><div className="mt-2 space-y-1">{signals.slice(0, 6).map((signal) => <div key={`${signal.courseId}-${signal.topic}`} className="flex items-center justify-between text-xs text-secondary"><span>{signal.topic} · {signal.attempts} official attempt{signal.attempts === 1 ? '' : 's'}</span><span>{signal.mastery == null ? 'Not enough data' : `${signal.mastery}% mastery`} · {Math.round(signal.confidence * 100)}% confidence</span></div>)}</div></div>}
-      {error && <p className="text-sm text-danger">{error}</p>}
-      <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg disabled:opacity-50"><Save className="w-4 h-4" />{saving ? 'Saving…' : saved ? <><Check className="w-4 h-4" /> Saved</> : 'Save courses'}</button>
+      {signals.length > 0 && <div className="border-t border-line pt-4"><p className="text-xs font-semibold uppercase text-muted">{tr("Activity signals in use")}</p><div className="mt-2 space-y-1">{signals.slice(0, 6).map((signal) => <div key={`${signal.courseId}-${signal.topic}`} className="flex items-center justify-between text-xs text-secondary"><span>{signal.topic} · {signal.attempts} {tr("official attempt")}{signal.attempts === 1 || tr.locale !== 'en' ? '' : 's'}</span><span>{signal.mastery == null ? tr('Not enough data') : `${signal.mastery}${tr("% mastery")}`} · {Math.round(signal.confidence * 100)}{tr("% confidence")}</span></div>)}</div></div>}
+      {error && <p className="text-sm text-danger">{tr(error)}</p>}
+      <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg disabled:opacity-50"><Save className="w-4 h-4" />{saving ? tr('Saving…') : saved ? <><Check className="w-4 h-4" /> {tr("Saved")}</> : tr('Save courses')}</button>
     </section>
   );
 }

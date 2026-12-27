@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -201,6 +202,7 @@ function normalizeMessage(raw: {
 }
 
 export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssistantProps) {
+  const tr = useTranslations();
   const { confirm, confirmDialog } = useConfirm();
   const [chatHistory, setChatHistory] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -287,8 +289,9 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
 
   const suggestedMessages = useMemo(() => {
     const weak = weakTopics.find((topic) => !activeCourseId || topic.courseId === activeCourseId);
-    return weak ? [`Explain ${weak.topic}`, `Quiz me on ${weak.topic}`, ...SUGGESTED_MESSAGES.slice(0, 4)] : SUGGESTED_MESSAGES;
-  }, [activeCourseId, weakTopics]);
+    const suggestions = SUGGESTED_MESSAGES.map(message => tr(message));
+    return weak ? [`${tr('Explain')} ${weak.topic}`, `${tr('Quiz me on')} ${weak.topic}`, ...suggestions.slice(0, 4)] : suggestions;
+  }, [activeCourseId, weakTopics, tr]);
 
   useEffect(() => {
     const openWithPrompt = (event: Event) => {
@@ -321,7 +324,7 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
     try {
       const response = await fetch(`/api/ai/conversations?conversationId=${encodeURIComponent(id)}`);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not load conversation');
+      if (!response.ok) throw new Error(data.error || tr('Could not load conversation'));
       setConversationId(data.conversation.id);
       setConversationTitle(data.conversation.title);
       setActiveCourseId(
@@ -339,9 +342,9 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
 
   const deleteConversation = async (id: string) => {
     const ok = await confirm({
-      title: 'Delete this conversation?',
-      message: 'The whole exchange is removed permanently. This cannot be undone.',
-      confirmLabel: 'Delete conversation',
+      title: tr('Delete this conversation?'),
+      message: tr('The whole exchange is removed permanently. This cannot be undone.'),
+      confirmLabel: tr('Delete conversation'),
     });
     if (!ok) return;
     const response = await fetch(`/api/ai/conversations?conversationId=${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -487,7 +490,7 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
       } else {
         data = await response.json().catch(() => null);
         if (data?.conversationId) setConversationId(data.conversationId);
-        if (!response.ok) throw new Error(data?.error || 'AI request failed');
+        if (!response.ok) throw new Error(data?.error || tr('AI request failed'));
       }
       if (data?.conversationId) setConversationId(data.conversationId);
       setConversationTitle(data.conversationTitle || conversationTitle);
@@ -500,14 +503,14 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
       setChatHistory([
         ...previous,
         { id: data.userMessageId, role: 'user', text: message },
-        { id: data.assistantMessageId, role: 'assistant', text: data.answer || 'No response.', sources: data.sources || [], actionData: { proposal: data.proposal, intent: data.intent, corpusCoverage: data.corpusCoverage, needsInput: data.needsInput, clarificationRequired: data.clarificationRequired, eligibleCourses: data.eligibleCourses }, corpusCoverage: data.corpusCoverage, needsInput: data.needsInput },
+        { id: data.assistantMessageId, role: 'assistant', text: data.answer || tr('No response.'), sources: data.sources || [], actionData: { proposal: data.proposal, intent: data.intent, corpusCoverage: data.corpusCoverage, needsInput: data.needsInput, clarificationRequired: data.clarificationRequired, eligibleCourses: data.eligibleCourses }, corpusCoverage: data.corpusCoverage, needsInput: data.needsInput },
       ]);
       void loadConversations();
     } catch (error) {
       setChatHistory([...previous, optimistic, {
         id: nextLocalId('error'),
         role: 'assistant',
-        text: error instanceof Error ? error.message : 'Sorry, I could not complete that request.',
+        text: error instanceof Error ? error.message : tr('Sorry, I could not complete that request.'),
       }]);
     } finally {
       setIsLoading(false);
@@ -529,7 +532,7 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
       });
       const data = await response.json().catch(() => null);
       if (data?.conversationId) setConversationId(data.conversationId);
-      if (!response.ok) throw new Error(data?.error || 'Study action failed');
+      if (!response.ok) throw new Error(data?.error || tr('Study action failed'));
       setConversationTitle(data.conversationTitle || conversationTitle);
       setChatHistory([
         ...previous,
@@ -545,7 +548,7 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
       }, {
         id: nextLocalId('action-error'),
         role: 'assistant',
-        text: error instanceof Error ? error.message : 'The study action could not be completed.',
+        text: error instanceof Error ? error.message : tr('The study action could not be completed.'),
       }]);
     } finally {
       setActionLoading(null);
@@ -568,12 +571,12 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
       }`}>
         <header className="flex min-h-14 items-center gap-2 border-b border-accent bg-accent px-3 text-white">
           {view !== 'chat' ? (
-            <button onClick={() => setView('chat')} className="rounded-md p-1.5 hover:bg-white/15" title="Back to conversation" aria-label="Back to conversation"><ArrowLeft className="h-4 w-4" /></button>
+            <button onClick={() => setView('chat')} className="rounded-md p-1.5 hover:bg-white/15" title={tr("Back to conversation")} aria-label={tr("Back to conversation")}><ArrowLeft className="h-4 w-4" /></button>
           ) : (
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/15"><Sparkles className="h-4 w-4" /></div>
           )}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-bold">{view === 'history' ? 'Chat history' : view === 'actions' ? 'Plan' : conversationTitle}</h3>
+            <h3 className="truncate text-sm font-bold">{view === 'history' ? tr('Chat history') : view === 'actions' ? tr('Plan') : conversationTitle}</h3>
             {/* The subtitle read "AI Tutor" under a header that already says so.
                 The picker takes that line instead: discoverable without
                 crowding the button row, and absent for a student on their own
@@ -581,13 +584,13 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
             {!isMinimized && view === 'chat' && (
               sharedModels.length > 0
                 ? <TutorModelPicker models={sharedModels} model={model} configured={configuredModel} onChange={setModel} />
-                : <p className="truncate text-[11px] text-accent-text">AI Tutor</p>
+                : <p className="truncate text-[11px] text-accent-text">{tr("AI Tutor")}</p>
             )}
           </div>
-          <button onClick={() => { setView('history'); void loadConversations(); }} className="rounded-md p-1.5 hover:bg-white/15" title="Chat history" aria-label="Chat history"><History className="h-4 w-4" /></button>
-          <button onClick={startNewConversation} className="rounded-md p-1.5 hover:bg-white/15" title="New conversation" aria-label="New conversation"><MessageSquarePlus className="h-4 w-4" /></button>
-          <button onClick={() => setIsMinimized((value) => !value)} className="rounded-md p-1.5 hover:bg-white/15" title={isMinimized ? 'Maximize' : 'Minimize'} aria-label={isMinimized ? 'Maximize' : 'Minimize'}>{isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}</button>
-          <button onClick={onClose} className="rounded-md p-1.5 hover:bg-white/15" title="Close" aria-label="Close"><X className="h-4 w-4" /></button>
+          <button onClick={() => { setView('history'); void loadConversations(); }} className="rounded-md p-1.5 hover:bg-white/15" title={tr("Chat history")} aria-label={tr("Chat history")}><History className="h-4 w-4" /></button>
+          <button onClick={startNewConversation} className="rounded-md p-1.5 hover:bg-white/15" title={tr("New conversation")} aria-label={tr("New conversation")}><MessageSquarePlus className="h-4 w-4" /></button>
+          <button onClick={() => setIsMinimized((value) => !value)} className="rounded-md p-1.5 hover:bg-white/15" title={isMinimized ? tr('Maximize') : tr('Minimize')} aria-label={isMinimized ? tr('Maximize') : tr('Minimize')}>{isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}</button>
+          <button onClick={onClose} className="rounded-md p-1.5 hover:bg-white/15" title={tr("Close")} aria-label={tr("Close")}><X className="h-4 w-4" /></button>
         </header>
 
         {/* Two things the tutor does, not five ways of asking it.
@@ -608,22 +611,22 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
           {ASSISTANT_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = view === tab.view;
-            return <button key={tab.view} onClick={() => setView(tab.view)} aria-current={active ? 'page' : undefined} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold ${active ? 'bg-surface text-accent-text' : 'text-muted hover:bg-surface-hover'}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{tab.label}</span></button>;
+            return <button key={tab.view} onClick={() => setView(tab.view)} aria-current={active ? 'page' : undefined} className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold ${active ? 'bg-surface text-accent-text' : 'text-muted hover:bg-surface-hover'}`}><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{tr(tab.label)}</span></button>;
           })}
         </div>}
 
         {!isMinimized && view === 'chat' && <>
-          {learnerCourses.length > 0 && <div className="border-b border-line px-3 py-2"><select aria-label="Chat course" value={activeCourseId} onChange={(event) => changeCourse(event.target.value)} className="h-8 w-full rounded-md border border-strong bg-surface px-2 text-xs font-medium"><option value="">Choose a course</option>{learnerCourses.map((course) => <option key={course.id} value={course.id}>{course.name} · {course.level}</option>)}</select></div>}
+          {learnerCourses.length > 0 && <div className="border-b border-line px-3 py-2"><select aria-label={tr("Chat course")} value={activeCourseId} onChange={(event) => changeCourse(event.target.value)} className="h-8 w-full rounded-md border border-strong bg-surface px-2 text-xs font-medium"><option value="">{tr("Choose a course")}</option>{learnerCourses.map((course) => <option key={course.id} value={course.id}>{course.name} · {course.level}</option>)}</select></div>}
 
           <div className="flex-1 overflow-y-auto p-4">
             {chatHistory.length === 0 && (
               <div className="py-5">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md bg-accent-subtle text-accent-text"><Sparkles className="h-5 w-5" /></div>
-                <h4 className="mt-3 text-center text-sm font-semibold">What are you working on?</h4>
+                <h4 className="mt-3 text-center text-sm font-semibold">{tr("What are you working on?")}</h4>
                 <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {suggestedMessages.map((message) => <button key={message} onClick={() => { setUserInput(message); window.setTimeout(() => inputRef.current?.focus(), 0); }} className="min-h-11 rounded-md border border-line px-3 py-2 text-left text-xs font-medium text-secondary hover:border-accent hover:bg-accent-subtle">{message}</button>)}
                 </div>
-                <button onClick={() => setView('actions')} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent text-xs font-bold text-white hover:bg-accent-hover"><Workflow className="h-4 w-4" /> Create a plan or learning activity</button>
+                <button onClick={() => setView('actions')} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent text-xs font-bold text-white hover:bg-accent-hover"><Workflow className="h-4 w-4" /> {tr("Create a plan or learning activity")}</button>
               </div>
             )}
 
@@ -641,32 +644,32 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
                     {message.actionData && <ActionResult data={message.actionData} onNavigate={navigate} onProposalUpdate={(proposal) => setChatHistory((items) => items.map((item) => item.id === message.id ? { ...item, actionData: { ...item.actionData, proposal }, corpusCoverage: proposal.payload.corpusCoverage || item.corpusCoverage } : item))} />}
                     {message.sources && message.sources.length > 0 && (
                       <details className="mt-1.5 rounded-md border border-line bg-surface text-left">
-                        <summary className="cursor-pointer px-2 py-1.5 text-[10px] font-bold uppercase text-muted">Evidence ({message.sources.length})</summary>
+                        <summary className="cursor-pointer px-2 py-1.5 text-[10px] font-bold uppercase text-muted">{tr("Evidence (")}{message.sources.length})</summary>
                         <div className="space-y-1 border-t border-subtle p-2">
-                          {message.sources.map((source, index) => <a key={`${source.title}-${index}`} href={source.url || undefined} target={source.url ? '_blank' : undefined} rel="noreferrer" className="block rounded-sm px-2 py-1.5 hover:bg-surface-hover"><span className="flex items-center gap-1.5 text-[11px] font-semibold text-secondary">{source.type === 'textbook' ? <BookOpen className="h-3 w-3" /> : source.type === 'note' ? <FileText className="h-3 w-3" /> : <HelpCircle className="h-3 w-3" />}<span className="min-w-0 flex-1 truncate">[{source.citation || `S${index + 1}`}] {source.title}</span><span className="rounded-sm bg-surface-raised px-1 py-0.5 text-[9px] uppercase text-muted">{source.authority || 'source'}</span></span><span className="mt-1 block line-clamp-2 text-[10px] leading-4 text-muted">{source.snippet}</span></a>)}
+                          {message.sources.map((source, index) => <a key={`${source.title}-${index}`} href={source.url || undefined} target={source.url ? '_blank' : undefined} rel="noreferrer" className="block rounded-sm px-2 py-1.5 hover:bg-surface-hover"><span className="flex items-center gap-1.5 text-[11px] font-semibold text-secondary">{source.type === 'textbook' ? <BookOpen className="h-3 w-3" /> : source.type === 'note' ? <FileText className="h-3 w-3" /> : <HelpCircle className="h-3 w-3" />}<span className="min-w-0 flex-1 truncate">[{source.citation || `S${index + 1}`}] {source.title}</span><span className="rounded-sm bg-surface-raised px-1 py-0.5 text-[9px] uppercase text-muted">{source.authority || tr('source')}</span></span><span className="mt-1 block line-clamp-2 text-[10px] leading-4 text-muted">{source.snippet}</span></a>)}
                         </div>
                       </details>
                     )}
                   </div>
                 </div>
               ))}
-              {((isLoading && !(chatHistory[chatHistory.length - 1]?.id.startsWith('stream-'))) || actionLoading) && <div className="flex items-center gap-2 text-xs text-muted"><Loader2 className="h-4 w-4 animate-spin text-accent-text" />{actionLoading ? 'Updating your study system' : 'Thinking'}</div>}
+              {((isLoading && !(chatHistory[chatHistory.length - 1]?.id.startsWith('stream-'))) || actionLoading) && <div className="flex items-center gap-2 text-xs text-muted"><Loader2 className="h-4 w-4 animate-spin text-accent-text" />{actionLoading ? tr('Updating your study system') : tr('Thinking')}</div>}
               <div ref={chatEndRef} />
             </div>
           </div>
 
           <div className="border-t border-line p-3">
             <div className="flex items-end gap-2 rounded-md border border-strong bg-surface p-1.5 focus-within:border-accent">
-              <textarea ref={inputRef} rows={1} value={userInput} onChange={(event) => setUserInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }} placeholder="e.g. Build me a study plan or explain this topic" className="max-h-28 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none" disabled={isLoading || Boolean(actionLoading)} />
-              <button onClick={() => void handleSend()} disabled={!userInput.trim() || isLoading || Boolean(actionLoading)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40" title="Send" aria-label="Send"><Send className="h-4 w-4" /></button>
+              <textarea ref={inputRef} rows={1} value={userInput} onChange={(event) => setUserInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }} placeholder={tr("e.g. Build me a study plan or explain this topic")} className="max-h-28 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none" disabled={isLoading || Boolean(actionLoading)} />
+              <button onClick={() => void handleSend()} disabled={!userInput.trim() || isLoading || Boolean(actionLoading)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40" title={tr("Send")} aria-label={tr("Send")}><Send className="h-4 w-4" /></button>
             </div>
           </div>
         </>}
 
         {!isMinimized && view === 'history' && (
           <div className="flex-1 overflow-y-auto p-3">
-            <button onClick={startNewConversation} className="mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-white hover:bg-accent-hover"><Plus className="h-4 w-4" /> New conversation</button>
-            {historyLoading ? <div className="flex justify-center py-12 text-muted"><Loader2 className="h-5 w-5 animate-spin" /></div> : conversations.length === 0 ? <p className="py-12 text-center text-sm text-muted">No saved conversations yet.</p> : <div className="divide-y divide-line border-y border-line">{conversations.map((conversation) => <div key={conversation.id} className="flex items-center gap-2 py-2"><button onClick={() => void openConversation(conversation.id)} className="min-w-0 flex-1 rounded-md px-2 py-2 text-left hover:bg-surface-hover"><span className="block truncate text-sm font-semibold">{conversation.title}</span><span className="mt-1 block truncate text-xs text-muted">{conversation.messages[0]?.content || 'Empty conversation'} · {conversation._count.messages} messages</span></button><button onClick={() => void deleteConversation(conversation.id)} className="rounded-md p-2 text-muted hover:bg-danger-subtle hover:text-danger" title="Delete conversation" aria-label="Delete conversation"><Trash2 className="h-4 w-4" /></button></div>)}</div>}
+            <button onClick={startNewConversation} className="mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-white hover:bg-accent-hover"><Plus className="h-4 w-4" /> {tr("New conversation")}</button>
+            {historyLoading ? <div className="flex justify-center py-12 text-muted"><Loader2 className="h-5 w-5 animate-spin" /></div> : conversations.length === 0 ? <p className="py-12 text-center text-sm text-muted">{tr("No saved conversations yet.")}</p> : <div className="divide-y divide-line border-y border-line">{conversations.map((conversation) => <div key={conversation.id} className="flex items-center gap-2 py-2"><button onClick={() => void openConversation(conversation.id)} className="min-w-0 flex-1 rounded-md px-2 py-2 text-left hover:bg-surface-hover"><span className="block truncate text-sm font-semibold">{conversation.title}</span><span className="mt-1 block truncate text-xs text-muted">{conversation.messages[0]?.content || tr('Empty conversation')} · {conversation._count.messages} {tr("messages")}</span></button><button onClick={() => void deleteConversation(conversation.id)} className="rounded-md p-2 text-muted hover:bg-danger-subtle hover:text-danger" title={tr("Delete conversation")} aria-label={tr("Delete conversation")}><Trash2 className="h-4 w-4" /></button></div>)}</div>}
           </div>
         )}
 
@@ -675,7 +678,7 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
             <div className="space-y-2">
               {STUDY_ACTIONS.map((action) => {
                 const Icon = action.icon;
-                return <button key={action.id} onClick={() => void runAction(action.id)} disabled={Boolean(actionLoading) || isLoading} className="flex w-full items-start gap-3 rounded-md border border-line p-3 text-left hover:border-accent hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"><span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-raised text-secondary'}>{actionLoading === action.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}</span><span className="min-w-0"><span className="block text-sm font-semibold">{action.title}</span><span className="mt-1 block text-xs leading-5 text-muted">{action.description}</span></span></button>;
+                return <button key={action.id} onClick={() => void runAction(action.id)} disabled={Boolean(actionLoading) || isLoading} className="flex w-full items-start gap-3 rounded-md border border-line p-3 text-left hover:border-accent hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"><span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-raised text-secondary'}>{actionLoading === action.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}</span><span className="min-w-0"><span className="block text-sm font-semibold">{tr(action.title)}</span><span className="mt-1 block text-xs leading-5 text-muted">{tr(action.description)}</span></span></button>;
               })}
             </div>
           </div>
@@ -686,15 +689,17 @@ export default function FloatingAIAssistant({ isOpen, onClose }: FloatingAIAssis
 }
 
 function CoverageIndicator({ coverage }: { coverage: CorpusCoverage }) {
+  const tr = useTranslations();
   const tone = coverage.status === 'complete' ? 'bg-accent-subtle text-accent-text'
     : coverage.status === 'extracting' ? 'bg-warning-subtle text-warning'
     : 'bg-surface-raised text-secondary';
-  return <div className={`mt-2 flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] ${tone}`}><span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" /><span><strong>Corpus: {coverage.status}</strong> {coverage.label}{coverage.limitations.length > 0 && <span className="block mt-0.5">{coverage.limitations[0]}</span>}</span></div>;
+  return <div className={`mt-2 flex items-start gap-2 rounded-md px-2 py-1.5 text-[10px] ${tone}`}><span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" /><span><strong>{tr("Corpus:")} {coverage.status}</strong> {tr(coverage.label)}{coverage.limitations.length > 0 && <span className="block mt-0.5">{coverage.limitations[0]}</span>}</span></div>;
 }
 
 function IntakeCard({ questions, onSubmit }: { questions: IntakeQuestion[]; onSubmit: (details: string) => void }) {
+  const tr = useTranslations();
   const [values, setValues] = useState<Record<string, string>>({});
-  return <div className="mt-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-left"><p className="text-xs font-bold text-warning">A few details will make this plan useful</p><div className="mt-2 space-y-2">{questions.map((question) => <label key={question.key} className="block"><span className="mb-1 block text-[10px] font-semibold uppercase text-warning">{question.label}</span>{question.type === 'select' ? <select value={values[question.key] || ''} onChange={(event) => setValues((current) => ({ ...current, [question.key]: event.target.value }))} className="h-8 w-full rounded-sm border border-warning-border bg-surface px-2 text-xs"><option value="">Select</option>{question.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input type={question.type} value={values[question.key] || ''} onChange={(event) => setValues((current) => ({ ...current, [question.key]: event.target.value }))} placeholder={question.prompt} className="h-8 w-full rounded-sm border border-warning-border bg-surface px-2 text-xs" />}</label>)}</div><button onClick={() => onSubmit(`Planning details: ${questions.map((question) => `${question.label}: ${values[question.key] || 'not provided'}`).join('; ')}`)} className="mt-3 flex h-8 items-center gap-1.5 rounded-sm bg-warning px-2.5 text-[11px] font-bold text-white hover:bg-warning"><Send className="h-3.5 w-3.5" /> Use these details</button></div>;
+  return <div className="mt-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-left"><p className="text-xs font-bold text-warning">{tr("A few details will make this plan useful")}</p><div className="mt-2 space-y-2">{questions.map((question) => <label key={question.key} className="block"><span className="mb-1 block text-[10px] font-semibold uppercase text-warning">{tr(question.label)}</span>{question.type === 'select' ? <select value={values[question.key] || ''} onChange={(event) => setValues((current) => ({ ...current, [question.key]: event.target.value }))} className="h-8 w-full rounded-sm border border-warning-border bg-surface px-2 text-xs"><option value="">{tr("Select")}</option>{question.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select> : <input type={question.type} value={values[question.key] || ''} onChange={(event) => setValues((current) => ({ ...current, [question.key]: event.target.value }))} placeholder={question.prompt} className="h-8 w-full rounded-sm border border-warning-border bg-surface px-2 text-xs" />}</label>)}</div><button onClick={() => onSubmit(`Planning details: ${questions.map((question) => `${question.label}: ${values[question.key] || 'not provided'}`).join('; ')}`)} className="mt-3 flex h-8 items-center gap-1.5 rounded-sm bg-warning px-2.5 text-[11px] font-bold text-white hover:bg-warning"><Send className="h-3.5 w-3.5" /> {tr("Use these details")}</button></div>;
 }
 
 /**
@@ -711,6 +716,7 @@ function IntakeCard({ questions, onSubmit }: { questions: IntakeQuestion[]; onSu
  * nothing reaches the schedule without a second, explicit press.
  */
 function SchedulePlanButton({ answer, conversationId, onProposal }: { answer: string; conversationId: string | null; onProposal: (proposal: AIActionProposalView) => void }) {
+  const tr = useTranslations();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const schedule = async () => {
@@ -723,10 +729,10 @@ function SchedulePlanButton({ answer, conversationId, onProposal }: { answer: st
         body: JSON.stringify({ answer, conversationId: conversationId || undefined }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'The plan could not be prepared.');
+      if (!response.ok) throw new Error(data.error || tr('The plan could not be prepared.'));
       onProposal(data.proposal);
     } catch (planError) {
-      setError(planError instanceof Error ? planError.message : 'The plan could not be prepared.');
+      setError(planError instanceof Error ? planError.message : tr('The plan could not be prepared.'));
     } finally {
       setBusy(false);
     }
@@ -739,14 +745,15 @@ function SchedulePlanButton({ answer, conversationId, onProposal }: { answer: st
         className="flex h-7 items-center gap-1.5 rounded-sm border border-accent-border bg-accent-subtle px-2 text-[10px] font-bold text-accent-text hover:bg-accent-subtle/70 disabled:opacity-50"
       >
         {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CalendarRange className="h-3 w-3" />}
-        Schedule this plan
+        {tr("Schedule this plan")}
       </button>
-      {error && <p className="mt-1 text-[10px] text-danger">{error}</p>}
+      {error && <p className="mt-1 text-[10px] text-danger">{tr(error)}</p>}
     </div>
   );
 }
 
 function ProposalCard({ proposal, onUpdate, onNavigate }: { proposal: AIActionProposalView; onUpdate: (proposal: AIActionProposalView) => void; onNavigate: (tab: NavigableTab, questionId?: number, view?: 'today' | 'plan' | 'mistakes' | 'review' | 'mastery' | 'search') => void }) {
+  const tr = useTranslations();
   const [payload, setPayload] = useState<AIActionProposalPayload>(proposal.payload);
   const [editing, setEditing] = useState(proposal.status === 'draft');
   const [busy, setBusy] = useState(false);
@@ -757,39 +764,40 @@ function ProposalCard({ proposal, onUpdate, onNavigate }: { proposal: AIActionPr
     try {
       const response = await fetch(`/api/ai/proposals/${proposal.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'edit', payload: { tasks: payload.tasks, questions: payload.questions, milestones: payload.milestones } }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Draft could not be saved.');
+      if (!response.ok) throw new Error(data.error || tr('Draft could not be saved.'));
       onUpdate(data.proposal); setEditing(false);
-    } catch (saveError) { setError(saveError instanceof Error ? saveError.message : 'Draft could not be saved.'); } finally { setBusy(false); }
+    } catch (saveError) { setError(saveError instanceof Error ? saveError.message : tr('Draft could not be saved.')); } finally { setBusy(false); }
   };
   const confirm = async () => {
     setBusy(true); setError(null);
     try {
       const response = await fetch(`/api/ai/proposals/${proposal.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm' }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Proposal could not be confirmed.');
+      if (!response.ok) throw new Error(data.error || tr('Proposal could not be confirmed.'));
       onUpdate(data.proposal);
       if (data.result?.taskCount) onNavigate('study', undefined, 'plan');
       if (data.result?.exam) onNavigate('mock-exams');
-    } catch (confirmError) { setError(confirmError instanceof Error ? confirmError.message : 'Proposal could not be confirmed.'); } finally { setBusy(false); }
+    } catch (confirmError) { setError(confirmError instanceof Error ? confirmError.message : tr('Proposal could not be confirmed.')); } finally { setBusy(false); }
   };
   const cancel = async () => {
     setBusy(true);
-    try { const response = await fetch(`/api/ai/proposals/${proposal.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel' }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Proposal could not be cancelled.'); onUpdate(data.proposal); } catch (cancelError) { setError(cancelError instanceof Error ? cancelError.message : 'Proposal could not be cancelled.'); } finally { setBusy(false); }
+    try { const response = await fetch(`/api/ai/proposals/${proposal.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel' }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || tr('Proposal could not be cancelled.')); onUpdate(data.proposal); } catch (cancelError) { setError(cancelError instanceof Error ? cancelError.message : tr('Proposal could not be cancelled.')); } finally { setBusy(false); }
   };
   const isDraft = proposal.status === 'draft';
-  return <div className="mt-2 border-t border-line pt-2 text-left"><div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold">{payload.title}</p><p className="mt-0.5 text-[10px] text-muted">{payload.summary} {isDraft ? 'Nothing has been applied.' : `Status: ${proposal.status}.`}</p></div>{isDraft && <button onClick={() => setEditing((value) => !value)} className="rounded-sm p-1 text-muted hover:bg-surface-hover" title="Edit draft" aria-label="Edit draft"><Pencil className="h-3.5 w-3.5" /></button>}</div>{payload.corpusCoverage && <CoverageIndicator coverage={payload.corpusCoverage} />}<div className="mt-2 space-y-1.5">{payload.tasks.slice(0, 10).map((task) => <div key={task.clientId} className={`rounded-sm border px-2 py-1.5 ${task.selected ? 'border-line' : 'border-dashed border-strong opacity-60'}`}><div className="flex items-center gap-1.5">{editing && isDraft && <input type="checkbox" checked={task.selected} onChange={(event) => updateTask(task.clientId, { selected: event.target.checked })} />}{task.sourceRef?.type === 'question' ? <span className="rounded-sm bg-accent-subtle px-1 text-[9px] font-bold uppercase text-accent-text">Official</span> : <span className="rounded-sm bg-surface-raised px-1 text-[9px] font-bold uppercase text-muted">Generated</span>}{editing && isDraft ? <input value={task.topic} onChange={(event) => updateTask(task.clientId, { topic: event.target.value })} className="min-w-0 flex-1 rounded-sm border border-line bg-transparent px-1 text-[11px]" /> : <span className="min-w-0 flex-1 truncate text-[11px]">{task.title}</span>}</div>{editing && isDraft && <div className="mt-1 flex gap-1.5"><input type="date" value={task.dueAt.slice(0, 10)} onChange={(event) => updateTask(task.clientId, { dueAt: `${event.target.value}T17:00:00.000Z` })} className="h-6 min-w-0 flex-1 rounded-sm border border-line bg-transparent px-1 text-[10px]" /><input type="number" min={5} max={480} value={task.durationMinutes} onChange={(event) => updateTask(task.clientId, { durationMinutes: Number(event.target.value) })} className="h-6 w-20 rounded-sm border border-line bg-transparent px-1 text-[10px]" /></div>}</div>)}</div>{payload.limitations.length > 0 && <p className="mt-2 text-[10px] leading-4 text-muted">{payload.limitations.join(' ')}</p>}{error && <p className="mt-2 text-[10px] text-danger">{error}</p>}{isDraft && <div className="mt-2 flex flex-wrap gap-1.5">{editing && <button onClick={() => void save()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm bg-surface-inverse px-2 text-[10px] font-bold text-inverse disabled:opacity-50"><Save className="h-3 w-3" /> Save edits</button>}<button onClick={() => void confirm()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm bg-accent px-2 text-[10px] font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-3 w-3" /> Confirm</button><button onClick={() => void cancel()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm border border-strong px-2 text-[10px] font-bold text-secondary disabled:opacity-50">Cancel</button></div>}</div>;
+  return <div className="mt-2 border-t border-line pt-2 text-left"><div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold">{payload.title}</p><p className="mt-0.5 text-[10px] text-muted">{payload.summary} {isDraft ? tr('Nothing has been applied.') : `${tr("Status: ")}${proposal.status}.`}</p></div>{isDraft && <button onClick={() => setEditing((value) => !value)} className="rounded-sm p-1 text-muted hover:bg-surface-hover" title={tr("Edit draft")} aria-label={tr("Edit draft")}><Pencil className="h-3.5 w-3.5" /></button>}</div>{payload.corpusCoverage && <CoverageIndicator coverage={payload.corpusCoverage} />}<div className="mt-2 space-y-1.5">{payload.tasks.slice(0, 10).map((task) => <div key={task.clientId} className={`rounded-sm border px-2 py-1.5 ${task.selected ? 'border-line' : 'border-dashed border-strong opacity-60'}`}><div className="flex items-center gap-1.5">{editing && isDraft && <input type="checkbox" checked={task.selected} onChange={(event) => updateTask(task.clientId, { selected: event.target.checked })} />}{task.sourceRef?.type === 'question' ? <span className="rounded-sm bg-accent-subtle px-1 text-[9px] font-bold uppercase text-accent-text">{tr("Official")}</span> : <span className="rounded-sm bg-surface-raised px-1 text-[9px] font-bold uppercase text-muted">{tr("Generated")}</span>}{editing && isDraft ? <input value={task.topic} onChange={(event) => updateTask(task.clientId, { topic: event.target.value })} className="min-w-0 flex-1 rounded-sm border border-line bg-transparent px-1 text-[11px]" /> : <span className="min-w-0 flex-1 truncate text-[11px]">{task.title}</span>}</div>{editing && isDraft && <div className="mt-1 flex gap-1.5"><input type="date" value={task.dueAt.slice(0, 10)} onChange={(event) => updateTask(task.clientId, { dueAt: `${event.target.value}T17:00:00.000Z` })} className="h-6 min-w-0 flex-1 rounded-sm border border-line bg-transparent px-1 text-[10px]" /><input type="number" min={5} max={480} value={task.durationMinutes} onChange={(event) => updateTask(task.clientId, { durationMinutes: Number(event.target.value) })} className="h-6 w-20 rounded-sm border border-line bg-transparent px-1 text-[10px]" /></div>}</div>)}</div>{payload.limitations.length > 0 && <p className="mt-2 text-[10px] leading-4 text-muted">{payload.limitations.join(' ')}</p>}{error && <p className="mt-2 text-[10px] text-danger">{tr(error)}</p>}{isDraft && <div className="mt-2 flex flex-wrap gap-1.5">{editing && <button onClick={() => void save()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm bg-surface-inverse px-2 text-[10px] font-bold text-inverse disabled:opacity-50"><Save className="h-3 w-3" /> {tr("Save edits")}</button>}<button onClick={() => void confirm()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm bg-accent px-2 text-[10px] font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-3 w-3" /> {tr("Confirm")}</button><button onClick={() => void cancel()} disabled={busy} className="flex h-7 items-center gap-1 rounded-sm border border-strong px-2 text-[10px] font-bold text-secondary disabled:opacity-50">{tr("Cancel")}</button></div>}</div>;
 }
 
 function ActionResult({ data, onNavigate, onProposalUpdate }: { data: StudyActionData; onNavigate: (tab: NavigableTab, questionId?: number, view?: 'today' | 'plan' | 'mistakes' | 'review' | 'mastery' | 'search') => void; onProposalUpdate: (proposal: AIActionProposalView) => void }) {
+  const tr = useTranslations();
   return (
     <div className="mt-2 rounded-md border border-line bg-surface p-2 text-left">
       {data.proposal && <ProposalCard proposal={data.proposal} onUpdate={onProposalUpdate} onNavigate={onNavigate} />}
       <div className="flex flex-wrap gap-1.5">
-        {data.tasksCreated ? <button onClick={() => onNavigate('study', undefined, 'plan')} className="result-link"><CalendarRange className="h-3.5 w-3.5" /> Open study plan</button> : null}
-        {data.exam ? <button onClick={() => onNavigate('mock-exams')} className="result-link"><ClipboardList className="h-3.5 w-3.5" /> Open {data.exam.title}</button> : null}
+        {data.tasksCreated ? <button onClick={() => onNavigate('study', undefined, 'plan')} className="result-link"><CalendarRange className="h-3.5 w-3.5" /> {tr("Open study plan")}</button> : null}
+        {data.exam ? <button onClick={() => onNavigate('mock-exams')} className="result-link"><ClipboardList className="h-3.5 w-3.5" /> {tr("Open")} {data.exam.title}</button> : null}
       </div>
-      {data.questions && data.questions.length > 0 && <div className="mt-2 border-t border-subtle pt-2"><p className="mb-1 text-[10px] font-bold uppercase text-muted">Practice questions</p>{data.questions.slice(0, 3).map((question) => <button key={question.id} onClick={() => onNavigate('practice', question.id)} className="block w-full truncate rounded-sm px-1.5 py-1 text-left text-xs text-accent-text hover:bg-accent-subtle">{question.topic} · {question.subject}</button>)}</div>}
-      {data.materials && data.materials.length > 0 && <div className="mt-2 border-t border-subtle pt-2"><p className="mb-1 text-[10px] font-bold uppercase text-muted">Recommended material</p>{data.materials.slice(0, 4).map((material) => <a key={`${material.type}-${material.id}`} href={material.url} target={material.type === 'resource' ? '_blank' : undefined} rel="noreferrer" className="flex items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-secondary hover:bg-surface-hover">{material.type === 'resource' ? <Library className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}<span className="truncate">{material.title}</span></a>)}</div>}
+      {data.questions && data.questions.length > 0 && <div className="mt-2 border-t border-subtle pt-2"><p className="mb-1 text-[10px] font-bold uppercase text-muted">{tr("Practice questions")}</p>{data.questions.slice(0, 3).map((question) => <button key={question.id} onClick={() => onNavigate('practice', question.id)} className="block w-full truncate rounded-sm px-1.5 py-1 text-left text-xs text-accent-text hover:bg-accent-subtle">{question.topic} · {question.subject}</button>)}</div>}
+      {data.materials && data.materials.length > 0 && <div className="mt-2 border-t border-subtle pt-2"><p className="mb-1 text-[10px] font-bold uppercase text-muted">{tr("Recommended material")}</p>{data.materials.slice(0, 4).map((material) => <a key={`${material.type}-${material.id}`} href={material.url} target={material.type === 'resource' ? '_blank' : undefined} rel="noreferrer" className="flex items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-secondary hover:bg-surface-hover">{material.type === 'resource' ? <Library className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}<span className="truncate">{material.title}</span></a>)}</div>}
       <style jsx global>{`
         .result-link { display: inline-flex; min-height: 1.75rem; align-items: center; gap: .375rem; border-radius: .25rem; background: rgb(5 150 105); padding: .25rem .5rem; font-size: .6875rem; font-weight: 700; color: white; }
         .result-link:hover { background: rgb(4 120 87); }

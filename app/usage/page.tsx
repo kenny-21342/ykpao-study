@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
@@ -55,6 +56,7 @@ function featureLabel(feature: string): string {
 }
 
 export default function UsagePage() {
+  const tr = useTranslations();
   const { status } = useSession();
   const router = useRouter();
   const [data, setData] = useState<UsageData | null>(null);
@@ -66,14 +68,14 @@ export default function UsagePage() {
     setError(null);
     try {
       const res = await fetch('/api/usage');
-      if (!res.ok) throw new Error('Failed to load usage');
+      if (!res.ok) throw new Error(tr('Failed to load usage'));
       setData(await res.json());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load usage');
+      setError(e instanceof Error ? e.message : tr('Failed to load usage'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/auth/login');
@@ -94,7 +96,7 @@ export default function UsagePage() {
       <div className="min-h-full flex items-center justify-center p-8">
         <div className="bg-danger-subtle border border-danger-border rounded-lg p-5 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-danger" />
-          <p className="text-sm text-danger">{error}</p>
+          <p className="text-sm text-danger">{tr(error)}</p>
         </div>
       </div>
     );
@@ -116,22 +118,22 @@ export default function UsagePage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-primary">Usage & API Credits</h1>
+          <h1 className="text-2xl font-bold text-primary">{tr("Usage & API Credits")}</h1>
         </div>
 
         {/* Summary cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <SummaryCard icon={<Zap className="w-5 h-5" />} label="API Requests" value={fmtNum(data.totals.totalRequests)} tint="blue" />
-          <SummaryCard icon={<Cpu className="w-5 h-5" />} label="Total Tokens" value={fmtNum(data.totals.totalTokensIn + data.totals.totalTokensOut)} tint="green" />
-          <SummaryCard icon={<TrendingUp className="w-5 h-5" />} label="Tokens In" value={fmtNum(data.totals.totalTokensIn)} tint="amber" />
-          <SummaryCard icon={<DollarSign className="w-5 h-5" />} label="Est. Cost" value={fmtCost(data.totals.totalCost)} tint="purple" />
+          <SummaryCard icon={<Zap className="w-5 h-5" />} label={tr("API Requests")} value={fmtNum(data.totals.totalRequests)} tint="blue" />
+          <SummaryCard icon={<Cpu className="w-5 h-5" />} label={tr("Total Tokens")} value={fmtNum(data.totals.totalTokensIn + data.totals.totalTokensOut)} tint="green" />
+          <SummaryCard icon={<TrendingUp className="w-5 h-5" />} label={tr("Tokens In")} value={fmtNum(data.totals.totalTokensIn)} tint="amber" />
+          <SummaryCard icon={<DollarSign className="w-5 h-5" />} label={tr("Est. Cost")} value={fmtCost(data.totals.totalCost)} tint="purple" />
         </div>
 
         {/* Breakdown by feature */}
         <div className="bg-surface rounded-lg border border-line p-6">
-          <h2 className="text-lg font-bold text-primary mb-4">By Feature</h2>
+          <h2 className="text-lg font-bold text-primary mb-4">{tr("By Feature")}</h2>
           {Object.keys(data.byFeature).length === 0 ? (
-            <p className="text-sm text-muted">No usage recorded yet. Try the AI Chat, Mock Exams, or Practice features!</p>
+            <p className="text-sm text-muted">{tr("No usage recorded yet. Try the AI Chat, Mock Exams, or Practice features!")}</p>
           ) : (
             <div className="space-y-3">
               {Object.entries(data.byFeature).map(([key, val]) => {
@@ -142,11 +144,11 @@ export default function UsagePage() {
                       {meta.icon}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-primary">{meta.label}</p>
-                      <p className="text-xs text-muted">{fmtNum(val.tokens)} tokens</p>
+                      <p className="text-sm font-semibold text-primary">{tr(meta.label)}</p>
+                      <p className="text-xs text-muted">{fmtNum(val.tokens)} {tr("tokens")}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold text-primary">{val.count} calls</p>
+                      <p className="text-sm font-bold text-primary">{val.count} {tr("calls")}</p>
                       <p className="text-xs text-muted">{fmtCost(val.cost)}</p>
                     </div>
                   </div>
@@ -158,9 +160,9 @@ export default function UsagePage() {
 
         {/* Last 7 days */}
         <div className="bg-surface rounded-lg border border-line p-6">
-          <h2 className="text-lg font-bold text-primary mb-4">Last 7 Days</h2>
+          <h2 className="text-lg font-bold text-primary mb-4">{tr("Last 7 Days")}</h2>
           {dayEntries.length === 0 ? (
-            <p className="text-sm text-muted">No activity this week.</p>
+            <p className="text-sm text-muted">{tr("No activity this week.")}</p>
           ) : (
             <div className="flex items-end gap-2 h-32">
               {dayEntries.map(([day, val]) => {
@@ -178,7 +180,7 @@ export default function UsagePage() {
                       style={{ height: `${Math.max(heightPct, 3)}%` }}
                     />
                     <div className="text-xs text-muted">
-                      {new Date(day).toLocaleDateString(undefined, { weekday: 'short' })}
+                      {new Date(day).toLocaleDateString(tr.locale, { weekday: 'short' })}
                     </div>
                   </div>
                 );
@@ -189,9 +191,9 @@ export default function UsagePage() {
 
         {/* Recent log */}
         <div className="bg-surface rounded-lg border border-line p-6">
-          <h2 className="text-lg font-bold text-primary mb-4">Recent Requests</h2>
+          <h2 className="text-lg font-bold text-primary mb-4">{tr("Recent Requests")}</h2>
           {data.recent.length === 0 ? (
-            <p className="text-sm text-muted">No recent activity.</p>
+            <p className="text-sm text-muted">{tr("No recent activity.")}</p>
           ) : (
             <div className="space-y-2 max-h-80 overflow-y-auto">
               {data.recent.map((r) => {
@@ -200,13 +202,13 @@ export default function UsagePage() {
                   <div key={r.id} className="flex items-center gap-3 py-2 border-b border-subtle last:border-0">
                     <span className="text-muted">{meta.icon}</span>
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm text-secondary">{meta.label}</span>
+                      <span className="text-sm text-secondary">{tr(meta.label)}</span>
                       <span className="text-xs text-muted ml-2">
-                        {(r.tokensIn + r.tokensOut).toLocaleString()} tokens · {r.model}
+                        {(r.tokensIn + r.tokensOut).toLocaleString()} {tr("tokens ·")} {r.model}
                       </span>
                     </div>
                     <span className="text-xs text-muted flex-shrink-0">
-                      {new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      {new Date(r.createdAt).toLocaleDateString(tr.locale, { month: 'short', day: 'numeric' })}
                     </span>
                     <span className="text-xs font-medium text-secondary w-12 text-right">
                       {fmtCost(r.cost)}
@@ -223,6 +225,7 @@ export default function UsagePage() {
 }
 
 function SummaryCard({ icon, label, value, tint }: { icon: React.ReactNode; label: string; value: string; tint: 'blue' | 'green' | 'amber' | 'purple' }) {
+  const tr = useTranslations();
   const tints: Record<string, string> = {
     blue: 'bg-surface-raised text-secondary',
     green: 'bg-accent-subtle text-accent-text',
@@ -235,7 +238,7 @@ function SummaryCard({ icon, label, value, tint }: { icon: React.ReactNode; labe
         {icon}
       </div>
       <p className="text-2xl font-bold text-primary">{value}</p>
-      <p className="text-xs text-muted mt-0.5">{label}</p>
+      <p className="text-xs text-muted mt-0.5">{tr(label)}</p>
     </div>
   );
 }

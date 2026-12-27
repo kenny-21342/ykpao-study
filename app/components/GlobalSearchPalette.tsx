@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /**
  * Cmd+K global search palette, mounted inside AppSidebar (the one component
@@ -43,6 +44,7 @@ const TYPE_LABEL: Record<SearchResult['type'], string> = {
 };
 
 export default function GlobalSearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const tr = useTranslations();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -81,12 +83,12 @@ export default function GlobalSearchPalette({ open, onClose }: { open: boolean; 
       setError(null);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`, { signal: controller.signal });
-        if (!res.ok) throw new Error('Search failed');
+        if (!res.ok) throw new Error(tr('Search failed'));
         const data = await res.json();
         setResults(data.results ?? []);
       } catch (e) {
         if (e instanceof Error && e.name === 'AbortError') return;
-        setError('Search failed. Try again.');
+        setError(tr('Search failed. Try again.'));
       } finally {
         setLoading(false);
       }
@@ -95,7 +97,7 @@ export default function GlobalSearchPalette({ open, onClose }: { open: boolean; 
       controller.abort();
       window.clearTimeout(t);
     };
-  }, [open, query]);
+  }, [open, query, tr]);
 
   if (!open) return null;
 
@@ -112,14 +114,14 @@ export default function GlobalSearchPalette({ open, onClose }: { open: boolean; 
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search notes, questions, resources, discussions…"
+            placeholder={tr("Search notes, questions, resources, discussions…")}
             className="flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-muted"
           />
           {loading && <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-muted" />}
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close search"
+            aria-label={tr("Close search")}
             className="flex-shrink-0 rounded-md p-1 text-muted hover:bg-surface-hover"
           >
             <X className="h-4 w-4" />
@@ -127,12 +129,12 @@ export default function GlobalSearchPalette({ open, onClose }: { open: boolean; 
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-2">
-          {error && <p className="px-3 py-4 text-sm text-danger">{error}</p>}
+          {error && <p className="px-3 py-4 text-sm text-danger">{tr(error)}</p>}
           {!error && !loading && query.trim().length >= 2 && results.length === 0 && (
-            <p className="px-3 py-4 text-sm text-muted">No results for &ldquo;{query.trim()}&rdquo;.</p>
+            <p className="px-3 py-4 text-sm text-muted">{tr("No results for “")}{query.trim()}&rdquo;.</p>
           )}
           {!error && query.trim().length < 2 && (
-            <p className="px-3 py-4 text-sm text-muted">Type at least 2 characters to search.</p>
+            <p className="px-3 py-4 text-sm text-muted">{tr("Type at least 2 characters to search.")}</p>
           )}
           {results.map((result) => (
             <a
@@ -143,7 +145,7 @@ export default function GlobalSearchPalette({ open, onClose }: { open: boolean; 
             >
               <div className="flex items-center gap-2">
                 <span className="rounded-md bg-surface-raised px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
-                  {TYPE_LABEL[result.type]}
+                  {tr(TYPE_LABEL[result.type])}
                 </span>
                 <span className="truncate text-sm font-medium text-primary">{result.title}</span>
               </div>

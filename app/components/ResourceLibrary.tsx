@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
@@ -59,13 +60,14 @@ export function MaterialsTabs({
   tab: MaterialsTab;
   onChange: (tab: MaterialsTab) => void;
 }) {
+  const tr = useTranslations();
   return (
     <div className="flex items-center gap-2">
       <TabButton active={tab === 'notes'} onClick={() => onChange('notes')} icon={<Users className="w-4 h-4" />}>
-        Shared Notes
+        {tr("Shared Notes")}
       </TabButton>
       <TabButton active={tab === 'school'} onClick={() => onChange('school')} icon={<Library className="w-4 h-4" />}>
-        School Resources
+        {tr("School Resources")}
       </TabButton>
     </div>
   );
@@ -109,13 +111,14 @@ function TabButton({ active, onClick, icon, children }: { active: boolean; onCli
 }
 
 function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const tr = useTranslations();
   return (
     <div className="bg-danger-subtle border border-danger-border rounded-lg p-5 flex items-start gap-3">
       <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
       <div className="flex-1">
-        <p className="text-sm font-semibold text-danger">{message}</p>
+        <p className="text-sm font-semibold text-danger">{tr(message)}</p>
         {onRetry && (
-          <button onClick={onRetry} className="mt-2 text-sm text-danger underline">Try again</button>
+          <button onClick={onRetry} className="mt-2 text-sm text-danger underline">{tr("Try again")}</button>
         )}
       </div>
     </div>
@@ -129,9 +132,9 @@ function fmtSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function fmtDate(iso: string | null) {
+function fmtDate(iso: string | null, locale: string) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // ===================================================================
@@ -148,6 +151,7 @@ function SharedNotesTab() {
 // External notes (from review.ykpao.com via RSS + scraping)
 // ===================================================================
 function ExternalNotesView() {
+  const tr = useTranslations();
   const [notes, setNotes] = useState<ExternalNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -161,17 +165,17 @@ function ExternalNotesView() {
     setError(null);
     try {
       const res = await fetch('/api/external-notes?limit=100&content=false');
-      if (res.status === 401) throw new Error('Sign in to read the shared notes library.');
-      if (res.status === 429) throw new Error('Too many requests — please wait a moment and retry.');
-      if (!res.ok) throw new Error('Failed to load notes');
+      if (res.status === 401) throw new Error(tr('Sign in to read the shared notes library.'));
+      if (res.status === 429) throw new Error(tr('Too many requests — please wait a moment and retry.'));
+      if (!res.ok) throw new Error(tr('Failed to load notes'));
       const data = await res.json();
       setNotes(data.notes ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load notes');
+      setError(e instanceof Error ? e.message : tr('Failed to load notes'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -204,7 +208,7 @@ function ExternalNotesView() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-muted">
-        <Loader2 className="w-6 h-6 animate-spin mr-2" /> Fetching posts from YKPao Review…
+        <Loader2 className="w-6 h-6 animate-spin mr-2" /> {tr("Fetching posts from YKPao Review…")}
       </div>
     );
   }
@@ -219,21 +223,21 @@ function ExternalNotesView() {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. exam tips, revision, or Biology"
+          placeholder={tr("e.g. exam tips, revision, or Biology")}
           className="w-full pl-10 pr-4 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary focus:ring-2 focus:ring-ring/25 focus:border-transparent outline-none"
         />
       </div>
 
       <div className="flex items-center gap-2 text-xs text-muted">
         <BookOpen className="w-3.5 h-3.5" />
-        <span>Sourced from <a href="https://review.ykpao.com" target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">review.ykpao.com</a></span>
+        <span>{tr("Sourced from")} <a href="https://review.ykpao.com" target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">{tr("review.ykpao.com")}</a></span>
       </div>
 
       {filtered.length === 0 ? (
         <div className="bg-surface rounded-lg border border-dashed border-strong p-12 text-center">
           <BookOpen className="w-12 h-12 mx-auto text-muted mb-3" />
-          <h3 className="text-lg font-bold text-primary">No posts found</h3>
-          <p className="text-sm text-muted mt-1">Try a different search.</p>
+          <h3 className="text-lg font-bold text-primary">{tr("No posts found")}</h3>
+          <p className="text-sm text-muted mt-1">{tr("Try a different search.")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -251,6 +255,7 @@ function ExternalNotesView() {
 }
 
 function ExternalNoteCard({ note, onOpen }: { note: ExternalNote; onOpen: () => void }) {
+  const tr = useTranslations();
   const showStats = note.reads != null || note.upvotes != null;
   return (
     <button
@@ -263,7 +268,7 @@ function ExternalNoteCard({ note, onOpen }: { note: ExternalNote; onOpen: () => 
         </div>
         <span className="text-xs text-muted truncate">{note.author}</span>
         <span className="text-xs text-muted ml-auto">
-          {new Date(note.publishedAt ?? note.pubDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+          {new Date(note.publishedAt ?? note.pubDate).toLocaleDateString(tr.locale, { month: 'short', day: 'numeric', year: 'numeric' })}
         </span>
       </div>
 
@@ -283,12 +288,12 @@ function ExternalNoteCard({ note, onOpen }: { note: ExternalNote; onOpen: () => 
       {showStats && (
         <div className="flex items-center gap-3 mt-3 pt-3 border-t border-subtle text-xs text-muted">
           {note.reads != null && (
-            <span className="inline-flex items-center gap-1" title="Views">
+            <span className="inline-flex items-center gap-1" title={tr("Views")}>
               <Eye className="w-3.5 h-3.5" /> {fmtCompact(note.reads)}
             </span>
           )}
           {note.upvotes != null && (
-            <span className="inline-flex items-center gap-1" title="Likes">
+            <span className="inline-flex items-center gap-1" title={tr("Likes")}>
               <Heart className="w-3.5 h-3.5" /> {note.upvotes}
             </span>
           )}
@@ -306,6 +311,7 @@ function fmtCompact(n: number): string {
 }
 
 function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalNote; onClose: () => void; loadingContent?: boolean }) {
+  const tr = useTranslations();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
@@ -315,8 +321,8 @@ function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalN
         <div className="px-6 py-4 border-b border-line flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-muted">by {note.author}</span>
-              <span className="text-xs text-muted">· {new Date(note.pubDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+              <span className="text-xs text-muted">{tr("by")} {note.author}</span>
+              <span className="text-xs text-muted">· {new Date(note.pubDate).toLocaleDateString(tr.locale, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
             </div>
             <h2 className="text-xl font-bold text-primary mt-1">{note.title}</h2>
           </div>
@@ -326,7 +332,7 @@ function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalN
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 text-muted hover:text-accent-text hover:bg-surface-hover rounded-md transition-colors"
-              title="Open original" aria-label="Open original"
+              title={tr("Open original")} aria-label={tr("Open original")}
             >
               <Eye className="w-5 h-5" />
             </a>
@@ -339,22 +345,22 @@ function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalN
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {/* Post stats bar */}
           <div className="flex flex-wrap items-center gap-4 mb-4 pb-3 border-b border-subtle text-xs text-muted">
-            <span className="inline-flex items-center gap-1" title="Published">
+            <span className="inline-flex items-center gap-1" title={tr("Published")}>
               <Clock className="w-3.5 h-3.5" />
-              {new Date(note.publishedAt ?? note.pubDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+              {new Date(note.publishedAt ?? note.pubDate).toLocaleDateString(tr.locale, { month: 'long', day: 'numeric', year: 'numeric' })}
             </span>
             {note.reads != null && (
-              <span className="inline-flex items-center gap-1" title="Views">
+              <span className="inline-flex items-center gap-1" title={tr("Views")}>
                 <Eye className="w-3.5 h-3.5" /> {note.reads.toLocaleString()}
               </span>
             )}
             {note.upvotes != null && (
-              <span className="inline-flex items-center gap-1" title="Likes">
+              <span className="inline-flex items-center gap-1" title={tr("Likes")}>
                 <Heart className="w-3.5 h-3.5" /> {note.upvotes}
               </span>
             )}
             {note.commentCount != null && (
-              <span className="inline-flex items-center gap-1" title="Comments">
+              <span className="inline-flex items-center gap-1" title={tr("Comments")}>
                 <MessageCircle className="w-3.5 h-3.5" /> {note.commentCount}
               </span>
             )}
@@ -376,10 +382,10 @@ function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalN
             />
           ) : loadingContent ? (
             <div className="flex items-center justify-center py-12 text-muted">
-              <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading content…
+              <Loader2 className="w-5 h-5 animate-spin mr-2" /> {tr("Loading content…")}
             </div>
           ) : (
-            <p className="text-sm text-muted italic">No content available. <a href={note.link} target="_blank" rel="noopener noreferrer" className="text-accent-text underline">View original →</a></p>
+            <p className="text-sm text-muted italic">{tr("No content available.")} <a href={note.link} target="_blank" rel="noopener noreferrer" className="text-accent-text underline">{tr("View original →")}</a></p>
           )}
 
           {/* Comment notice */}
@@ -387,8 +393,8 @@ function ExternalNoteReader({ note, onClose, loadingContent }: { note: ExternalN
             <div className="mt-6 p-3 bg-surface-raised border border-line rounded-lg text-xs text-muted flex items-center gap-2">
               <MessageCircle className="w-4 h-4 flex-shrink-0" />
               <span>
-                Comments are loaded on the original site (require its own login).
-                <a href={`${note.link}#comment`} target="_blank" rel="noopener noreferrer" className="ml-1 text-accent-text underline">View comments on YKPao Review →</a>
+                {tr("Comments are loaded on the original site (require its own login).")}
+                <a href={`${note.link}#comment`} target="_blank" rel="noopener noreferrer" className="ml-1 text-accent-text underline">{tr("View comments on YKPao Review →")}</a>
               </span>
             </div>
           )}
@@ -448,6 +454,7 @@ function formatResourceDescription(resource: SchoolResource): string {
 }
 
 function SchoolResourcesTab() {
+  const tr = useTranslations();
   const [resources, setResources] = useState<SchoolResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -504,8 +511,8 @@ function SchoolResourcesTab() {
       // presence switches the API into folder-scoped mode.
       if (isBrowserRequest) params.set('folderId', currentFolderId ?? '');
       const res = await fetch(`/api/school-resources?${params}`);
-      if (res.status === 401) throw new Error('Sign in to browse school resources.');
-      if (!res.ok) throw new Error('Failed to load resources');
+      if (res.status === 401) throw new Error(tr('Sign in to browse school resources.'));
+      if (!res.ok) throw new Error(tr('Failed to load resources'));
       const data = await res.json() as ResourcePageResponse;
       const nextTotalPages = Math.max(1, data.totalPages ?? 1);
       setResources(data.resources ?? []);
@@ -517,11 +524,11 @@ function SchoolResourcesTab() {
       setBreadcrumb(data.breadcrumb ?? []);
       if (page > nextTotalPages) setPage(nextTotalPages);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load resources');
+      setError(e instanceof Error ? e.message : tr('Failed to load resources'));
     } finally {
       setLoading(false);
     }
-  }, [categoryFilter, currentFolderId, page, pageSize, query, sortBy, sortOrder, subjectFilter, viewMode]);
+  }, [categoryFilter, currentFolderId, page, pageSize, query, sortBy, sortOrder, subjectFilter, tr, viewMode]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -590,8 +597,8 @@ function SchoolResourcesTab() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <p className="text-sm text-secondary">
           {isBrowserView
-            ? `${total.toLocaleString()} direct file${total === 1 ? '' : 's'} in ${breadcrumb.length ? breadcrumb[breadcrumb.length - 1].name : 'Root'}`
-            : `${total.toLocaleString()} resource${total === 1 ? '' : 's'} across all folders`}
+            ? `${total.toLocaleString()}${tr(" direct file")}${total === 1 || tr.locale !== 'en' ? '' : 's'}${tr(" in ")}${breadcrumb.length ? breadcrumb[breadcrumb.length - 1].name : tr('Root')}`
+            : `${total.toLocaleString()}${tr(" resource")}${total === 1 || tr.locale !== 'en' ? '' : 's'}${tr(" across all folders")}`}
         </p>
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-lg border border-line bg-surface p-1">
@@ -603,10 +610,10 @@ function SchoolResourcesTab() {
                   ? 'bg-accent text-white'
                   : 'text-secondary hover:bg-surface-hover'
               }`}
-              title="List view" aria-label="List view"
+              title={tr("List view")} aria-label={tr("List view")}
             >
               <FileText className="w-4 h-4" />
-              List
+              {tr("List")}
             </button>
             <button
               type="button"
@@ -616,17 +623,17 @@ function SchoolResourcesTab() {
                   ? 'bg-accent text-white'
                   : 'text-secondary hover:bg-surface-hover'
               }`}
-              title="Folder browser" aria-label="Folder browser"
+              title={tr("Folder browser")} aria-label={tr("Folder browser")}
             >
               <FolderOpen className="w-4 h-4" />
-              Browser
+              {tr("Browser")}
             </button>
           </div>
           <button
             onClick={() => setShowUpload(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
           >
-            <Upload className="w-4 h-4" /> Upload Resource
+            <Upload className="w-4 h-4" /> {tr("Upload Resource")}
           </button>
         </div>
       </div>
@@ -639,7 +646,7 @@ function SchoolResourcesTab() {
             type="text"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="e.g. worksheet, 2024, Biology, or Ms Lee"
+            placeholder={tr("e.g. worksheet, 2024, Biology, or Ms Lee")}
             className="w-full pl-10 pr-10 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary focus:ring-2 focus:ring-ring/25 focus:border-transparent outline-none"
           />
           {query && (
@@ -647,7 +654,7 @@ function SchoolResourcesTab() {
               type="button"
               onClick={() => { setQuery(''); setPage(1); }}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted hover:text-secondary hover:bg-surface-hover"
-              aria-label="Clear search"
+              aria-label={tr("Clear search")}
             >
               <X className="w-4 h-4" />
             </button>
@@ -658,7 +665,7 @@ function SchoolResourcesTab() {
           onChange={(e) => { setSubjectFilter(e.target.value); setPage(1); }}
           className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary outline-none focus:ring-2 focus:ring-ring/25"
         >
-          <option value="">All subjects</option>
+          <option value="">{tr("All subjects")}</option>
           {subjectOptions.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
         </select>
         <select
@@ -666,7 +673,7 @@ function SchoolResourcesTab() {
           onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
           className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary outline-none focus:ring-2 focus:ring-ring/25"
         >
-          <option value="">All categories</option>
+          <option value="">{tr("All categories")}</option>
           {categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
         <select
@@ -674,28 +681,28 @@ function SchoolResourcesTab() {
           onChange={(e) => { setSortBy(e.target.value as ResourceSort); setPage(1); }}
           className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary outline-none focus:ring-2 focus:ring-ring/25"
         >
-          <option value="createdAt">Newest first</option>
-          <option value="updatedAt">Recently updated</option>
-          <option value="title">Title</option>
-          <option value="fileName">Filename</option>
-          <option value="downloads">Most opened</option>
-          <option value="fileSize">File size</option>
+          <option value="createdAt">{tr("Newest first")}</option>
+          <option value="updatedAt">{tr("Recently updated")}</option>
+          <option value="title">{tr("Title")}</option>
+          <option value="fileName">{tr("Filename")}</option>
+          <option value="downloads">{tr("Most opened")}</option>
+          <option value="fileSize">{tr("File size")}</option>
         </select>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setSortOrder((current) => (current === 'desc' ? 'asc' : 'desc'))}
             className="inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg border border-strong bg-surface px-3 py-2.5 text-sm font-medium text-secondary hover:bg-surface-hover"
-            title="Toggle sort order" aria-label="Toggle sort order"
+            title={tr("Toggle sort order")} aria-label={tr("Toggle sort order")}
           >
             <ArrowUpDown className="w-4 h-4" />
-            {sortOrder === 'desc' ? 'Descending' : 'Ascending'}
+            {sortOrder === 'desc' ? tr('Descending') : tr('Ascending')}
           </button>
           <select
             value={pageSize}
             onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
             className="w-24 px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm text-primary outline-none focus:ring-2 focus:ring-ring/25"
-            title="Rows per page" aria-label="Rows per page"
+            title={tr("Rows per page")} aria-label={tr("Rows per page")}
           >
             <option value={50}>50</option>
             <option value={100}>100</option>
@@ -707,23 +714,23 @@ function SchoolResourcesTab() {
       {/* List / Browser */}
       {loading && resources.length === 0 ? (
         <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading resources…
+          <Loader2 className="w-6 h-6 animate-spin mr-2" /> {tr("Loading resources…")}
         </div>
       ) : error ? (
         <ErrorBanner message={error} onRetry={load} />
       ) : resources.length === 0 && !isBrowserView ? (
         <div className="bg-surface rounded-lg border border-dashed border-strong p-12 text-center">
           <Library className="w-12 h-12 mx-auto text-muted mb-3" />
-          <h3 className="text-lg font-bold text-primary">No resources yet</h3>
+          <h3 className="text-lg font-bold text-primary">{tr("No resources yet")}</h3>
           <p className="text-sm text-muted mt-1">
-            {query || subjectFilter || categoryFilter ? 'Try a different search or filter.' : 'Upload the first school resource.'}
+            {query || subjectFilter || categoryFilter ? tr('Try a different search or filter.') : tr('Upload the first school resource.')}
           </p>
           {(query || subjectFilter || categoryFilter) && (
             <button
               onClick={clearFilters}
               className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-4 py-2 text-sm font-medium text-secondary hover:bg-surface-hover"
             >
-              <X className="w-4 h-4" /> Clear filters
+              <X className="w-4 h-4" /> {tr("Clear filters")}
             </button>
           )}
         </div>
@@ -746,14 +753,14 @@ function SchoolResourcesTab() {
         <div className="overflow-hidden rounded-lg border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div className="flex items-center gap-3 text-xs text-muted">
-              <span>{pageStart.toLocaleString()}-{pageEnd.toLocaleString()} of {total.toLocaleString()}</span>
-              {loading && <span className="inline-flex items-center gap-1 text-accent-text"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Refreshing</span>}
+              <span>{pageStart.toLocaleString()}-{pageEnd.toLocaleString()} {tr("of")} {total.toLocaleString()}</span>
+              {loading && <span className="inline-flex items-center gap-1 text-accent-text"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {tr("Refreshing")}</span>}
             </div>
             <button
               onClick={clearFilters}
               className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-xs font-medium text-secondary hover:bg-surface-hover"
             >
-              <X className="w-3.5 h-3.5" /> Clear filters
+              <X className="w-3.5 h-3.5" /> {tr("Clear filters")}
             </button>
           </div>
 
@@ -761,27 +768,27 @@ function SchoolResourcesTab() {
             <table className="min-w-[1120px] w-full border-collapse">
               <thead className="bg-surface-raised/80 text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-4 py-3">File</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Subject</th>
-                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">{tr("File")}</th>
+                  <th className="px-4 py-3">{tr("Description")}</th>
+                  <th className="px-4 py-3">{tr("Subject")}</th>
+                  <th className="px-4 py-3">{tr("Category")}</th>
                   <th className="px-4 py-3">
                     <button type="button" onClick={() => { setSortBy('fileSize'); setSortOrder((current) => (sortBy === 'fileSize' ? (current === 'desc' ? 'asc' : 'desc') : 'asc')); setPage(1); }} className="inline-flex items-center gap-1.5">
-                      Size <ArrowUpDown className="w-3.5 h-3.5" />
+                      {tr("Size")} <ArrowUpDown className="w-3.5 h-3.5" />
                     </button>
                   </th>
                   <th className="px-4 py-3">
                     <button type="button" onClick={() => { setSortBy('updatedAt'); setSortOrder((current) => (sortBy === 'updatedAt' ? (current === 'desc' ? 'asc' : 'desc') : 'desc')); setPage(1); }} className="inline-flex items-center gap-1.5">
-                      Updated <ArrowUpDown className="w-3.5 h-3.5" />
+                      {tr("Updated")} <ArrowUpDown className="w-3.5 h-3.5" />
                     </button>
                   </th>
                   <th className="px-4 py-3">
                     <button type="button" onClick={() => { setSortBy('downloads'); setSortOrder((current) => (sortBy === 'downloads' ? (current === 'desc' ? 'asc' : 'desc') : 'desc')); setPage(1); }} className="inline-flex items-center gap-1.5">
-                      Opens <ArrowUpDown className="w-3.5 h-3.5" />
+                      {tr("Opens")} <ArrowUpDown className="w-3.5 h-3.5" />
                     </button>
                   </th>
-                  <th className="px-4 py-3">Uploader</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{tr("Uploader")}</th>
+                  <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -800,7 +807,7 @@ function SchoolResourcesTab() {
 
           <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Showing {pageStart.toLocaleString()}-{pageEnd.toLocaleString()} of {total.toLocaleString()}
+              {tr("Showing")} {pageStart.toLocaleString()}-{pageEnd.toLocaleString()} {tr("of")} {total.toLocaleString()}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -808,17 +815,17 @@ function SchoolResourcesTab() {
                 disabled={page <= 1}
                 className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <ChevronLeft className="w-4 h-4" /> Prev
+                <ChevronLeft className="w-4 h-4" /> {tr("Prev")}
               </button>
               <span className="text-xs uppercase tracking-wide text-muted">
-                Page {page.toLocaleString()} of {totalPages.toLocaleString()}
+                {tr("Page")} {page.toLocaleString()} {tr("of")} {totalPages.toLocaleString()}
               </span>
               <button
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages}
                 className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Next <ChevronRight className="w-4 h-4" />
+                {tr("Next")} <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -852,6 +859,7 @@ function ResourceRow({
   onDownload: () => void;
   opening: boolean;
 }) {
+  const tr = useTranslations();
   const ext = resource.fileName.split('.').pop()?.toUpperCase() ?? 'FILE';
   return (
     <tr className="align-top transition-colors hover:bg-surface-raised/70">
@@ -879,7 +887,7 @@ function ResourceRow({
         {fmtSize(resource.fileSize)}
       </td>
       <td className="px-4 py-3 text-sm text-secondary">
-        {fmtDate(resource.updatedAt)}
+        {fmtDate(resource.updatedAt, tr.locale)}
       </td>
       <td className="px-4 py-3 text-sm text-secondary">
         {resource.downloads.toLocaleString()}
@@ -896,7 +904,7 @@ function ResourceRow({
             className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-xs font-medium text-secondary hover:bg-surface-hover disabled:cursor-wait disabled:opacity-60"
           >
             {opening ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
-            Open
+            {tr("Open")}
           </button>
           <a
             href={resource.fileUrl}
@@ -905,7 +913,7 @@ function ResourceRow({
             className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white transition-all"
           >
             <Download className="w-3.5 h-3.5" />
-            Download
+            {tr("Download")}
           </a>
         </div>
       </td>
@@ -940,6 +948,7 @@ function ResourceBrowserView({
   totalPages: number;
   onPageChange: (page: number) => void;
 }) {
+  const tr = useTranslations();
   const [creating, setCreating] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [createError, setCreateError] = useState('');
@@ -962,12 +971,12 @@ function ResourceBrowserView({
         body: JSON.stringify({ name, parentId: currentFolderId }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Could not create folder');
+      if (!response.ok) throw new Error(body.error || tr('Could not create folder'));
       setCreating(false);
       setNewFolderName('');
       onChangeFolder(body.folder.id);
     } catch (cause) {
-      setCreateError(cause instanceof Error ? cause.message : 'Could not create folder');
+      setCreateError(cause instanceof Error ? cause.message : tr('Could not create folder'));
     }
   };
 
@@ -984,10 +993,10 @@ function ResourceBrowserView({
                   ? 'bg-accent-subtle text-accent-text'
                   : 'text-secondary hover:bg-surface-hover'
               }`}
-              title="Root" aria-label="Root"
+              title={tr("Root")} aria-label={tr("Root")}
             >
               <Home className="h-4 w-4" />
-              <span>Root</span>
+              <span>{tr("Root")}</span>
             </button>
             {breadcrumb.map((crumb, index) => {
               const active = index === breadcrumb.length - 1;
@@ -1011,12 +1020,12 @@ function ResourceBrowserView({
             })}
           </div>
           <p className="mt-1 text-xs text-muted">
-            {directFileCount.toLocaleString()} file{directFileCount === 1 ? '' : 's'} in {currentLabel}
-            {total > loadLimit ? ` • page ${page.toLocaleString()} of ${totalPages.toLocaleString()}` : ''}
+            {directFileCount.toLocaleString()} {tr("file")}{directFileCount === 1 || tr.locale !== 'en' ? '' : 's'} {tr("in")} {currentLabel}
+            {total > loadLimit ? `${tr(" • page ")}${page.toLocaleString()}${tr(" of ")}${totalPages.toLocaleString()}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setCreating((current) => !current)} className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover"><Plus className="h-4 w-4" /> New folder</button>
+        <button type="button" onClick={() => setCreating((current) => !current)} className="inline-flex items-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover"><Plus className="h-4 w-4" /> {tr("New folder")}</button>
         <button
           type="button"
           onClick={goUp}
@@ -1024,27 +1033,27 @@ function ResourceBrowserView({
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ChevronLeft className="h-4 w-4" />
-          Up
+          {tr("Up")}
         </button>
         </div>
       </div>
       {creating && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-          <input value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void createFolder(); }} placeholder="Folder name" aria-label="Folder name" className="rounded-md border border-strong bg-surface px-3 py-2 text-sm" />
-          <button type="button" onClick={() => void createFolder()} disabled={!newFolderName.trim()} className="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create</button>
-          {createError && <span className="text-xs text-danger">{createError}</span>}
+          <input value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void createFolder(); }} placeholder={tr("Folder name")} aria-label={tr("Folder name")} className="rounded-md border border-strong bg-surface px-3 py-2 text-sm" />
+          <button type="button" onClick={() => void createFolder()} disabled={!newFolderName.trim()} className="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{tr("Create")}</button>
+          {createError && <span className="text-xs text-danger">{tr(createError)}</span>}
         </div>
       )}
 
       <div className="grid min-h-[32rem] lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="border-b border-line bg-surface-raised/70 lg:border-b-0 lg:border-r">
           <div className="border-b border-line px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Folders</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{tr("Folders")}</p>
           </div>
           <div className="max-h-[32rem] overflow-y-auto p-2">
             {folders.length === 0 ? (
               <div className="px-3 py-8 text-center text-sm text-muted">
-                No subfolders here.
+                {tr("No subfolders here.")}
               </div>
             ) : (
               <div className="space-y-1">
@@ -1061,7 +1070,7 @@ function ResourceBrowserView({
                       <span className="block truncate text-sm font-semibold">{folder.name}</span>
                       <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                         <span className="flex-shrink-0">
-                          {folder.fileCount.toLocaleString()} file{folder.fileCount === 1 ? '' : 's'}
+                          {folder.fileCount.toLocaleString()} {tr("file")}{folder.fileCount === 1 || tr.locale !== 'en' ? '' : 's'}
                         </span>
                         {folder.createdBy ? (
                           <>
@@ -1086,7 +1095,7 @@ function ResourceBrowserView({
               <span>{currentLabel}</span>
             </div>
             <p className="text-xs text-muted">
-              {folders.length.toLocaleString()} folder{folders.length === 1 ? '' : 's'} • {total.toLocaleString()} direct file{total === 1 ? '' : 's'}
+              {folders.length.toLocaleString()} {tr("folder")}{folders.length === 1 || tr.locale !== 'en' ? '' : 's'} • {total.toLocaleString()} {tr("direct file")}{total === 1 || tr.locale !== 'en' ? '' : 's'}
             </p>
           </div>
 
@@ -1105,7 +1114,7 @@ function ResourceBrowserView({
                     <span className="block truncate text-sm font-semibold text-primary">{folder.name}</span>
                     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                       <span className="flex-shrink-0">
-                        {folder.fileCount.toLocaleString()} file{folder.fileCount === 1 ? '' : 's'}
+                        {folder.fileCount.toLocaleString()} {tr("file")}{folder.fileCount === 1 || tr.locale !== 'en' ? '' : 's'}
                       </span>
                       {folder.createdBy ? (
                         <>
@@ -1123,23 +1132,23 @@ function ResourceBrowserView({
           {files.length === 0 ? (
             <div className="flex min-h-[22rem] flex-col items-center justify-center px-4 text-center text-muted">
               <FolderOpen className="mb-3 h-10 w-10" />
-              <p className="text-sm font-medium">No files directly in this folder</p>
-              <p className="mt-1 text-xs">Open a subfolder from the left panel.</p>
+              <p className="text-sm font-medium">{tr("No files directly in this folder")}</p>
+              <p className="mt-1 text-xs">{tr("Open a subfolder from the left panel.")}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-[900px] w-full border-collapse">
                 <thead className="bg-surface-raised/80 text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
                   <tr>
-                    <th className="px-4 py-3">File</th>
-                    <th className="px-4 py-3">Description</th>
-                    <th className="px-4 py-3">Subject</th>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3">Size</th>
-                    <th className="px-4 py-3">Updated</th>
-                    <th className="px-4 py-3">Opens</th>
-                    <th className="px-4 py-3">Uploader</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr("File")}</th>
+                    <th className="px-4 py-3">{tr("Description")}</th>
+                    <th className="px-4 py-3">{tr("Subject")}</th>
+                    <th className="px-4 py-3">{tr("Category")}</th>
+                    <th className="px-4 py-3">{tr("Size")}</th>
+                    <th className="px-4 py-3">{tr("Updated")}</th>
+                    <th className="px-4 py-3">{tr("Opens")}</th>
+                    <th className="px-4 py-3">{tr("Uploader")}</th>
+                    <th className="px-4 py-3 text-right">{tr("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-subtle">
@@ -1158,9 +1167,9 @@ function ResourceBrowserView({
           )}
           {totalPages > 1 && (
             <div className="flex items-center justify-end gap-3 border-t border-line px-4 py-3 text-sm">
-              <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="rounded-md border border-strong px-3 py-1.5 disabled:opacity-50">Previous</button>
+              <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="rounded-md border border-strong px-3 py-1.5 disabled:opacity-50">{tr("Previous")}</button>
               <span className="text-muted">{page} / {totalPages}</span>
-              <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className="rounded-md border border-strong px-3 py-1.5 disabled:opacity-50">Next</button>
+              <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className="rounded-md border border-strong px-3 py-1.5 disabled:opacity-50">{tr("Next")}</button>
             </div>
           )}
         </section>
@@ -1182,6 +1191,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
   initialFolderId: string | null;
   initialBreadcrumb: ResourceBreadcrumbEntry[];
 }) {
+  const tr = useTranslations();
   // 'single' = one file (legacy flow), 'folder' = pick a whole directory.
   const [mode, setMode] = useState<'single' | 'folder'>('single');
 
@@ -1230,7 +1240,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
       setFileMeta({ url: data.fileUrl, name: data.fileName, size: data.fileSize, type: data.mimeType });
       if (!title) setTitle(data.fileName.replace(/\.[^.]+$/, ''));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : tr('Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -1238,7 +1248,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
 
   const handleSubmit = async () => {
     if (!title.trim() || !fileMeta) {
-      setError('Title and file are required.');
+      setError(tr('Title and file are required.'));
       return;
     }
     setSubmitting(true);
@@ -1260,10 +1270,10 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to publish');
+      if (!res.ok) throw new Error(data.error || tr('Failed to publish'));
       onUploaded();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to publish');
+      setError(e instanceof Error ? e.message : tr('Failed to publish'));
       setSubmitting(false);
     }
   };
@@ -1288,9 +1298,9 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
     }
     if (accepted.length === 0) {
       setError(
-        `No uploadable files in that folder.` +
-        (skipped ? ` ${skipped} hidden/unsupported file${skipped === 1 ? '' : 's'} skipped.` : '') +
-        (tooBig ? ` ${tooBig} file${tooBig === 1 ? '' : 's'} too large to upload.` : '')
+        tr('No uploadable files in that folder.') +
+        (skipped ? ` ${skipped} ${tr.locale === 'en' ? `hidden/unsupported file${skipped === 1 ? '' : 's'} skipped.` : tr('hidden or unsupported files skipped.')}` : '') +
+        (tooBig ? ` ${tooBig} ${tr.locale === 'en' ? `file${tooBig === 1 ? '' : 's'} too large to upload.` : tr('files too large to upload.')}` : '')
       );
       return;
     }
@@ -1332,11 +1342,11 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
         }),
       });
       const pubData = await pubRes.json();
-      if (!pubRes.ok) throw new Error(pubData.error || 'Failed to publish');
+      if (!pubRes.ok) throw new Error(pubData.error || tr('Failed to publish'));
       updateItem(idx, { status: 'done' });
       return true;
     } catch (err) {
-      updateItem(idx, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
+      updateItem(idx, { status: 'error', error: err instanceof Error ? err.message : tr('Failed') });
       return false;
     }
   };
@@ -1381,10 +1391,10 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-primary flex items-center gap-2">
-              <Upload className="w-5 h-5 text-accent-text" /> Upload School Resource
+              <Upload className="w-5 h-5 text-accent-text" /> {tr("Upload School Resource")}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {mode === 'single' ? 'Share a file with the whole school.' : 'Upload a whole folder — each file becomes its own resource.'}
+              {mode === 'single' ? tr('Share a file with the whole school.') : tr('Upload a whole folder — each file becomes its own resource.')}
             </p>
           </div>
           <button onClick={onClose} className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-md transition-colors">
@@ -1404,7 +1414,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
                   : 'text-muted hover:text-secondary'
               }`}
             >
-              <Upload className="w-3.5 h-3.5" /> Single File
+              <Upload className="w-3.5 h-3.5" /> {tr("Single File")}
             </button>
             <button
               type="button"
@@ -1415,7 +1425,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
                   : 'text-muted hover:text-secondary'
               }`}
             >
-              <FolderUp className="w-3.5 h-3.5" /> Folder
+              <FolderUp className="w-3.5 h-3.5" /> {tr("Folder")}
             </button>
           </div>
         </div>
@@ -1423,14 +1433,14 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Upload into folder</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Upload into folder")}</label>
             <ResourceFolderPicker value={destinationId} onChange={setDestinationId} initialBreadcrumb={initialBreadcrumb} disabled={uploading || submitting || folderBusy || Boolean(fileMeta) || folderDoneCount > 0} />
           </div>
           {mode === 'single' ? (
             <>
               {/* File picker */}
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">File</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("File")}</label>
                 {!fileMeta ? (
                   <button
                     type="button"
@@ -1439,9 +1449,9 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
                     className="w-full px-4 py-6 border-2 border-dashed border-strong rounded-lg text-sm text-muted hover:border-accent hover:bg-accent-subtle transition-colors disabled:opacity-50"
                   >
                     {uploading ? (
-                      <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Uploading…</span>
+                      <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {tr("Uploading…")}</span>
                     ) : (
-                      <span className="inline-flex items-center gap-2"><Upload className="w-4 h-4" /> Click to choose a file (PDF, Word, Excel, PowerPoint up to {RESOURCE_UPLOAD_MAX_LABEL}; images up to {IMAGE_PICK_MAX_LABEL})</span>
+                      <span className="inline-flex items-center gap-2"><Upload className="w-4 h-4" /> {tr("Click to choose a file (PDF, Word, Excel, PowerPoint up to")} {RESOURCE_UPLOAD_MAX_LABEL}{tr("; images up to")} {IMAGE_PICK_MAX_LABEL})</span>
                     )}
                   </button>
                 ) : (
@@ -1453,7 +1463,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
                       type="button"
                       onClick={() => setFileMeta(null)}
                       className="p-1 text-muted hover:text-danger rounded-sm transition-colors"
-                      title="Remove file" aria-label="Remove file"
+                      title={tr("Remove file")} aria-label={tr("Remove file")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1469,45 +1479,45 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Title</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Title")}</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Y10 Physics S1 Revision Worksheet"
+                  placeholder={tr("e.g. Y10 Physics S1 Revision Worksheet")}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">Subject (optional)</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Subject (optional)")}</label>
                   <input
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. Physics"
+                    placeholder={tr("e.g. Physics")}
                     className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">Category (optional)</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Category (optional)")}</label>
                   <input
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="e.g. Worksheet, Slides, Exam, or Handout"
+                    placeholder={tr("e.g. Worksheet, Slides, Exam, or Handout")}
                     className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Description (optional)</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Description (optional)")}</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Revision sheet covering Newton's laws and graph interpretation."
+                  placeholder={tr("e.g. Revision sheet covering Newton's laws and graph interpretation.")}
                   rows={3}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none resize-y"
                 />
@@ -1517,7 +1527,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
             <>
               {/* Folder picker */}
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Folder</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Folder")}</label>
                 {folderItems.length === 0 ? (
                   <button
                     type="button"
@@ -1525,23 +1535,23 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
                     className="w-full px-4 py-8 border-2 border-dashed border-strong rounded-lg text-sm text-muted hover:border-accent hover:bg-accent-subtle transition-colors"
                   >
                     <FolderUp className="w-6 h-6 mx-auto mb-2 text-muted" />
-                    <span className="inline-flex items-center gap-2">Click to choose a folder — every supported file inside will be uploaded as a separate resource.</span>
+                    <span className="inline-flex items-center gap-2">{tr("Click to choose a folder — every supported file inside will be uploaded as a separate resource.")}</span>
                     <p className="text-xs text-muted mt-2">
-                      Supports PDF, Word, Excel, PowerPoint, TXT, Markdown up to {RESOURCE_UPLOAD_MAX_LABEL}, and images up to {IMAGE_PICK_MAX_LABEL} (shrunk automatically). Hidden/system files and files that are too large are skipped.
+                      {tr("Supports PDF, Word, Excel, PowerPoint, TXT, Markdown up to")} {RESOURCE_UPLOAD_MAX_LABEL}{tr(", and images up to")} {IMAGE_PICK_MAX_LABEL} {tr("(shrunk automatically). Hidden/system files and files that are too large are skipped.")}
                     </p>
                   </button>
                 ) : (
                   <div className="px-3 py-2.5 bg-surface-raised border border-line rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-secondary">
-                        {folderItems.length} file{folderItems.length === 1 ? '' : 's'} ready
+                        {folderItems.length} {tr("file")}{folderItems.length === 1 || tr.locale !== 'en' ? '' : 's'} {tr("ready")}
                       </span>
                       <button
                         type="button"
                         onClick={handleRemoveFolder}
                         disabled={folderBusy}
                         className="p-1 text-muted hover:text-danger rounded-sm transition-colors disabled:opacity-50"
-                        title="Clear selection" aria-label="Clear selection"
+                        title={tr("Clear selection")} aria-label={tr("Clear selection")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1581,23 +1591,23 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
               {folderItems.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1.5">Apply Subject to all (optional)</label>
+                    <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Apply Subject to all (optional)")}</label>
                     <input
                       type="text"
                       value={folderSubject}
                       onChange={(e) => setFolderSubject(e.target.value)}
-                      placeholder="e.g. Physics"
+                      placeholder={tr("e.g. Physics")}
                       disabled={folderBusy}
                       className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none disabled:opacity-60"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1.5">Apply Category to all (optional)</label>
+                    <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Apply Category to all (optional)")}</label>
                     <input
                       type="text"
                       value={folderCategory}
                       onChange={(e) => setFolderCategory(e.target.value)}
-                      placeholder="e.g. Worksheet, Slides, Exam, or Handout"
+                      placeholder={tr("e.g. Worksheet, Slides, Exam, or Handout")}
                       disabled={folderBusy}
                       className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none disabled:opacity-60"
                     />
@@ -1608,12 +1618,12 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
               {folderBusy && (
                 <div className="text-xs text-secondary flex items-center gap-1.5">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Uploading {folderDoneCount}/{folderItems.length}…
+                  {tr("Uploading")} {folderDoneCount}/{folderItems.length}…
                 </div>
               )}
               {!folderBusy && folderDoneCount > 0 && (
                 <div className="text-xs text-accent-text">
-                  {folderDoneCount} uploaded successfully{folderErrorCount ? `, ${folderErrorCount} failed` : ''}.
+                  {folderDoneCount} {tr("uploaded successfully")}{folderErrorCount ? `, ${folderErrorCount}${tr(" failed")}` : ''}.
                 </div>
               )}
             </>
@@ -1628,7 +1638,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
             disabled={submitting || folderBusy}
             className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-50"
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           {mode === 'single' ? (
             <button
@@ -1637,14 +1647,14 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              {submitting ? 'Publishing…' : 'Publish Resource'}
+              {submitting ? tr('Publishing…') : tr('Publish Resource')}
             </button>
           ) : folderDoneCount > 0 && !folderBusy ? (
             <button
               onClick={handleFolderDone}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
             >
-              <CheckCircle2 className="w-4 h-4" /> Done
+              <CheckCircle2 className="w-4 h-4" /> {tr("Done")}
             </button>
           ) : (
             <button
@@ -1653,7 +1663,7 @@ function UploadResourceDialog({ onClose, onUploaded, initialFolderId, initialBre
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {folderBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FolderUp className="w-4 h-4" />}
-              {folderBusy ? `Uploading ${folderDoneCount}/${folderItems.length}…` : `Upload ${folderItems.length || ''} Resource${folderItems.length === 1 ? '' : 's'}`}
+              {folderBusy ? `${tr("Uploading ")}${folderDoneCount}/${folderItems.length}…` : `${tr("Upload ")}${folderItems.length || ''}${tr(" Resource")}${folderItems.length === 1 || tr.locale !== 'en' ? '' : 's'}`}
             </button>
           )}
         </div>

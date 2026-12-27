@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 /**
  * The guided walkthrough shown once, after onboarding.
@@ -35,6 +36,7 @@ function anchorRect(anchor: string): Rect | null {
 }
 
 export default function ProductTour({ onFinish }: { onFinish: () => void }) {
+  const tr = useTranslations();
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -122,25 +124,25 @@ export default function ProductTour({ onFinish }: { onFinish: () => void }) {
         style={{ top: card.top, left: card.left }}
       >
         <div className="flex items-start justify-between gap-2">
-          <h2 id="tour-title" className="text-sm font-bold text-primary">{step.title}</h2>
-          <button onClick={finish} title="Skip the tour" aria-label="Skip the tour" className="rounded-sm p-1 text-muted hover:bg-surface-hover">
+          <h2 id="tour-title" className="text-sm font-bold text-primary">{tr(step.title)}</h2>
+          <button onClick={finish} title={tr("Skip the tour")} aria-label={tr("Skip the tour")} className="rounded-sm p-1 text-muted hover:bg-surface-hover">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-xs leading-5 text-secondary">{step.body}</p>
+        <p className="mt-2 text-xs leading-5 text-secondary">{tr(step.body)}</p>
         <div className="mt-4 flex items-center justify-between gap-2">
-          <span className="text-[10px] font-medium text-muted">{index + 1} of {steps.length}</span>
+          <span className="text-[10px] font-medium text-muted">{index + 1} {tr("of")} {steps.length}</span>
           <div className="flex items-center gap-2">
             {index > 0 && (
               <button onClick={() => setIndex((value) => value - 1)} className="h-8 rounded-md border border-strong px-3 text-xs font-semibold text-secondary">
-                Back
+                {tr("Back")}
               </button>
             )}
             <button
               onClick={() => (isLast ? finish() : setIndex((value) => value + 1))}
               className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-white"
             >
-              {isLast ? 'Finish' : 'Next'}
+              {isLast ? tr('Finish') : tr('Next')}
               {!isLast && <ArrowRight className="h-3.5 w-3.5" />}
             </button>
           </div>

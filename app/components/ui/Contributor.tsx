@@ -1,3 +1,5 @@
+'use client';
+import { useTranslations } from '@/app/components/Language';
 import { cn } from './cn';
 
 /**
@@ -32,12 +34,13 @@ export function Contributor({
   label?: string;
   className?: string;
 }) {
+  const tr = useTranslations();
   if (!user) return null;
 
   // A signed-in account with no display name is real and common (an OAuth
   // profile can arrive without one), so it gets the neutral noun rather than
   // being dropped -- someone did contribute this.
-  const name = user.name?.trim() || 'A contributor';
+  const name = user.name?.trim() || tr('A contributor');
 
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
@@ -53,7 +56,7 @@ export function Contributor({
         )}
       </span>
       <span className="truncate">
-        {label ? <span className="text-muted">{label} </span> : null}
+        {label ? <span className="text-muted">{tr(label)} </span> : null}
         {name}
       </span>
     </span>

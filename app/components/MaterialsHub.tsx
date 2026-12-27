@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState } from 'react';
 import ResourceLibrary, { MaterialsTabs, type MaterialsTab } from './ResourceLibrary';
@@ -23,6 +24,7 @@ import PageSheet from './PageSheet';
  * the sentence describing the screen stranded between them.
  */
 export default function MaterialsHub() {
+  const tr = useTranslations();
   const [tab, setTab] = useState<MaterialsTab>('notes');
 
   return (
@@ -33,8 +35,8 @@ export default function MaterialsHub() {
           <div className="mx-auto max-w-6xl">
             <PageHeader
               className="mb-0 pt-6 pb-4"
-              title="Materials"
-              description="Study notes shared on review.ykpao.com, and your school's own resources."
+              title={tr("Materials")}
+              description={tr("Study notes shared on review.ykpao.com, and your school's own resources.")}
             />
             <MaterialsTabs tab={tab} onChange={setTab} />
           </div>

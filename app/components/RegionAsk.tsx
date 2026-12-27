@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -121,6 +122,7 @@ export default function RegionAsk({
   bankQuestionId: number;
   from: 'question' | 'markscheme';
 }) {
+  const tr = useTranslations();
   const containerRef = useRef<HTMLDivElement>(null);
   const [selecting, setSelecting] = useState(false);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -150,16 +152,16 @@ export default function RegionAsk({
     if (rect.w < 16 || rect.h < 16) return; // a tap, not a selection
     try {
       const dataUrl = await cropSelection(containerRef.current!, rect);
-      if (!dataUrl) throw new Error('Could not capture that area. Try again.');
+      if (!dataUrl) throw new Error(tr('Could not capture that area. Try again.'));
       setCrop(dataUrl);
       setSelection(rect);
       setTurns([]);
       setError(null);
       setSelecting(false);
     } catch (e) {
-      setError((e as Error).message || 'Could not capture that area.');
+      setError((e as Error).message || tr('Could not capture that area.'));
     }
-  }, []);
+  }, [tr]);
 
   const ask = async () => {
     const question = text.trim();
@@ -173,7 +175,7 @@ export default function RegionAsk({
         body: JSON.stringify({ image: crop, question, bankQuestionId, from, history: turns }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'The AI could not answer that.');
+      if (!res.ok) throw new Error(data?.error || tr('The AI could not answer that.'));
       setTurns((current) => [...current, { role: 'user', text: question }, { role: 'assistant', text: data.answer }]);
       setText('');
     } catch (e) {
@@ -240,9 +242,9 @@ export default function RegionAsk({
           }`}
         >
           <ScanSearch className="h-3.5 w-3.5" aria-hidden="true" />
-          {selecting ? 'Cancel selection' : 'Ask AI about part of this'}
+          {selecting ? tr('Cancel selection') : tr('Ask AI about part of this')}
         </button>
-        {selecting && <span className="text-xs text-muted" role="status">Drag a box around the part you want to ask about.</span>}
+        {selecting && <span className="text-xs text-muted" role="status">{tr("Drag a box around the part you want to ask about.")}</span>}
       </div>
 
       <div ref={containerRef} className="relative">
@@ -296,7 +298,7 @@ export default function RegionAsk({
         <div
           ref={panelRef}
           role="dialog"
-          aria-label="Ask AI about the selected area"
+          aria-label={tr("Ask AI about the selected area")}
           className="fixed z-50 space-y-2 overflow-y-auto rounded-lg border border-line bg-surface-raised p-3 shadow-overlay"
           style={{
             left: panelPos?.left ?? 0,
@@ -307,8 +309,8 @@ export default function RegionAsk({
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Ask about the selected area</p>
-            <button type="button" onClick={close} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface-hover">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{tr("Ask about the selected area")}</p>
+            <button type="button" onClick={close} aria-label={tr("Close")} className="rounded-md p-1 text-muted hover:bg-surface-hover">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
@@ -323,7 +325,7 @@ export default function RegionAsk({
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => { if (event.key === 'Enter' && !busy) void ask(); }}
               maxLength={1000}
-              placeholder={turns.length ? 'Ask a follow-up' : 'What do you want to know about this?'}
+              placeholder={turns.length ? tr('Ask a follow-up') : tr('What do you want to know about this?')}
               autoFocus
               className="min-w-0 flex-1 rounded-md border border-strong bg-surface px-3 py-1.5 text-sm text-primary"
             />
@@ -334,14 +336,14 @@ export default function RegionAsk({
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Ask
+              {tr("Ask")}
             </button>
           </div>
-          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+          {error && <p role="alert" className="text-xs text-danger">{tr(error)}</p>}
         </div>,
         document.body,
       )}
-      {error && !crop && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
+      {error && !crop && <p role="alert" className="mt-1 text-xs text-danger">{tr(error)}</p>}
     </div>
   );
 }

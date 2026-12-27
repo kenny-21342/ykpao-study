@@ -1,3 +1,5 @@
+'use client';
+import { useTranslations } from '@/app/components/Language';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -28,6 +30,7 @@ export function PageHeader({
   back?: { href: string; label: string };
   className?: string;
 }) {
+  const tr = useTranslations();
   return (
     <header className={cn('mb-6', className)}>
       {back && (
@@ -36,7 +39,7 @@ export function PageHeader({
           className="inline-flex items-center gap-1.5 mb-3 text-sm text-secondary hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          {back.label}
+          {tr(back.label)}
         </Link>
       )}
       <div className="flex items-start justify-between gap-4 flex-wrap">

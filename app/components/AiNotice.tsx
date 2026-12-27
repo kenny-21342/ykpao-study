@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import Link from 'next/link';
 
@@ -24,6 +25,7 @@ export default function AiNotice({
   notices: Array<string | null | undefined>;
   className?: string;
 }) {
+  const tr = useTranslations();
   const shown = notices.filter((n): n is string => Boolean(n && n.trim()));
   if (shown.length === 0) return null;
 
@@ -36,9 +38,9 @@ export default function AiNotice({
       ))}
       <p>
         <Link href="/account" className="font-semibold underline underline-offset-2">
-          Open Account settings
+          {tr("Open Account settings")}
         </Link>{' '}
-        to add your own API key.
+        {tr("to add your own API key.")}
       </p>
     </div>
   );

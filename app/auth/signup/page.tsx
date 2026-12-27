@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -38,6 +39,7 @@ function schoolDomainSuggestion(email: string): string | null {
 }
 
 export default function SignupPage() {
+  const tr = useTranslations();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -78,7 +80,7 @@ export default function SignupPage() {
 
   const passwordProblem =
     formData.password.length > 0 && formData.password.length < MIN_PASSWORD_LENGTH
-      ? `Use at least ${MIN_PASSWORD_LENGTH} characters`
+      ? `${tr('Use at least')} ${MIN_PASSWORD_LENGTH} ${tr('characters')}`
       : null;
   const confirmProblem =
     formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword
@@ -93,13 +95,13 @@ export default function SignupPage() {
     setTouched({ password: true, confirmPassword: true });
 
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+      setError(tr('Passwords do not match'));
       setLoading(false);
       return;
     }
 
     if (formData.password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+      setError(`${tr("Password must be at least ")}${MIN_PASSWORD_LENGTH}${tr(" characters")}`);
       setLoading(false);
       return;
     }
@@ -120,7 +122,7 @@ export default function SignupPage() {
       if (!res.ok) {
         // 409 is the "already registered" case; offer a route to sign in.
         if (res.status === 409) setEmailTaken(true);
-        setError(data.error || 'Something went wrong');
+        setError(data.error || tr('Something went wrong'));
         setLoading(false);
         return;
       }
@@ -132,7 +134,7 @@ export default function SignupPage() {
       setCreated({ email: formData.email.trim().toLowerCase(), emailSent: data.emailSent !== false });
       setLoading(false);
     } catch {
-      setError('Failed to create account');
+      setError(tr('Failed to create account'));
       setLoading(false);
     }
   };
@@ -157,33 +159,29 @@ export default function SignupPage() {
                 <MailCheck className="w-8 h-8 text-accent-fg" />
               </div>
               <h1 className="text-3xl font-bold text-primary mb-2">
-                Check your inbox
+                {tr("Check your inbox")}
               </h1>
-              <p className="text-secondary">One last step before you can sign in.</p>
+              <p className="text-secondary">{tr("One last step before you can sign in.")}</p>
             </div>
 
             {created.emailSent ? (
               <div className="p-4 bg-accent-subtle border border-accent-border rounded-lg text-sm text-accent-text mb-6">
-                We sent a confirmation link to{' '}
-                <span className="font-semibold">{created.email}</span>. Open it to activate your
-                account. The link lasts 24 hours.
+                {tr("We sent a confirmation link to")}{' '}
+                <span className="font-semibold">{created.email}</span>{tr(". Open it to activate your account. The link lasts 24 hours.")}
               </div>
             ) : (
               <div className="p-4 bg-warning-subtle border border-warning-border rounded-lg text-sm text-warning mb-6">
-                Your account was created, but we could not send the confirmation email just now.
-                Request a new link below, or contact us if it keeps failing.
+                {tr("Your account was created, but we could not send the confirmation email just now. Request a new link below, or contact us if it keeps failing.")}
               </div>
             )}
 
             {created.emailSent && (
               <div className="p-4 bg-warning-subtle border border-warning-border rounded-lg text-sm text-warning mb-6">
-                <p className="font-semibold">Look in your spam or junk folder first.</p>
+                <p className="font-semibold">{tr("Look in your spam or junk folder first.")}</p>
                 <p className="mt-1 leading-relaxed">
-                  This is a new site, so mail providers do not trust it yet and filter it there
-                  almost every time. Search for{' '}
-                  <span className="font-semibold">&ldquo;Confirm your email for YKPao Study&rdquo;</span>{' '}
-                  from <span className="font-semibold">no-reply@busypizza.bond</span>, then mark it
-                  &ldquo;Not spam&rdquo; &mdash; that is what stops the next one being filtered.
+                  {tr("This is a new site, so mail providers do not trust it yet and filter it there almost every time. Search for")}{' '}
+                  <span className="font-semibold">{tr("“Confirm your email for YKPao Study”")}</span>{' '}
+                  {tr("from")} <span className="font-semibold">no-reply@busypizza.bond</span>{tr(", then mark it “Not spam” — that is what stops the next one being filtered.")}
                 </p>
               </div>
             )}
@@ -192,13 +190,13 @@ export default function SignupPage() {
               href={`/auth/verify?email=${encodeURIComponent(created.email)}`}
               className="block w-full text-center py-3 px-4 rounded-lg font-semibold text-accent-fg bg-accent hover:bg-accent-hover transition"
             >
-              Send another link
+              {tr("Send another link")}
             </Link>
 
             <p className="mt-6 text-sm text-secondary">
-              Already confirmed?{' '}
+              {tr("Already confirmed?")}{' '}
               <Link href="/auth/login" className="font-medium text-accent-text hover:text-accent-text">
-                Sign in
+                {tr("Sign in")}
               </Link>
             </p>
           </div>
@@ -221,14 +219,14 @@ export default function SignupPage() {
               <GraduationCap className="w-8 h-8 text-accent-fg" />
             </div>
             <h1 className="text-3xl font-bold text-primary mb-2">
-              Create Account
+              {tr("Create Account")}
             </h1>
-            <p className="text-secondary">Start your learning journey today</p>
+            <p className="text-secondary">{tr("Start your learning journey today")}</p>
           </div>
 
           {/* Signup Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            <Field label="Full Name" required>
+            <Field label={tr("Full Name")} required>
               {({ id }) => (
                 <div className="relative">
                   <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
@@ -238,7 +236,7 @@ export default function SignupPage() {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full pl-11 pr-4 py-3 rounded-lg border border-strong bg-surface text-primary placeholder:text-muted transition-colors focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/25"
-                    placeholder="e.g. Alex Chen"
+                    placeholder={tr("e.g. Alex Chen")}
                     autoComplete="name"
                     required
                   />
@@ -246,7 +244,7 @@ export default function SignupPage() {
               )}
             </Field>
 
-            <Field label="Email Address" required>
+            <Field label={tr("Email Address")} required>
               {({ id }) => (
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
@@ -262,7 +260,7 @@ export default function SignupPage() {
                   />
                   {schoolDomainSuggestion(formData.email) && (
                     <p className="mt-2 text-sm text-warning">
-                      Did you mean{' '}
+                      {tr("Did you mean")}{' '}
                       <button
                         type="button"
                         className="font-semibold underline"
@@ -272,14 +270,14 @@ export default function SignupPage() {
                       >
                         {schoolDomainSuggestion(formData.email)}
                       </button>
-                      ? School addresses end in <span className="font-semibold">@ykpaoschool.cn</span>.
+                      {tr("? School addresses end in")} <span className="font-semibold">@ykpaoschool.cn</span>.
                     </p>
                   )}
                 </div>
               )}
             </Field>
 
-            <Field label="Password" required>
+            <Field label={tr("Password")} required>
               {({ id }) => (
                 <>
                   <div className="relative">
@@ -302,8 +300,7 @@ export default function SignupPage() {
                   </div>
                   {/* State the rule up front instead of only rejecting after submit. */}
                   <p id="password-rules" className="mt-2 text-xs text-muted">
-                    At least {MIN_PASSWORD_LENGTH} characters. Mixing letters, numbers,
-                    and symbols makes it stronger.
+                    {tr("At least")} {MIN_PASSWORD_LENGTH} {tr("characters. Mixing letters, numbers, and symbols makes it stronger.")}
                   </p>
                   {touched.password && passwordProblem && (
                     <p className="mt-1 text-xs text-danger">{passwordProblem}</p>
@@ -315,14 +312,14 @@ export default function SignupPage() {
                         <div className={`h-1 flex-1 rounded-full ${passwordStrength === 'medium' || passwordStrength === 'strong' ? passwordStrength === 'medium' ? 'bg-warning' : 'bg-accent' : 'bg-subtle'}`} />
                         <div className={`h-1 flex-1 rounded-full ${passwordStrength === 'strong' ? 'bg-accent' : 'bg-subtle'}`} />
                       </div>
-                      <p className="mt-1 text-xs text-muted capitalize">{passwordStrength} password</p>
+                      <p className="mt-1 text-xs text-muted capitalize">{tr(passwordStrength)} {tr("password")}</p>
                     </div>
                   )}
                 </>
               )}
             </Field>
 
-            <Field label="Confirm Password" required>
+            <Field label={tr("Confirm Password")} required>
               {({ id }) => (
                 <>
                   <div className="relative">
@@ -356,13 +353,13 @@ export default function SignupPage() {
               <div className="p-4 bg-danger-subtle border border-danger-border rounded-lg flex items-start space-x-3">
                 <AlertCircle className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
                 <div className="text-sm text-danger">
-                  <p>{error}</p>
+                  <p>{tr(error)}</p>
                   {emailTaken && (
                     <Link
                       href="/auth/login"
                       className="mt-1 inline-block font-semibold text-danger underline hover:text-danger"
                     >
-                      Sign in instead
+                      {tr("Sign in instead")}
                     </Link>
                   )}
                 </div>
@@ -374,7 +371,7 @@ export default function SignupPage() {
               disabled={loading}
               className="w-full py-3.5 bg-accent text-accent-fg rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Creating account...' : 'Create Account'}
+              {loading ? tr('Creating account...') : tr('Create Account')}
             </button>
           </form>
 
@@ -385,7 +382,7 @@ export default function SignupPage() {
                 <div className="w-full border-t border-line"></div>
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-surface text-muted">Or continue with</span>
+                <span className="px-4 bg-surface text-muted">{tr("Or continue with")}</span>
               </div>
             </div>
 
@@ -401,7 +398,7 @@ export default function SignupPage() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                <span className="text-secondary group-hover:text-primary">Continue with Google</span>
+                <span className="text-secondary group-hover:text-primary">{tr("Continue with Google")}</span>
               </button>
             </div>
           </div>
@@ -409,9 +406,9 @@ export default function SignupPage() {
 
           <div className="mt-6 text-center">
             <p className="text-sm text-secondary">
-              Already have an account?{' '}
+              {tr("Already have an account?")}{' '}
               <Link href="/auth/login" className="text-accent-text font-semibold hover:text-accent-text transition-colors">
-                Sign In
+                {tr("Sign In")}
               </Link>
             </p>
           </div>
@@ -419,13 +416,13 @@ export default function SignupPage() {
           {/* Footer */}
           <div className="mt-8 text-center text-xs text-muted">
             <p>
-              By creating an account, you agree to our{' '}
+              {tr("By creating an account, you agree to our")}{' '}
               <Link href="/terms" className="underline hover:text-secondary">
-                Terms of Use
+                {tr("Terms of Use")}
               </Link>{' '}
-              and{' '}
+              {tr("and")}{' '}
               <Link href="/privacy" className="underline hover:text-secondary">
-                Privacy Notice
+                {tr("Privacy Notice")}
               </Link>
               .
             </p>

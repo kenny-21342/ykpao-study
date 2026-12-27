@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
@@ -42,6 +43,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel: string;
   className?: string;
 }) {
+  const tr = useTranslations();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const move = (from: number, delta: number) => {
@@ -92,8 +94,8 @@ export function SegmentedControl<T extends string>({
             )}
           >
             {Icon && <Icon className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} aria-hidden="true" />}
-            {item.label}
-            {item.badge}
+            {tr(item.label)}
+            {tr(item.badge)}
           </button>
         );
       })}

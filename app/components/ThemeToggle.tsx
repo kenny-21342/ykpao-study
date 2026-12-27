@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { Sun, Moon } from 'lucide-react';
 
@@ -20,6 +21,7 @@ const applyTheme = (nextTheme: Theme) => {
 };
 
 export default function ThemeToggle() {
+  const tr = useTranslations();
   const toggleTheme = () => {
     const newTheme = getCurrentTheme() === 'light' ? 'dark' : 'light';
     applyTheme(newTheme);
@@ -30,8 +32,8 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       className="p-2 rounded-md hover:bg-surface-hover transition-colors"
-      aria-label="Toggle color theme"
-      title="Toggle color theme"
+      aria-label={tr("Toggle color theme")}
+      title={tr("Toggle color theme")}
     >
       <Moon className="w-5 h-5 text-secondary dark:hidden" />
       <Sun className="hidden w-5 h-5 text-muted dark:block" />

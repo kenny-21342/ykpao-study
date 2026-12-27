@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -42,6 +43,7 @@ const ACCEPT_ATTR =
   '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,image/*';
 
 export default function ResourceManager() {
+  const tr = useTranslations();
   const [data, setData] = useState<Response | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +70,11 @@ export default function ResourceManager() {
       const res = await adminFetch<Response>(`/api/admin/content?${params}`);
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : tr('Failed to load'));
     } finally {
       setLoading(false);
     }
-  }, [currentFolderId, debouncedQ, page]);
+  }, [currentFolderId, debouncedQ, page, tr]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
@@ -86,7 +88,7 @@ export default function ResourceManager() {
       setDeleteTarget(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      setError(e instanceof Error ? e.message : tr('Delete failed'));
     } finally {
       setDeleting(false);
     }
@@ -96,14 +98,14 @@ export default function ResourceManager() {
     <div className="space-y-6 max-w-5xl mx-auto">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">School Resources</h1>
-          <p className="text-sm text-muted mt-1">Upload, edit, and manage public learning materials.</p>
+          <h1 className="text-2xl font-bold">{tr("School Resources")}</h1>
+          <p className="text-sm text-muted mt-1">{tr("Upload, edit, and manage public learning materials.")}</p>
         </div>
         <button
           onClick={() => setUploadOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
         >
-          <Plus className="w-4 h-4" /> Upload resources
+          <Plus className="w-4 h-4" /> {tr("Upload resources")}
         </button>
       </header>
 
@@ -111,11 +113,11 @@ export default function ResourceManager() {
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-        <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="e.g. worksheet, 2024, or Ms Lee" className="w-full pl-9 pr-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none" />
+        <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={tr("e.g. worksheet, 2024, or Ms Lee")} className="w-full pl-9 pr-3 py-2 bg-surface border border-strong rounded-md text-sm focus:ring-2 focus:ring-ring/25 outline-none" />
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-semibold">Folders</h2>
+        <h2 className="mb-2 text-sm font-semibold">{tr("Folders")}</h2>
         <ResourceFolderPicker key={folderRefreshTick} value={currentFolderId} initialBreadcrumb={breadcrumb} onChange={(id, crumbs) => { setCurrentFolderId(id); setBreadcrumb(crumbs); setPage(1); }} />
       </div>
 
@@ -125,7 +127,7 @@ export default function ResourceManager() {
       {loading && !data ? <LoadingSpinner /> : data && (
         <div className="space-y-3">
           {data.items.length === 0 ? (
-            <p className="text-sm text-muted italic py-8 text-center">No resources found.</p>
+            <p className="text-sm text-muted italic py-8 text-center">{tr("No resources found.")}</p>
           ) : (
             data.items.map((r) => (
               <div key={r.id} className="bg-surface rounded-lg border border-line p-4 flex items-start gap-3">
@@ -134,25 +136,24 @@ export default function ResourceManager() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-medium text-sm truncate">{r.title}</h3>
-                  {r.description && <p className="text-xs text-muted mt-0.5 line-clamp-2">{r.description}</p>}
+                  {r.description && <p className="text-xs text-muted mt-0.5 line-clamp-2">{tr(r.description)}</p>}
                   <p className="text-xs text-muted mt-1">
                     {r.category && <span className="mr-2">{r.category}</span>}
                     {r.subject && <span className="mr-2">· {r.subject}</span>}
-                    · {(r.fileSize / 1024 / 1024).toFixed(1)} MB
-                    · {r.downloads} downloads
+                    · {(r.fileSize / 1024 / 1024).toFixed(1)} {tr("MB ·")} {r.downloads} {tr("downloads")}
                   </p>
                   <p className="text-[10px] text-muted mt-0.5">
-                    by {r.uploader?.name ?? r.uploader?.email} · {new Date(r.createdAt).toLocaleDateString()}
+                    {tr("by")} {r.uploader?.name ?? r.uploader?.email} · {new Date(r.createdAt).toLocaleDateString(tr.locale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <a href={r.fileUrl} download className="p-1.5 rounded-md text-muted hover:bg-surface-hover" title="Download" aria-label="Download">
+                  <a href={r.fileUrl} download className="p-1.5 rounded-md text-muted hover:bg-surface-hover" title={tr("Download")} aria-label={tr("Download")}>
                     <Download className="w-4 h-4" />
                   </a>
-                  <button onClick={() => setEditTarget(r)} title="Edit" aria-label="Edit" className="p-1.5 rounded-md text-muted hover:text-primary hover:bg-surface-hover">
+                  <button onClick={() => setEditTarget(r)} title={tr("Edit")} aria-label={tr("Edit")} className="p-1.5 rounded-md text-muted hover:text-primary hover:bg-surface-hover">
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button onClick={() => setDeleteTarget(r)} title="Delete" aria-label="Delete" className="p-1.5 rounded-md text-danger hover:bg-danger-subtle">
+                  <button onClick={() => setDeleteTarget(r)} title={tr("Delete")} aria-label={tr("Delete")} className="p-1.5 rounded-md text-danger hover:bg-danger-subtle">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -167,15 +168,15 @@ export default function ResourceManager() {
                 disabled={page <= 1}
                 className="px-3 py-1.5 text-sm rounded-md border border-strong disabled:opacity-40"
               >
-                Previous
+                {tr("Previous")}
               </button>
-              <span className="text-xs text-muted">Page {page} of {data.totalPages}</span>
+              <span className="text-xs text-muted">{tr("Page")} {page} {tr("of")} {data.totalPages}</span>
               <button
                 onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
                 disabled={page >= data.totalPages}
                 className="px-3 py-1.5 text-sm rounded-md border border-strong disabled:opacity-40"
               >
-                Next
+                {tr("Next")}
               </button>
             </div>
           )}
@@ -232,6 +233,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
   initialFolderId: string | null;
   initialBreadcrumb: Array<{ id: string; name: string }>;
 }) {
+  const tr = useTranslations();
   const [mode, setMode] = useState<'single' | 'folder'>('single');
   const [error, setError] = useState<string | null>(null);
 
@@ -279,7 +281,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
       setFileMeta({ url: data.fileUrl, name: data.fileName, size: data.fileSize, type: data.mimeType });
       if (!title) setTitle(data.fileName.replace(/\.[^.]+$/, ''));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : tr('Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -287,7 +289,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
 
   const handleSubmit = async () => {
     if (!title.trim() || !fileMeta) {
-      setError('Title and file are required.');
+      setError(tr('Title and file are required.'));
       return;
     }
     setSubmitting(true);
@@ -309,7 +311,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
       });
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to publish');
+      setError(e instanceof Error ? e.message : tr('Failed to publish'));
       setSubmitting(false);
     }
   };
@@ -333,9 +335,9 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
     }
     if (accepted.length === 0) {
       setError(
-        'No uploadable files in that folder.' +
-        (skipped ? ` ${skipped} hidden/unsupported file${skipped === 1 ? '' : 's'} skipped.` : '') +
-        (tooBig ? ` ${tooBig} file${tooBig === 1 ? '' : 's'} too large to upload.` : '')
+        tr('No uploadable files in that folder.') +
+        (skipped ? ` ${skipped} ${tr.locale === 'en' ? `hidden/unsupported file${skipped === 1 ? '' : 's'} skipped.` : tr('hidden or unsupported files skipped.')}` : '') +
+        (tooBig ? ` ${tooBig} ${tr.locale === 'en' ? `file${tooBig === 1 ? '' : 's'} too large to upload.` : tr('files too large to upload.')}` : '')
       );
       return;
     }
@@ -379,7 +381,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
       updateItem(idx, { status: 'done' });
       return true;
     } catch (err) {
-      updateItem(idx, { status: 'error', error: err instanceof Error ? err.message : 'Failed' });
+      updateItem(idx, { status: 'error', error: err instanceof Error ? err.message : tr('Failed') });
       return false;
     }
   };
@@ -420,10 +422,10 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-primary flex items-center gap-2">
-              <Upload className="w-5 h-5 text-secondary" /> Upload School Resources
+              <Upload className="w-5 h-5 text-secondary" /> {tr("Upload School Resources")}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {mode === 'single' ? 'Publish a file to the whole school.' : 'Upload a whole folder — each file becomes its own resource.'}
+              {mode === 'single' ? tr('Publish a file to the whole school.') : tr('Upload a whole folder — each file becomes its own resource.')}
             </p>
           </div>
           <button onClick={onClose} disabled={submitting || folderBusy} className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-md transition-colors disabled:opacity-40">
@@ -442,7 +444,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
                   : 'text-muted hover:text-secondary'
               }`}
             >
-              <Upload className="w-3.5 h-3.5" /> Single File
+              <Upload className="w-3.5 h-3.5" /> {tr("Single File")}
             </button>
             <button
               type="button"
@@ -453,20 +455,20 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
                   : 'text-muted hover:text-secondary'
               }`}
             >
-              <FolderUp className="w-3.5 h-3.5" /> Folder
+              <FolderUp className="w-3.5 h-3.5" /> {tr("Folder")}
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Upload into folder</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Upload into folder")}</label>
             <ResourceFolderPicker value={destinationId} onChange={setDestinationId} initialBreadcrumb={initialBreadcrumb} disabled={uploading || submitting || folderBusy || Boolean(fileMeta) || folderDoneCount > 0} />
           </div>
           {mode === 'single' ? (
             <>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">File</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("File")}</label>
                 {!fileMeta ? (
                   <button
                     type="button"
@@ -475,9 +477,9 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
                     className="w-full px-4 py-6 border-2 border-dashed border-strong rounded-lg text-sm text-muted hover:border-strong hover:bg-surface-hover transition-colors disabled:opacity-50"
                   >
                     {uploading ? (
-                      <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Uploading…</span>
+                      <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {tr("Uploading…")}</span>
                     ) : (
-                      <span className="inline-flex items-center gap-2"><Upload className="w-4 h-4" /> Click to choose a file (PDF, Word, Excel, PowerPoint up to {RESOURCE_UPLOAD_MAX_LABEL}; images up to {IMAGE_PICK_MAX_LABEL})</span>
+                      <span className="inline-flex items-center gap-2"><Upload className="w-4 h-4" /> {tr("Click to choose a file (PDF, Word, Excel, PowerPoint up to")} {RESOURCE_UPLOAD_MAX_LABEL}{tr("; images up to")} {IMAGE_PICK_MAX_LABEL})</span>
                     )}
                   </button>
                 ) : (
@@ -489,7 +491,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
                       type="button"
                       onClick={() => setFileMeta(null)}
                       className="p-1 text-muted hover:text-danger rounded-sm transition-colors"
-                      title="Remove file" aria-label="Remove file"
+                      title={tr("Remove file")} aria-label={tr("Remove file")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -499,45 +501,45 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Title</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Title")}</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Y10 Physics S1 Revision Worksheet"
+                  placeholder={tr("e.g. Y10 Physics S1 Revision Worksheet")}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">Subject (optional)</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Subject (optional)")}</label>
                   <input
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. Physics"
+                    placeholder={tr("e.g. Physics")}
                     className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-secondary mb-1.5">Category (optional)</label>
+                  <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Category (optional)")}</label>
                   <input
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="e.g. Worksheet, Slides, Exam, or Handout"
+                    placeholder={tr("e.g. Worksheet, Slides, Exam, or Handout")}
                     className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Description (optional)</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Description (optional)")}</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Revision sheet covering Newton's laws and graph interpretation."
+                  placeholder={tr("e.g. Revision sheet covering Newton's laws and graph interpretation.")}
                   rows={3}
                   className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none resize-y"
                 />
@@ -546,7 +548,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
           ) : (
             <>
               <div>
-                <label className="block text-sm font-medium text-secondary mb-1.5">Folder</label>
+                <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Folder")}</label>
                 {folderItems.length === 0 ? (
                   <button
                     type="button"
@@ -554,23 +556,23 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
                     className="w-full px-4 py-8 border-2 border-dashed border-strong rounded-lg text-sm text-muted hover:border-strong hover:bg-surface-hover transition-colors"
                   >
                     <FolderUp className="w-6 h-6 mx-auto mb-2 text-muted" />
-                    <span className="inline-flex items-center gap-2">Click to choose a folder — every supported file inside will be uploaded as a separate resource.</span>
+                    <span className="inline-flex items-center gap-2">{tr("Click to choose a folder — every supported file inside will be uploaded as a separate resource.")}</span>
                     <p className="text-xs text-muted mt-2">
-                      Supports PDF, Word, Excel, PowerPoint, TXT, Markdown up to {RESOURCE_UPLOAD_MAX_LABEL}, and images up to {IMAGE_PICK_MAX_LABEL} (shrunk automatically). Hidden/system files and files that are too large are skipped.
+                      {tr("Supports PDF, Word, Excel, PowerPoint, TXT, Markdown up to")} {RESOURCE_UPLOAD_MAX_LABEL}{tr(", and images up to")} {IMAGE_PICK_MAX_LABEL} {tr("(shrunk automatically). Hidden/system files and files that are too large are skipped.")}
                     </p>
                   </button>
                 ) : (
                   <div className="px-3 py-2.5 bg-surface-raised border border-line rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-secondary">
-                        {folderItems.length} file{folderItems.length === 1 ? '' : 's'} ready
+                        {folderItems.length} {tr("file")}{folderItems.length === 1 || tr.locale !== 'en' ? '' : 's'} {tr("ready")}
                       </span>
                       <button
                         type="button"
                         onClick={() => { setFolderItems([]); setError(null); }}
                         disabled={folderBusy}
                         className="p-1 text-muted hover:text-danger rounded-sm transition-colors disabled:opacity-50"
-                        title="Clear selection" aria-label="Clear selection"
+                        title={tr("Clear selection")} aria-label={tr("Clear selection")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -609,23 +611,23 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
               {folderItems.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1.5">Apply Subject to all (optional)</label>
+                    <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Apply Subject to all (optional)")}</label>
                     <input
                       type="text"
                       value={folderSubject}
                       onChange={(e) => setFolderSubject(e.target.value)}
-                      placeholder="e.g. Physics"
+                      placeholder={tr("e.g. Physics")}
                       disabled={folderBusy}
                       className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none disabled:opacity-60"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-secondary mb-1.5">Apply Category to all (optional)</label>
+                    <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Apply Category to all (optional)")}</label>
                     <input
                       type="text"
                       value={folderCategory}
                       onChange={(e) => setFolderCategory(e.target.value)}
-                      placeholder="e.g. Worksheet, Slides, Exam, or Handout"
+                      placeholder={tr("e.g. Worksheet, Slides, Exam, or Handout")}
                       disabled={folderBusy}
                       className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none disabled:opacity-60"
                     />
@@ -636,12 +638,12 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
               {folderBusy && (
                 <div className="text-xs text-secondary flex items-center gap-1.5">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Uploading {folderDoneCount}/{folderItems.length}…
+                  {tr("Uploading")} {folderDoneCount}/{folderItems.length}…
                 </div>
               )}
               {!folderBusy && folderDoneCount > 0 && (
                 <div className="text-xs text-accent-text">
-                  {folderDoneCount} uploaded successfully{folderErrorCount ? `, ${folderErrorCount} failed` : ''}.
+                  {folderDoneCount} {tr("uploaded successfully")}{folderErrorCount ? `, ${folderErrorCount}${tr(" failed")}` : ''}.
                 </div>
               )}
             </>
@@ -655,7 +657,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
             disabled={submitting || folderBusy}
             className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-50"
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           {mode === 'single' ? (
             <button
@@ -664,14 +666,14 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              {submitting ? 'Publishing…' : 'Publish Resource'}
+              {submitting ? tr('Publishing…') : tr('Publish Resource')}
             </button>
           ) : folderDoneCount > 0 && !folderBusy ? (
             <button
               onClick={onDone}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all"
             >
-              <CheckCircle2 className="w-4 h-4" /> Done
+              <CheckCircle2 className="w-4 h-4" /> {tr("Done")}
             </button>
           ) : (
             <button
@@ -680,7 +682,7 @@ function UploadDialog({ onClose, onDone, initialFolderId, initialBreadcrumb }: {
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {folderBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FolderUp className="w-4 h-4" />}
-              {folderBusy ? `Uploading ${folderDoneCount}/${folderItems.length}…` : `Upload ${folderItems.length || ''} Resource${folderItems.length === 1 ? '' : 's'}`}
+              {folderBusy ? `${tr("Uploading ")}${folderDoneCount}/${folderItems.length}…` : `${tr("Upload ")}${folderItems.length || ''}${tr(" Resource")}${folderItems.length === 1 || tr.locale !== 'en' ? '' : 's'}`}
             </button>
           )}
         </div>
@@ -700,6 +702,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
   onDone: () => void;
   initialBreadcrumb: Array<{ id: string; name: string }>;
 }) {
+  const tr = useTranslations();
   const [title, setTitle] = useState(resource.title);
   const [description, setDescription] = useState(resource.description ?? '');
   const [subject, setSubject] = useState(resource.subject ?? '');
@@ -735,7 +738,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
       const data = await readUploadResult(res);
       setReplacement({ url: data.fileUrl, name: data.fileName, size: data.fileSize, type: data.mimeType });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : tr('Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -743,7 +746,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
 
   const handleSave = async () => {
     if (!title.trim() || !fileName.trim()) {
-      setError('Title and file name are required.');
+      setError(tr('Title and file name are required.'));
       return;
     }
     setSaving(true);
@@ -770,7 +773,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
       });
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save');
+      setError(e instanceof Error ? e.message : tr('Failed to save'));
       setSaving(false);
     }
   };
@@ -783,7 +786,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
       >
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <h2 className="text-lg font-bold text-primary flex items-center gap-2">
-            <Pencil className="w-5 h-5 text-secondary" /> Edit Resource
+            <Pencil className="w-5 h-5 text-secondary" /> {tr("Edit Resource")}
           </h2>
           <button onClick={onClose} disabled={saving} className="p-2 text-muted hover:text-secondary hover:bg-surface-hover rounded-md transition-colors disabled:opacity-40">
             <X className="w-5 h-5" />
@@ -792,11 +795,11 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Folder</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Folder")}</label>
             <ResourceFolderPicker value={folderId} onChange={setFolderId} initialBreadcrumb={initialBreadcrumb} disabled={uploading || saving || Boolean(replacement)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Title</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Title")}</label>
             <input
               type="text"
               value={title}
@@ -807,29 +810,29 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1.5">Subject</label>
+              <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Subject")}</label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="e.g. Physics"
+                placeholder={tr("e.g. Physics")}
                 className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-secondary mb-1.5">Category</label>
+              <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Category")}</label>
               <input
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Worksheet, Slides, Exam, or Handout"
+                placeholder={tr("e.g. Worksheet, Slides, Exam, or Handout")}
                 className="w-full px-3 py-2.5 bg-surface border border-strong rounded-lg text-sm focus:ring-2 focus:ring-ring/25 outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">File name (shown to students)</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("File name (shown to students)")}</label>
             <input
               type="text"
               value={fileName}
@@ -839,7 +842,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Description</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Description")}</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -849,7 +852,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-secondary mb-1.5">Replace file</label>
+            <label className="block text-sm font-medium text-secondary mb-1.5">{tr("Replace file")}</label>
             {replacement ? (
               <div className="flex items-center gap-3 px-3 py-2.5 bg-surface-raised border border-line rounded-lg">
                 <Paperclip className="w-4 h-4 text-secondary flex-shrink-0" />
@@ -860,7 +863,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
                   onClick={() => setReplacement(null)}
                   disabled={saving}
                   className="p-1 text-muted hover:text-danger rounded-sm transition-colors disabled:opacity-40"
-                  title="Undo replacement" aria-label="Undo replacement"
+                  title={tr("Undo replacement")} aria-label={tr("Undo replacement")}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -873,14 +876,14 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
                 className="w-full px-4 py-4 border-2 border-dashed border-strong rounded-lg text-sm text-muted hover:border-strong hover:bg-surface-hover transition-colors disabled:opacity-50"
               >
                 {uploading ? (
-                  <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Uploading…</span>
+                  <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {tr("Uploading…")}</span>
                 ) : (
-                  'Choose a new file to replace the current one (the old file is deleted on save)'
+                  tr('Choose a new file to replace the current one (the old file is deleted on save)')
                 )}
               </button>
             )}
             <p className="text-[11px] text-muted mt-1">
-              Current: {resource.fileName} · {(resource.fileSize / 1024 / 1024).toFixed(1)} MB
+              {tr("Current:")} {resource.fileName} · {(resource.fileSize / 1024 / 1024).toFixed(1)} MB
             </p>
             <input ref={fileInputRef} type="file" accept={ACCEPT_ATTR} onChange={handleFilePick} className="hidden" />
           </div>
@@ -894,7 +897,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
             disabled={saving}
             className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-50"
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           <button
             onClick={() => void handleSave()}
@@ -902,7 +905,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-accent rounded-lg shadow transition-all disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            {saving ? 'Saving…' : 'Save changes'}
+            {saving ? tr('Saving…') : tr('Save changes')}
           </button>
         </div>
       </div>
@@ -916,6 +919,7 @@ function EditDialog({ resource, onClose, onDone, initialBreadcrumb }: {
 // ---------------------------------------------------------------------------
 
 function DeleteDialog({ resource, busy, onCancel, onConfirm }: { resource: Resource; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const tr = useTranslations();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onCancel}>
       <div
@@ -927,11 +931,9 @@ function DeleteDialog({ resource, busy, onCancel, onConfirm }: { resource: Resou
             <TriangleAlert className="w-5 h-5 text-danger" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-lg font-bold text-primary">Delete resource?</h3>
+            <h3 className="text-lg font-bold text-primary">{tr("Delete resource?")}</h3>
             <p className="text-sm text-secondary mt-1">
-              <span className="font-medium">{resource.title}</span> will be permanently removed,
-              along with the stored file ({(resource.fileSize / 1024 / 1024).toFixed(1)} MB). Students
-              lose access immediately, and search stops returning it. This cannot be undone.
+              <span className="font-medium">{resource.title}</span> {tr("will be permanently removed, along with the stored file (")}{(resource.fileSize / 1024 / 1024).toFixed(1)} {tr("MB). Students lose access immediately, and search stops returning it. This cannot be undone.")}
             </p>
           </div>
         </div>
@@ -941,7 +943,7 @@ function DeleteDialog({ resource, busy, onCancel, onConfirm }: { resource: Resou
             disabled={busy}
             className="px-4 py-2.5 text-sm font-medium text-secondary bg-surface-raised hover:bg-surface-active rounded-lg transition-colors disabled:opacity-50"
           >
-            Keep it
+            {tr("Keep it")}
           </button>
           <button
             onClick={onConfirm}
@@ -949,7 +951,7 @@ function DeleteDialog({ resource, busy, onCancel, onConfirm }: { resource: Resou
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-danger hover:bg-danger rounded-lg shadow transition-colors disabled:opacity-60"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            {busy ? 'Deleting…' : 'Delete permanently'}
+            {busy ? tr('Deleting…') : tr('Delete permanently')}
           </button>
         </div>
       </div>

@@ -1,13 +1,7 @@
+'use client';
+import { LanguagePicker, useTranslations } from '@/app/components/Language';
 import Link from 'next/link';
 import { GraduationCap, AlertTriangle } from 'lucide-react';
-
-/**
- * Shared chrome for /terms and /privacy.
- *
- * Both pages are reachable signed-out and are linked from the signup form, so
- * they are server components with no client JavaScript at all -- the same
- * reason the landing page is.
- */
 
 /**
  * Whether to show the "not yet reviewed" banner.
@@ -50,6 +44,7 @@ export function LegalPage({
   updated: string;
   children: React.ReactNode;
 }) {
+  const tr = useTranslations();
   return (
     <main className="min-h-screen bg-surface text-primary">
       <header className="border-b border-line">
@@ -60,27 +55,25 @@ export function LegalPage({
             </span>
             <span className="font-bold tracking-tight">YKPao Study</span>
           </Link>
+          <LanguagePicker />
           <Link
             href="/auth/login"
             className="text-sm font-medium text-accent-text hover:text-accent-text"
           >
-            Sign in
+            {tr("Sign in")}
           </Link>
         </div>
       </header>
 
       <article className="max-w-3xl mx-auto px-6 py-12 sm:py-16">
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-3 text-sm text-muted">Last updated {updated}</p>
+        <p className="mt-3 text-sm text-muted">{tr("Last updated")} {updated}</p>
 
         {LEGAL_COPY_IS_DRAFT && (
           <div className="mt-8 rounded-lg border border-warning-border bg-warning-subtle p-4 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
             <p className="text-sm text-warning leading-relaxed">
-              <span className="font-semibold">Draft.</span> This text describes how the
-              platform currently works, and every commitment in it is one the operator
-              intends to keep, but it has not yet been confirmed by him and is not yet a
-              binding agreement.
+              <span className="font-semibold">{tr("Draft.")}</span> {tr("This text describes how the platform currently works, and every commitment in it is one the operator intends to keep, but it has not yet been confirmed by him and is not yet a binding agreement.")}
             </p>
           </div>
         )}
@@ -88,9 +81,9 @@ export function LegalPage({
         <div className="mt-10 space-y-10">{children}</div>
 
         <footer className="mt-16 pt-8 border-t border-line text-sm text-muted flex gap-6">
-          <Link href="/terms" className="hover:text-primary">Terms</Link>
-          <Link href="/privacy" className="hover:text-primary">Privacy</Link>
-          <Link href="/" className="hover:text-primary">Home</Link>
+          <Link href="/terms" className="hover:text-primary">{tr("Terms")}</Link>
+          <Link href="/privacy" className="hover:text-primary">{tr("Privacy")}</Link>
+          <Link href="/" className="hover:text-primary">{tr("Home")}</Link>
         </footer>
       </article>
     </main>
@@ -111,9 +104,10 @@ export function Section({ heading, children }: { heading: string; children: Reac
 
 /** Marks a decision the site owner still has to make. */
 export function Review({ children }: { children: React.ReactNode }) {
+  const tr = useTranslations();
   return (
     <span className="px-1.5 py-0.5 rounded-sm bg-warning-subtle text-warning font-medium">
-      REVIEW: {children}
+      {tr("REVIEW:")} {children}
     </span>
   );
 }

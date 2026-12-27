@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, ListChecks, Loader2 } from 'lucide-react';
@@ -29,6 +30,7 @@ export default function SyllabusProgress({
   onPick: (topic: string) => void;
   onOpenGuide: (guideId: number) => void;
 }) {
+  const tr = useTranslations();
   const [open, setOpen] = useState(false);
   const [topics, setTopics] = useState<TopicProgress[] | null>(null);
   const [error, setError] = useState(false);
@@ -51,7 +53,7 @@ export default function SyllabusProgress({
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/bank/questions?action=syllabus&subject=${encodeURIComponent(subjectId)}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('load'))))
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(tr('load')))))
       .then((data: { topics: TopicProgress[] }) => {
         if (!cancelled) setTopics(data.topics);
       })
@@ -62,7 +64,7 @@ export default function SyllabusProgress({
       cancelled = true;
     };
     // Reopening the panel refetches, so progress made since shows up.
-  }, [subjectId, open]);
+  }, [subjectId, open, tr]);
 
   if (error) return null;
   if (topics && topics.length === 0) return null;
@@ -84,9 +86,9 @@ export default function SyllabusProgress({
         className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
       >
         <ListChecks className="h-4 w-4 text-accent-text" aria-hidden="true" />
-        <span className="text-sm font-semibold text-primary">Syllabus progress</span>
+        <span className="text-sm font-semibold text-primary">{tr("Syllabus progress")}</span>
         <span className="text-xs text-muted">
-          {topics ? `${started} of ${topics.length} topics started` : <Loader2 className="inline h-3 w-3 animate-spin" />}
+          {topics ? `${started}${tr(" of ")}${topics.length}${tr(" topics started")}` : <Loader2 className="inline h-3 w-3 animate-spin" />}
         </span>
         <span className="ml-auto text-muted">
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -95,7 +97,7 @@ export default function SyllabusProgress({
 
       {open && topics && (
         <div className="border-t border-line px-3 pb-3">
-          <div className="flex flex-wrap items-center gap-1 py-2 text-xs" role="group" aria-label="Order topics">
+          <div className="flex flex-wrap items-center gap-1 py-2 text-xs" role="group" aria-label={tr("Order topics")}>
             {(
               [
                 ['syllabus', 'Syllabus order'],
@@ -112,7 +114,7 @@ export default function SyllabusProgress({
                   order === value ? 'bg-accent-subtle text-accent-text' : 'text-secondary hover:bg-surface-raised'
                 }`}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -127,8 +129,8 @@ export default function SyllabusProgress({
                     type="button"
                     onClick={() => onPick(active ? '' : row.topic)}
                     aria-pressed={active}
-                    title={active ? 'Show all topics again' : `Practise ${row.topic}`}
-                    aria-label={active ? `${row.topic}: show all topics again` : `Practise ${row.topic}`}
+                    title={active ? tr('Show all topics again') : `${tr("Practise ")}${row.topic}`}
+                    aria-label={active ? `${row.topic}${tr(": show all topics again")}` : `${tr("Practise ")}${row.topic}`}
                     className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-left ${
                       active ? 'bg-accent-subtle' : 'hover:bg-surface-raised'
                     }`}
@@ -153,8 +155,8 @@ export default function SyllabusProgress({
                     <button
                       type="button"
                       onClick={() => onOpenGuide(guideId)}
-                      aria-label={`Study guide: ${row.topic}`}
-                      title="Study guide"
+                      aria-label={`${tr("Study guide: ")}${row.topic}`}
+                      title={tr("Study guide")}
                       className="mt-1 shrink-0 rounded-md p-1.5 text-accent-text hover:bg-surface-raised"
                     >
                       <BookOpen className="h-4 w-4" />
@@ -165,7 +167,7 @@ export default function SyllabusProgress({
             })}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            Done counts questions you have attempted; the percentage is your latest marked score.{guides.size > 0 && ' The book icon opens the topic\'s study guide.'}
+            {tr("Done counts questions you have attempted; the percentage is your latest marked score.")}{guides.size > 0 && tr(' The book icon opens the topic\'s study guide.')}
           </p>
         </div>
       )}

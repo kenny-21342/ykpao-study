@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useState, useEffect } from 'react';
 import { Megaphone, Loader2, Pin, ArrowLeft } from 'lucide-react';
@@ -17,6 +18,7 @@ type Announcement = {
 };
 
 export default function AnnouncementsPage() {
+  const tr = useTranslations();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +39,7 @@ export default function AnnouncementsPage() {
         <header className="flex items-center justify-between border-b border-line bg-surface/80 px-6 py-4 backdrop-blur-xl">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-secondary hover:text-accent-text transition-colors">
             <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
+            {tr("Back to Dashboard")}
           </Link>
           <ThemeToggle />
         </header>
@@ -49,8 +51,8 @@ export default function AnnouncementsPage() {
               <Megaphone className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-primary">Announcements</h1>
-              <p className="text-sm text-muted">All platform updates and notices</p>
+              <h1 className="text-2xl font-bold text-primary">{tr("Announcements")}</h1>
+              <p className="text-sm text-muted">{tr("All platform updates and notices")}</p>
             </div>
           </div>
 
@@ -69,11 +71,10 @@ export default function AnnouncementsPage() {
             <div className="rounded-lg border border-dashed border-strong bg-surface p-12 text-center">
               <Megaphone className="mx-auto mb-3 h-12 w-12 text-muted" />
               <h3 className="text-lg font-bold text-primary">
-                Nothing announced yet
+                {tr("Nothing announced yet")}
               </h3>
               <p className="mt-1 text-sm text-muted">
-                Notices from your teachers and admins appear here, and in the bell at the top
-                of the app.
+                {tr("Notices from your teachers and admins appear here, and in the bell at the top of the app.")}
               </p>
             </div>
           )}
@@ -91,11 +92,11 @@ export default function AnnouncementsPage() {
               <div className="flex items-center gap-2 mb-3">
                 {a.pinned && (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-subtle text-accent-text">
-                    <Pin className="w-3 h-3" /> Pinned
+                    <Pin className="w-3 h-3" /> {tr("Pinned")}
                   </span>
                 )}
                 <span className="text-xs text-muted">
-                  {new Date(a.createdAt).toLocaleDateString(undefined, {
+                  {new Date(a.createdAt).toLocaleDateString(tr.locale, {
                     month: 'long', day: 'numeric', year: 'numeric',
                   })}
                 </span>

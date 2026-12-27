@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from '@/app/components/Language';
 
 import { useCallback, useRef, useState } from 'react';
 import NoticeDialog from './NoticeDialog';
@@ -50,6 +51,7 @@ type Pending =
   | ({ kind: 'prompt' } & PromptOptions);
 
 export function useConfirm() {
+  const tr = useTranslations();
   const [pending, setPending] = useState<Pending | null>(null);
   const resolveRef = useRef<((value: never) => void) | null>(null);
   /**
@@ -105,8 +107,8 @@ export function useConfirm() {
       open={pending !== null}
       title={pending?.title ?? ''}
       message={pending?.message ?? ''}
-      confirmLabel={pending?.confirmLabel ?? (isPrompt ? 'Submit' : 'Confirm')}
-      cancelLabel={pending?.cancelLabel ?? 'Cancel'}
+      confirmLabel={pending?.confirmLabel ?? (isPrompt ? tr('Submit') : tr('Confirm'))}
+      cancelLabel={pending?.cancelLabel ?? tr('Cancel')}
       // A prompt is never styled as destructive: it is asking for something,
       // not warning about something. A confirm is, unless it opts out --
       // every site this replaced was a delete or a data-loss warning, so
