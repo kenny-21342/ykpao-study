@@ -2133,5 +2133,13 @@
   "Could not start Google sign-in. Please try again.": "无法启动 Google 登录，请重试。",
   "An account with this email already exists. Please sign in with your email and password.": "该邮箱已注册账号，请使用邮箱和密码登录。",
   "Sign-in was cancelled or denied.": "登录已取消或被拒绝。",
-  "Sign-in could not be completed. Please try again.": "无法完成登录，请重试。"
+  "Sign-in could not be completed. Please try again.": "无法完成登录，请重试。",
+  "Filter by completion status": "按完成状态筛选",
+  "All statuses": "全部状态",
+  "Unsolved": "未解决",
+  "Solved": "已解决",
+  "Has mark scheme": "含评分标准",
+  "Has solution": "含解析",
+  "MS": "评分标准",
+  "Sol": "解析"
 }

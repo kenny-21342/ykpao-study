@@ -95,6 +95,8 @@ export default function CompetitionVault() {
   const [year, setYear] = useState('');
   const [section, setSection] = useState('');
   const [difficulty, setDifficulty] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'' | 'unsolved' | 'solved' | 'attempted'>('');
+  const [hasSolutionOnly, setHasSolutionOnly] = useState(false);
   const [page, setPage] = useState(1);
 
   const [questions, setQuestions] = useState<CompQuestion[]>([]);
@@ -147,6 +149,8 @@ export default function CompetitionVault() {
       if (year) params.set('year', year);
       if (section) params.set('section', section);
       if (difficulty) params.set('difficulty', difficulty);
+      if (statusFilter) params.set('status', statusFilter);
+      if (hasSolutionOnly) params.set('hasSolution', '1');
 
       const res = await fetch(`/api/step?${params.toString()}`);
       if (!res.ok) {
@@ -161,7 +165,7 @@ export default function CompetitionVault() {
     } finally {
       setLoading(false);
     }
-  }, [competition, q, paper, year, section, difficulty, page]);
+  }, [competition, q, paper, year, section, difficulty, statusFilter, hasSolutionOnly, page]);
 
   useEffect(() => {
     const t = setTimeout(() => void fetchQuestions(), q ? 200 : 0);
@@ -174,6 +178,8 @@ export default function CompetitionVault() {
     setYear('');
     setSection('');
     setDifficulty('');
+    setStatusFilter('');
+    setHasSolutionOnly(false);
     setQ('');
     setPage(1);
     setSelected(null);
@@ -420,6 +426,39 @@ export default function CompetitionVault() {
             </select>
           )}
 
+          {!isStep && (
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as '' | 'unsolved' | 'solved' | 'attempted');
+                setPage(1);
+              }}
+              aria-label={tr('Filter by completion status')}
+              className="text-sm px-2.5 py-1.5 rounded-md bg-surface-raised border border-line text-primary"
+            >
+              <option value="">{tr('All statuses')}</option>
+              <option value="unsolved">{tr('Unsolved')}</option>
+              <option value="solved">{tr('Solved')}</option>
+              <option value="attempted">{tr('Attempted')}</option>
+            </select>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setHasSolutionOnly((v) => !v);
+              setPage(1);
+            }}
+            aria-pressed={hasSolutionOnly}
+            className={`text-sm px-2.5 py-1.5 rounded-md border transition-colors ${
+              hasSolutionOnly
+                ? 'bg-accent-subtle text-accent-text border-accent-border font-medium'
+                : 'bg-surface-raised text-secondary border-line hover:text-primary'
+            }`}
+          >
+            {isStep ? tr('Has mark scheme') : tr('Has solution')}
+          </button>
+
           <span className="text-xs text-muted ml-auto">
             {total.toLocaleString()} {tr('questions')}
           </span>
@@ -448,6 +487,7 @@ export default function CompetitionVault() {
               {questions.map((item) => {
                 const isSelected = selected?.id === item.id;
                 const solved = item.attempt?.solved === true;
+                const attemptedOnly = Boolean(item.attempt && !solved);
                 return (
                   <li
                     key={item.id}
@@ -461,11 +501,19 @@ export default function CompetitionVault() {
                         {solved && (
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-accent-text" />
                         )}
+                        {attemptedOnly && (
+                          <XCircle className="w-3.5 h-3.5 shrink-0 text-warning" />
+                        )}
                         <span className="font-mono font-semibold text-sm text-primary truncate">
                           {item.code}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {item.hasSolution && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-accent-subtle text-accent-text font-medium">
+                            {isStep ? tr('MS') : tr('Sol')}
+                          </span>
+                        )}
                         {item.difficulty && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-raised text-muted font-mono">
                             L{item.difficulty}

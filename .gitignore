@@ -181,3 +181,10 @@ backups/
 
 # Third-party teaching material (see scripts/build-subject-exemplars.py) -- never commit
 data/private/
+
+# One-off bank repair & sync backups (never commit)
+/pdf_extraction/bank/*-backup*.json
+/pdf_extraction/bank/sync-backup-*.json
+/tmp/
+/tmp-*
+/logs/

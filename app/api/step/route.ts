@@ -121,6 +121,12 @@ export async function GET(req: NextRequest) {
   const section = searchParams.get('section')?.trim() || null;
   const diffRaw = searchParams.get('difficulty')?.trim();
   const difficulty = diffRaw && /^[1-5]$/.test(diffRaw) ? Number.parseInt(diffRaw, 10) : null;
+  const statusRaw = searchParams.get('status')?.trim().toLowerCase() ?? '';
+  const statusFilter =
+    statusRaw === 'solved' || statusRaw === 'unsolved' || statusRaw === 'attempted'
+      ? statusRaw
+      : null;
+  const hasSolutionOnly = searchParams.get('hasSolution') === '1';
   const page = parsePositiveInt(searchParams.get('page'), 1);
   const limit = parsePositiveInt(searchParams.get('limit'), 40, 200);
   const id = searchParams.get('id');
@@ -176,10 +182,10 @@ export async function GET(req: NextRequest) {
   }>;
   let total: number;
 
-  if (q) {
-    // Multi-word AND search across code, title, bodyMd, section, and labels
-    // so queries like "2024 geometry" match even when tokens live in different columns.
-    const tokens = q.split(/\s+/).filter(Boolean).slice(0, 5);
+  if (q || statusFilter || hasSolutionOnly) {
+    // Parameterized SQL path handles multi-word AND search, user attempt status filters,
+    // and inline solution/mark-scheme presence with exact pagination counts.
+    const tokens = q ? q.split(/\s+/).filter(Boolean).slice(0, 5) : [];
     const offset = (page - 1) * limit;
     const baseParams: Array<string | number | null> = [
       competition,
@@ -188,20 +194,40 @@ export async function GET(req: NextRequest) {
       numericYear === null ? year : null,
       section,
       difficulty,
+      user.id,
     ];
-    const tokenClauses = tokens.map((tok) => {
+    const extraClauses: string[] = [];
+    for (const tok of tokens) {
       const pattern = `%${tok.replace(/[%_\\]/g, (m) => '\\' + m)}%`;
       baseParams.push(pattern);
       const idx = baseParams.length;
-      return `(
+      extraClauses.push(`(
         code ILIKE $${idx}
         OR title ILIKE $${idx}
         OR COALESCE("bodyMd", '') ILIKE $${idx}
         OR COALESCE(section, '') ILIKE $${idx}
         OR array_to_string(labels, ' ') ILIKE $${idx}
-      )`;
-    });
-    const tokenSql = tokenClauses.join(' AND ');
+      )`);
+    }
+    if (hasSolutionOnly) {
+      extraClauses.push(
+        `(COALESCE("solutionMd", '') <> '' OR COALESCE("solutionImageUrl", '') <> '')`,
+      );
+    }
+    if (statusFilter === 'solved') {
+      extraClauses.push(
+        `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7 AND a."isCorrect" = true)`,
+      );
+    } else if (statusFilter === 'unsolved') {
+      extraClauses.push(
+        `NOT EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7 AND a."isCorrect" = true)`,
+      );
+    } else if (statusFilter === 'attempted') {
+      extraClauses.push(
+        `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7)`,
+      );
+    }
+    const extraSql = extraClauses.length > 0 ? `AND ${extraClauses.join(' AND ')}` : '';
 
     const [rows, countRows] = await Promise.all([
       prisma.$queryRawUnsafe(
@@ -215,7 +241,7 @@ export async function GET(req: NextRequest) {
            AND ($4::text IS NULL OR "yearLabel" = $4)
            AND ($5::text IS NULL OR section = $5)
            AND ($6::int IS NULL OR difficulty = $6)
-           AND ${tokenSql}
+           ${extraSql}
          ORDER BY
            year DESC NULLS LAST,
            paper ASC,
@@ -232,7 +258,7 @@ export async function GET(req: NextRequest) {
            AND ($4::text IS NULL OR "yearLabel" = $4)
            AND ($5::text IS NULL OR section = $5)
            AND ($6::int IS NULL OR difficulty = $6)
-           AND ${tokenSql}`,
+           ${extraSql}`,
         ...baseParams,
       ) as Promise<{ count: number }[]>,
     ]);
