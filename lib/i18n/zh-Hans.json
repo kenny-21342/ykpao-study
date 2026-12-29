@@ -2128,5 +2128,10 @@
   "Mathematics (2016–2020, legacy)": "数学（2016–2020 旧考纲）",
   "Show Mark Scheme": "查看评分标准",
   "Hide Mark Scheme": "隐藏评分标准",
-  "Open full size": "新标签页查看大图"
+  "Open full size": "新标签页查看大图",
+  "Google sign-in expired or lost its session cookie. Please try again.": "Google 登录已过期或会话 Cookie 丢失，请重试。",
+  "Could not start Google sign-in. Please try again.": "无法启动 Google 登录，请重试。",
+  "An account with this email already exists. Please sign in with your email and password.": "该邮箱已注册账号，请使用邮箱和密码登录。",
+  "Sign-in was cancelled or denied.": "登录已取消或被拒绝。",
+  "Sign-in could not be completed. Please try again.": "无法完成登录，请重试。"
 }
