@@ -194,7 +194,6 @@ export async function GET(req: NextRequest) {
       numericYear === null ? year : null,
       section,
       difficulty,
-      user.id,
     ];
     const extraClauses: string[] = [];
     for (const tok of tokens) {
@@ -214,18 +213,22 @@ export async function GET(req: NextRequest) {
         `(COALESCE("solutionMd", '') <> '' OR COALESCE("solutionImageUrl", '') <> '')`,
       );
     }
-    if (statusFilter === 'solved') {
-      extraClauses.push(
-        `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7 AND a."isCorrect" = true)`,
-      );
-    } else if (statusFilter === 'unsolved') {
-      extraClauses.push(
-        `NOT EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7 AND a."isCorrect" = true)`,
-      );
-    } else if (statusFilter === 'attempted') {
-      extraClauses.push(
-        `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $7)`,
-      );
+    if (statusFilter) {
+      baseParams.push(user.id);
+      const userIdx = baseParams.length;
+      if (statusFilter === 'solved') {
+        extraClauses.push(
+          `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $${userIdx} AND a."isCorrect" = true)`,
+        );
+      } else if (statusFilter === 'unsolved') {
+        extraClauses.push(
+          `NOT EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $${userIdx} AND a."isCorrect" = true)`,
+        );
+      } else if (statusFilter === 'attempted') {
+        extraClauses.push(
+          `EXISTS (SELECT 1 FROM competition_attempts a WHERE a."questionId" = competition_questions.id AND a."userId" = $${userIdx})`,
+        );
+      }
     }
     const extraSql = extraClauses.length > 0 ? `AND ${extraClauses.join(' AND ')}` : '';
 
