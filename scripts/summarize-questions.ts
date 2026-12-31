@@ -46,7 +46,7 @@ async function nextBatch(afterId: number, size: number, subject: string | null, 
     FROM bank_questions q
     JOIN bank_papers p ON p.id = q."paperId"
     JOIN bank_subjects s ON s.id = p."subjectId"
-    WHERE q.id > ${afterId} AND q.status = 'published' AND p."docType" = 'qp'
+    WHERE q.id > ${afterId} AND q.status = 'published' AND p."docType" IN ('qp', 'in')
       AND length(trim(q."bodyMd")) >= 40
       ${redo ? Prisma.empty : Prisma.sql`AND q.summary IS NULL`}
       ${subject ? Prisma.sql`AND s.code = ${subject}` : Prisma.empty}

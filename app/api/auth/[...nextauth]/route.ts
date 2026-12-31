@@ -44,6 +44,9 @@ const googleConfig =
       }
     : null
 
+const useSecureCookies = (process.env.NEXTAUTH_URL ?? '').startsWith('https://')
+const cookiePrefix = useSecureCookies ? '__Secure-' : ''
+
 // `httpOptions` is a valid next-auth runtime option that is missing from the
 // v4 type defs, hence the final cast.
 export const authOptions = {
@@ -55,6 +58,30 @@ export const authOptions = {
   // short — causes "outgoing request timed out" on slow connections).
   httpOptions: {
     timeout: 15000,
+  },
+  // Extend OAuth state / PKCE cookie lifetime from 15 min to 60 min so slow
+  // school-account Google 2FA or paused login tabs don't drop the state cookie.
+  cookies: {
+    pkceCodeVerifier: {
+      name: `${cookiePrefix}next-auth.pkce.code_verifier`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: useSecureCookies,
+        maxAge: 60 * 60,
+      },
+    },
+    state: {
+      name: `${cookiePrefix}next-auth.state`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: useSecureCookies,
+        maxAge: 60 * 60,
+      },
+    },
   },
   providers: [
     CredentialsProvider({

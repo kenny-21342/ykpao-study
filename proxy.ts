@@ -40,7 +40,17 @@ export function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'Malformed request' }, { status: 400 });
   }
 
-  if (process.env.VERCEL_ENV !== 'production') return NextResponse.next();
+  // Enforce canonical host in production (both Vercel production and self-hosted VPS),
+  // while skipping preview deployments and local loopback health checks.
+  const isProd =
+    process.env.NODE_ENV === 'production' &&
+    (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
+  if (!isProd) return NextResponse.next();
+
+  const host = request.headers.get('host') ?? '';
+  if (host.startsWith('127.0.0.1') || host.startsWith('localhost')) {
+    return NextResponse.next();
+  }
 
   const target = canonicalRedirectUrl(request.url, process.env.NEXTAUTH_URL);
   if (!target) return NextResponse.next();
