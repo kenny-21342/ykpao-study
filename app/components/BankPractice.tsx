@@ -22,8 +22,9 @@ import PreviewNotice from './PreviewNotice';
 import SyllabusProgress from './SyllabusProgress';
 import StudyGuideDialog from './StudyGuideDialog';
 import { useSession } from 'next-auth/react';
-import { CheckCircle2, EyeOff, GraduationCap, Loader2, Search, Star } from 'lucide-react';
+import { CheckCircle2, EyeOff, GraduationCap, Loader2, Search, Star, Trophy } from 'lucide-react';
 import BankQuestionCard from './BankQuestionView';
+import CompetitionVault from './CompetitionVault';
 import FormattedMessage from './FormattedMessage';
 import { useScreenContext } from './ScreenContext';
 import type { BankQuestionView, BankStrip } from '@/lib/bank-questions';
@@ -418,6 +419,7 @@ export default function BankPractice({
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
 
+  const [practiceSurface, setPracticeSurface] = useState<'formal' | 'competitions'>('formal');
   const [selected, setSelected] = useState<FullQuestion | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   /** Set when Next/Previous inside a question has to turn the list page. */
@@ -1026,14 +1028,71 @@ export default function BankPractice({
     );
   }
 
+  const surfaceToggle = (
+    <div className="inline-flex rounded-md bg-surface-raised p-0.5 border border-line">
+      <button
+        type="button"
+        aria-pressed={practiceSurface === 'formal'}
+        onClick={() => setPracticeSurface('formal')}
+        className={`rounded-md px-3 py-1.5 text-xs font-medium ${
+          practiceSurface === 'formal'
+            ? 'bg-surface text-primary'
+            : 'text-secondary hover:text-primary'
+        }`}
+      >
+        {tr("Formal Exams")}
+      </button>
+      <button
+        type="button"
+        aria-pressed={practiceSurface === 'competitions'}
+        onClick={() => setPracticeSurface('competitions')}
+        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
+          practiceSurface === 'competitions'
+            ? 'bg-surface text-primary'
+            : 'text-secondary hover:text-primary'
+        }`}
+      >
+        <Trophy className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+        {tr("Competitions")}
+      </button>
+    </div>
+  );
+
   return (
     <div
       ref={listScrollRef}
       onScroll={(event) => {
         scrollTopRef.current = event.currentTarget.scrollTop;
       }}
-      className="h-full overflow-y-auto"
+      className={practiceSurface === 'competitions' ? 'h-full flex flex-col' : 'h-full overflow-y-auto'}
     >
+      <div
+        className={
+          practiceSurface === 'competitions'
+            ? 'border-b border-line bg-surface px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3'
+            : 'mx-auto max-w-5xl px-2 pt-2 sm:px-4 sm:pt-4 flex flex-wrap items-center justify-between gap-3'
+        }
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          {/* This is the default body of the Practice tab, so it owns the page
+              title. It had none: the shell bar used to label every tab, which hid
+              the gap here and in the notebook half of Materials. */}
+          <PageHeader className="mb-0" title={tr("Practice")} />
+          {surfaceToggle}
+        </div>
+        {practiceSurface === 'competitions' && (
+          <span className="text-xs text-muted">
+            {tr("STEP · AMC 8/10/12 · AIME (open access, untimed)")}
+          </span>
+        )}
+      </div>
+
+      {practiceSurface === 'competitions' ? (
+        <div className="flex-1 min-h-0">
+          <CompetitionVault />
+        </div>
+      ) : (
+      <>
       <div className="mx-auto max-w-5xl space-y-4 p-2 sm:p-4">
       {/* The sidebar badges Practice as "Preview" and every other entrance to
           the bank carries the matching banner -- /bank, /bank/papers/[id] and
@@ -1042,10 +1101,6 @@ export default function BankPractice({
           was the one that never explained itself. The banner text is also
           where self-marking is described, which is why meeting it cold made
           the intended flow read as a broken AI feature. */}
-      {/* This is the default body of the Practice tab, so it owns the page
-          title. It had none: the shell bar used to label every tab, which hid
-          the gap here and in the notebook half of Materials. */}
-      <PageHeader className="mb-0" title={tr("Practice")} />
       <PreviewNotice feature="question-bank" />
       <div className="inline-flex rounded-md bg-surface-raised p-0.5">
         {(['enrolled', 'all'] as const).map((option) => (
@@ -1604,6 +1659,8 @@ export default function BankPractice({
           )}
           {exportError && <p className="mx-auto mt-2 max-w-5xl text-xs text-danger">{tr(exportError)}</p>}
         </div>
+      )}
+      </>
       )}
     </div>
   );

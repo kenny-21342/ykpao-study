@@ -2141,5 +2141,7 @@
   "Has mark scheme": "含評分標準",
   "Has solution": "含解析",
   "MS": "評分標準",
-  "Sol": "解析"
+  "Sol": "解析",
+  "Formal Exams": "正規考試",
+  "STEP · AMC 8/10/12 · AIME (open access, untimed)": "STEP · AMC 8/10/12 · AIME（開放練習，不限時）"
 }
