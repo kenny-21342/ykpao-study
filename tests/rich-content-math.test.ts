@@ -12,30 +12,19 @@ import { test } from 'node:test';
  * stored as `&lt;img ...&gt;`) came back as a live element. Any post that also
  * contained a `$` pair was therefore stored XSS past DOMPurify.
  *
- * Needs a DOM: skip rather than pass vacuously if jsdom is unavailable.
+ * Needs a DOM: without one every assertion would pass vacuously.
  */
 
-let sanitizeHtml: (dirty: string | null | undefined) => string;
-let renderMathInText: (text: string) => string;
-let renderMathTextNodes: (root: HTMLElement) => void;
-let hasDom = false;
 
-try {
-  const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM('<!doctype html><html><body></body></html>');
-  globalThis.window = dom.window as unknown as Window & typeof globalThis;
-  globalThis.document = dom.window.document;
-  globalThis.NodeFilter = dom.window.NodeFilter;
-  ({ sanitizeHtml } = await import('../lib/sanitize-html.ts'));
-  ({ renderMathInText, renderMathTextNodes } = await import('../lib/latex.ts'));
-  hasDom = true;
-} catch {
-  hasDom = false;
-}
+const { JSDOM } = await import('jsdom');
+const dom = new JSDOM('<!doctype html><html><body></body></html>');
+globalThis.window = dom.window as unknown as Window & typeof globalThis;
+globalThis.document = dom.window.document;
+globalThis.NodeFilter = dom.window.NodeFilter;
+const { sanitizeHtml } = await import('../lib/sanitize-html.ts');
+const { renderMathInText, renderMathTextNodes } = await import('../lib/latex.ts');
 
-const maybe = hasDom ? test : test.skip;
-
-maybe('math rewriting does not resurrect escaped markup as elements', () => {
+test('math rewriting does not resurrect escaped markup as elements', () => {
   const stored = '<p>&lt;img src=x onerror=alert(1)&gt; costs $x$ pounds</p>';
   const clean = sanitizeHtml(stored);
   assert.ok(!/onerror=alert/.test(clean.replace(/&lt;|&gt;/g, '')) || !clean.includes('<img'), clean);
@@ -50,13 +39,13 @@ maybe('math rewriting does not resurrect escaped markup as elements', () => {
   assert.ok(root.textContent?.includes('<img src=x onerror=alert(1)>'), root.textContent ?? '');
 });
 
-maybe('escaped angle brackets survive even with no math in the node', () => {
+test('escaped angle brackets survive even with no math in the node', () => {
   const out = renderMathInText('a < b and 5$ is cheap');
   assert.ok(!out.includes('<b'), out);
   assert.ok(out.includes('&lt;'), out);
 });
 
-maybe('inline and display math still render', () => {
+test('inline and display math still render', () => {
   const inline = renderMathInText('value $x^2$ here');
   assert.ok(inline.includes('inline-math'), inline);
   assert.ok(inline.includes('katex'), inline);
@@ -65,7 +54,7 @@ maybe('inline and display math still render', () => {
   assert.ok(display.includes('katex-display') || display.includes('katex'), display);
 });
 
-maybe('code and pre blocks are left alone', () => {
+test('code and pre blocks are left alone', () => {
   const root = document.createElement('div');
   root.innerHTML = '<pre><code>cost = $x$ + $y$</code></pre>';
   renderMathTextNodes(root);

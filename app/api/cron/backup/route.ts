@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
+import { hasCronSecret } from '@/lib/cron-auth';
 import { runBackup } from '@/lib/backup';
 import { reportError } from '@/lib/error-reporting';
 
@@ -14,18 +15,16 @@ export const maxDuration = 300;
 /**
  * GET /api/cron/backup — write a snapshot to the object store.
  *
- * Vercel Cron calls this on the schedule in vercel.json, sending
- * `Authorization: Bearer $CRON_SECRET` automatically once that variable is set
- * on the project. An admin may also call it by hand, which is how you check a
- * backup works without waiting until 03:00.
+ * Nothing schedules this: nightly backups run in
+ * .github/workflows/db-backup.yml. It remains for a manual snapshot, by an
+ * admin or with `Authorization: Bearer $CRON_SECRET`.
  *
  * Without CRON_SECRET set the route refuses everything except an admin: an
  * unauthenticated endpoint that dumps the database is worse than no backup.
  */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
   const authorized =
-    (Boolean(secret) && request.headers.get('authorization') === `Bearer ${secret}`) ||
+    hasCronSecret(request) ||
     Boolean(await requireAdmin());
 
   if (!authorized) {

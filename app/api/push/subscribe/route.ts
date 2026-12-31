@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { pushPublicKey } from '@/lib/web-push';
+import { validateBaseUrl } from '@/lib/ai-credentials';
+import { assertPublicHost } from '@/lib/safe-fetch';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +34,11 @@ export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const sub = readSubscription(await request.json().catch(() => null));
-  if (!sub) return NextResponse.json({ error: 'Not a push subscription.' }, { status: 400 });
+  // The server will POST to this URL, so it must not point into our network.
+  const reachable = sub && validateBaseUrl(sub.endpoint)
+    ? await assertPublicHost(sub.endpoint).then(() => true, () => false)
+    : false;
+  if (!sub || !reachable) return NextResponse.json({ error: 'Not a push subscription.' }, { status: 400 });
   const userAgent = request.headers.get('user-agent')?.slice(0, 300) ?? null;
   // Upsert on the endpoint: the same phone re-subscribing, or a shared device
   // now signed in as someone else, keeps one row owned by the current user.

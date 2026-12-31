@@ -17,7 +17,8 @@ import { keyFromPublicPath } from './keys.ts';
  */
 
 /** How long a browser may cache an object. Keys are immutable once written. */
-const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+/** `private`: the routes in front of this are session-gated. */
+const CACHE_CONTROL = 'private, max-age=31536000, immutable';
 
 /**
  * How long one presigned URL is reused for, and how long it stays valid.
@@ -86,8 +87,7 @@ export async function serveStoredObject(
       headers: {
         'Content-Type': object.contentType ?? 'application/octet-stream',
         'Content-Length': String(object.size),
-        // Inline copies are served behind the session gate: private only.
-        'Cache-Control': options.inline ? 'private, max-age=31536000, immutable' : CACHE_CONTROL,
+        'Cache-Control': CACHE_CONTROL,
         // These are user-uploaded bytes served from our own origin; stop the
         // browser sniffing a .txt into something executable.
         'X-Content-Type-Options': 'nosniff',

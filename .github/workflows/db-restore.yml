@@ -42,6 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      INPUT_DUMP: ${{ inputs.dump }}
+      INPUT_CONFIRM: ${{ inputs.confirm }}
+      INPUT_SECTION: ${{ inputs.section }}
+      INPUT_REPAIR: ${{ inputs.repair }}
       BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
       BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
       BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
@@ -98,7 +102,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-          name='${{ inputs.dump }}'
+          name="$INPUT_DUMP"
           if [[ "$name" == "latest" ]]; then
             # Keys carry an ISO-8601 stamp, so lexical order is chronological.
             name="$(echo "$keys" | awk '/\.dump/ {print $1}' | sort | tail -1)"
@@ -238,60 +242,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Repair
-        if: ${{ inputs.repair != 'none' && inputs.repair != '' }}
+      - name: Refuse to overwrite the live database
+        if: ${{ startsWith(inputs.confirm, 'RESTORE') || (inputs.repair != 'none' && inputs.repair != '') }}
         shell: bash
         run: |
           set -euo pipefail
-          # Named repairs only, never free-form SQL. A workflow that will run
-          # whatever is typed into a text box against the production database
-          # is a worse hazard than whatever it was added to fix.
-          case '${{ inputs.repair }}' in
-            dedupe-verification-tokens)
-              # verification_tokens is the one table of 83 with no primary
-              # key, so it is the only one that could accept a second copy of
-              # its rows when a restore ran twice -- every other table
-              # rejected the duplicate load on its key. The leftovers block
-              # the two unique indexes the dump wants to create.
-              #
-              # Deleting them is safe: these are short-lived email
-              # verification tokens, and the worst case for a student holding
-              # one is requesting a fresh link. Keeping one row per
-              # (identifier, token) rather than emptying the table means a
-              # verification already in flight still works.
-              cat > "$RUNNER_TEMP/repair.sql" <<'SQL'
-          \echo 'before:'
-          select count(*) as rows,
-          count(distinct (identifier, token)) as distinct_rows
-          from verification_tokens;
-          delete from verification_tokens a
-          using verification_tokens b
-          where a.ctid < b.ctid
-          and a.identifier = b.identifier
-          and a.token = b.token;
-          \echo 'after:'
-          select count(*) as rows,
-          count(distinct (identifier, token)) as distinct_rows
-          from verification_tokens;
-          SQL
-              sed -i 's/^          //' "$RUNNER_TEMP/repair.sql"
-              ;;
+          case "$INPUT_CONFIRM" in
+            RESTORE|RESTORE-OVER-LIVE) ;;
             *)
-              echo "Unknown repair: ${{ inputs.repair }}" >&2
+              echo "Writing needs confirm=RESTORE or RESTORE-OVER-LIVE, exactly." >&2
               exit 1
               ;;
           esac
-
-          docker run --rm -e RESTORE_TARGET_DATABASE_URL \
-            -v "$RUNNER_TEMP:/work" postgres:18-alpine \
-            psql "$RESTORE_TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 \
-            -f /work/repair.sql | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Refuse to overwrite the live database
-        if: ${{ startsWith(inputs.confirm, 'RESTORE') }}
-        shell: bash
-        run: |
-          set -euo pipefail
           if [[ -z "${RESTORE_TARGET_DATABASE_URL:-}" ]]; then
             echo "RESTORE_TARGET_DATABASE_URL is not set. Add it as a repository" >&2
             echo "secret pointing at the NEW database before restoring." >&2
@@ -323,7 +285,7 @@ jobs:
 
           if [[ "$target" != "$source_host" ]]; then
             echo "Target ($target) differs from the backup source. Proceeding."
-          elif [[ '${{ inputs.confirm }}' == 'RESTORE-OVER-LIVE' ]]; then
+          elif [[ "$INPUT_CONFIRM" == 'RESTORE-OVER-LIVE' ]]; then
             echo "::warning::Restoring over the live database at $target, as asked."
           else
             echo "Refusing: the target is the database the backup came from ($target)." >&2
@@ -331,6 +293,55 @@ jobs:
             echo "backup -- re-run with confirm=RESTORE-OVER-LIVE." >&2
             exit 1
           fi
+
+      - name: Repair
+        if: ${{ inputs.repair != 'none' && inputs.repair != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Named repairs only, never free-form SQL. A workflow that will run
+          # whatever is typed into a text box against the production database
+          # is a worse hazard than whatever it was added to fix.
+          case "$INPUT_REPAIR" in
+            dedupe-verification-tokens)
+              # verification_tokens is the one table of 83 with no primary
+              # key, so it is the only one that could accept a second copy of
+              # its rows when a restore ran twice -- every other table
+              # rejected the duplicate load on its key. The leftovers block
+              # the two unique indexes the dump wants to create.
+              #
+              # Deleting them is safe: these are short-lived email
+              # verification tokens, and the worst case for a student holding
+              # one is requesting a fresh link. Keeping one row per
+              # (identifier, token) rather than emptying the table means a
+              # verification already in flight still works.
+              cat > "$RUNNER_TEMP/repair.sql" <<'SQL'
+          \echo 'before:'
+          select count(*) as rows,
+          count(distinct (identifier, token)) as distinct_rows
+          from verification_tokens;
+          delete from verification_tokens a
+          using verification_tokens b
+          where a.ctid < b.ctid
+          and a.identifier = b.identifier
+          and a.token = b.token;
+          \echo 'after:'
+          select count(*) as rows,
+          count(distinct (identifier, token)) as distinct_rows
+          from verification_tokens;
+          SQL
+              sed -i 's/^          //' "$RUNNER_TEMP/repair.sql"
+              ;;
+            *)
+              echo "Unknown repair: $INPUT_REPAIR" >&2
+              exit 1
+              ;;
+          esac
+
+          docker run --rm -e RESTORE_TARGET_DATABASE_URL \
+            -v "$RUNNER_TEMP:/work" postgres:18-alpine \
+            psql "$RESTORE_TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f /work/repair.sql | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Restore
         if: ${{ startsWith(inputs.confirm, 'RESTORE') }}
@@ -352,9 +363,13 @@ jobs:
           # `--clean` only belongs to a full restore. Passing it on a resumed
           # section would drop the data the earlier pass just loaded.
           args="--no-owner --no-privileges"
-          case '${{ inputs.section }}' in
+          case "$INPUT_SECTION" in
+            all|''|pre-data|data|post-data) ;;
+            *) echo "Unknown section: $INPUT_SECTION" >&2; exit 1 ;;
+          esac
+          case "$INPUT_SECTION" in
             all|'') args="$args --clean --if-exists" ;;
-            *)      args="$args --section=${{ inputs.section }}" ;;
+            *)      args="$args --section=$INPUT_SECTION" ;;
           esac
           echo "pg_restore $args"
 
@@ -390,7 +405,18 @@ jobs:
               | grep -vE 'already exists|multiple primary keys' | head -20 >&2
             exit 1
           fi
-          echo "Restored ${{ steps.list.outputs.selected }} (section: ${{ inputs.section }})" \
+          # A failure need not log `ERROR:` at all: a lost connection or a bad
+          # dump is reported as `pg_restore: error:`, or only by the exit status.
+          if grep 'pg_restore: error:' "$RUNNER_TEMP/restore.log" \
+               | grep -qv 'could not execute query'; then
+            echo "pg_restore itself failed; see the log above." >&2
+            exit 1
+          fi
+          if [[ "$status" -ne 0 && "${real:-0}" -eq 0 ]]; then
+            echo "pg_restore exited $status without a recognised error." >&2
+            exit 1
+          fi
+          echo "Restored ${{ steps.list.outputs.selected }} (section: $INPUT_SECTION)" \
             >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report target size

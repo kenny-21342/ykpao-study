@@ -1,5 +1,6 @@
 import { DeepSeekMessage, DeepSeekResponse } from '@/types/ai';
 import type { TextCredential } from '@/lib/ai-credentials';
+import { providerFetch } from '@/lib/safe-fetch';
 import { candidateModels, noteModelOutcome } from '@/lib/ai-model-pool';
 import { escapeStrayBackslashes } from '@/lib/json-escapes';
 
@@ -178,7 +179,7 @@ export async function chat(
       const timer = setTimeout(() => controller.abort(), attemptMs);
 
       try {
-        const res = await fetch(credential.endpoint, {
+        const res = await providerFetch(credential, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -328,7 +329,7 @@ export async function* streamChat(
 
   let yielded = false;
   try {
-    const res = await fetch(credential.endpoint, {
+    const res = await providerFetch(credential, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

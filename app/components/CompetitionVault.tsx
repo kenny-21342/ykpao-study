@@ -131,7 +131,7 @@ export default function CompetitionVault() {
   }, []);
 
   useEffect(() => {
-    void loadMeta();
+    void Promise.resolve().then(loadMeta);
   }, [loadMeta]);
 
   const activeMeta = metaList.find((m) => m.id === competition) ?? null;

@@ -73,13 +73,15 @@ export async function reportError(error: unknown, context: ErrorContext = {}): P
 
   const webhook = process.env.ERROR_WEBHOOK_URL;
   if (webhook) {
+    const summary = `YKPao Study error — ${context.method ?? ''} ${context.path ?? context.source ?? ''}\n${message}`;
     try {
       await fetch(webhook, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        // `text` is what Slack and Discord both read, so one shape fits both.
+        // Slack reads `text`; Discord reads `content` and caps it at 2000.
         body: JSON.stringify({
-          text: `YKPao Study error — ${context.method ?? ''} ${context.path ?? context.source ?? ''}\n${message}`,
+          text: summary,
+          content: summary.slice(0, 2000),
         }),
         signal: AbortSignal.timeout(5_000),
       });

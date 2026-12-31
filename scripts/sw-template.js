@@ -30,6 +30,8 @@ const STATIC_ASSET_RE = /\/_next\/static\//;
 const IMAGE_FONT_RE = /\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|css)$/i;
 const READ_API_RE = /^\/api\/(notes|questions|review|flashcards|dashboard|daily-challenge|weaknesses|platform-stats)/;
 const BYPASS_RE = /\/api\/notifications\/stream/; // SSE — never cache
+// Session-gated files: a cached copy would be served without any auth check.
+const PRIVATE_FILE_RE = /^\/(uploads|extracted_images|step-images|bank_assets)\//;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -69,7 +71,7 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin GET requests. Let everything else pass through.
   if (url.origin !== self.location.origin) return;
   if (req.method !== 'GET') return;
-  if (BYPASS_RE.test(url.pathname)) return;
+  if (BYPASS_RE.test(url.pathname) || PRIVATE_FILE_RE.test(url.pathname)) return;
 
   // ---- Static assets: stale-while-revalidate ----
   if (STATIC_ASSET_RE.test(url.pathname) || IMAGE_FONT_RE.test(url.pathname)) {

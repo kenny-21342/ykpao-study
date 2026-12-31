@@ -13,6 +13,6 @@ export default defineConfig({
     // DATABASE_URL points at Neon's transaction pooler, which cannot support
     // migrations or LISTEN/NOTIFY; runtime queries still use DATABASE_URL in
     // lib/prisma.ts.
-    url: process.env["DIRECT_DATABASE_URL"] ?? process.env["DATABASE_URL"],
+    url: process.env["DIRECT_DATABASE_URL"]?.trim() || process.env["DATABASE_URL"],
   },
 });

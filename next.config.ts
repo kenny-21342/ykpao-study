@@ -70,7 +70,8 @@ const CSP_WITH_STORAGE = storageOrigin
   : CONTENT_SECURITY_POLICY_REPORT_ONLY;
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ['192.168.1.101'],
+  // Comma-separated LAN addresses allowed to reach `next dev`, e.g. a phone.
+  allowedDevOrigins: process.env.DEV_ALLOWED_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean),
   // Don't advertise the framework version to attackers scanning for CVEs.
   poweredByHeader: false,
 

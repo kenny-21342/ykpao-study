@@ -162,6 +162,7 @@ type ExamItem = {
   /** Null until the paper is submitted. */
   answerLetter?: string | null;
   answer: string | null;
+  answerImageUrl?: string | null;
   score: number | null;
   isCorrect: boolean | null;
   explanation: string | null;
@@ -1279,9 +1280,12 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
   // Keep a ref to the latest answers so the auto-save interval + beforeunload
   // handlers can read current state without re-subscribing on every keystroke.
   const latestAnswers = useRef<Record<string, string>>({});
+  const latestImages = useRef<Record<string, string>>({});
+  const autoSubmittedRef = useRef(false);
   /** Last payload the server acknowledged, so autosave can skip no-ops. */
   const lastSavedPayload = useRef<string | null>(null);
   latestAnswers.current = answers;
+  latestImages.current = images;
 
   // Load exam detail, re-polling while the paper is still being built.
   //
@@ -1332,6 +1336,11 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
           if (item.answer) existing[item.id] = item.answer;
         }
         setAnswers(existing);
+        const photos: Record<string, string> = {};
+        for (const item of detail.items) {
+          if (item.answerImageUrl) photos[item.id] = item.answerImageUrl;
+        }
+        setImages(photos);
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : 'Failed to load exam');
@@ -1361,7 +1370,12 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
   useEffect(() => {
     if (secondsLeft === null || submitting) return;
     if (secondsLeft <= 0) {
-      handleSubmit();
+      // Once only: after a failure the student retries with the button,
+      // rather than the expired timer resubmitting in a loop.
+      if (!autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        handleSubmit();
+      }
       return;
     }
     const t = setTimeout(() => {
@@ -1376,10 +1390,17 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
   const answeredCount = exam ? exam.items.filter((i) => (answers[i.id] ?? '').trim()).length : 0;
   const flaggedCount = exam ? exam.items.filter((i) => flagged[i.id]).length : 0;
 
+  const progressPayload = useCallback(() => JSON.stringify({
+    answers: latestAnswers.current,
+    images: Object.fromEntries(
+      (exam?.items ?? []).map((i) => [i.id, latestImages.current[i.id] ?? null]),
+    ),
+  }), [exam]);
+
   // Persist in-progress answers to the server so a dropped tab/device can
   // resume. Debounced — fires 5s after the last keystroke, then every 60s.
   const saveProgress = useCallback(async (signal?: AbortSignal) => {
-    const payload = JSON.stringify({ answers: latestAnswers.current });
+    const payload = progressPayload();
 
     // Writing an identical answer sheet again protects nothing, and the 60s
     // timer below runs for as long as the exam is open -- so a student who
@@ -1407,7 +1428,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
     } finally {
       setSaving(false);
     }
-  }, [examId]);
+  }, [examId, progressPayload]);
 
   // Auto-save: 5s after answers change (debounced) + every 60s.
   useEffect(() => {
@@ -1415,12 +1436,12 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
     const debounce = setTimeout(() => saveProgress(), 5000);
     const interval = setInterval(() => saveProgress(), 60_000);
     return () => { clearTimeout(debounce); clearInterval(interval); };
-  }, [answers, exam, saveProgress]);
+  }, [answers, images, exam, saveProgress]);
 
   // Save on tab close / navigation (best-effort, fire-and-forget).
   useEffect(() => {
     const onHide = () => {
-      const payload = JSON.stringify({ answers: latestAnswers.current });
+      const payload = progressPayload();
       // sendBeacon can't set headers, so we fire a normal fetch in
       // keepalive mode which the browser will complete after unload.
       fetch(`/api/mock-exams/${examId}/progress`, {
@@ -1432,7 +1453,7 @@ function TakeExamView({ examId, onExit, onSubmitted }: { examId: string; onExit:
     };
     window.addEventListener('pagehide', onHide);
     return () => window.removeEventListener('pagehide', onHide);
-  }, [examId]);
+  }, [examId, progressPayload]);
 
   async function handleSubmit() {
     if (submittedRef.current || !exam) return;

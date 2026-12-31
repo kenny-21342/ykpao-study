@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 
 import { FEATURE_READINESS, isFeatureVisible } from '@/lib/feature-readiness';
+import { clearServiceWorkerCaches } from '@/lib/sw-cache';
 import GlobalSearchPalette from './GlobalSearchPalette';
 import FeedbackDialog from './FeedbackDialog';
 
@@ -417,6 +418,7 @@ export default function AppSidebar({
                           redirect: false,
                           callbackUrl: `${window.location.origin}/`,
                         });
+                        await clearServiceWorkerCaches();
                         window.location.assign('/');
                       }}
                       className="w-full flex items-center space-x-3 px-4 py-2.5 text-sm text-danger hover:bg-danger-subtle transition-colors font-medium"

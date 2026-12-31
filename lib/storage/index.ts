@@ -44,7 +44,7 @@ function readS3Config(): S3Config {
   }
 
   const ttl = Number.parseInt(process.env.STORAGE_SIGNED_URL_TTL ?? '', 10);
-  const forcePathStyle = process.env.STORAGE_FORCE_PATH_STYLE;
+  const forcePathStyle = process.env.STORAGE_FORCE_PATH_STYLE?.trim() || undefined;
 
   return {
     bucket,

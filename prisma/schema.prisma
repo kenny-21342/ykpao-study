@@ -667,6 +667,8 @@ model MockExam {
   generationError String?
   startedAt       DateTime?
   submittedAt     DateTime?
+  /// Set while a submission is being graded, so a second one is refused.
+  gradingStartedAt DateTime?
   score           Float?
   createdAt       DateTime  @default(now())
 

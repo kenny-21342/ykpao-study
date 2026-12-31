@@ -25,6 +25,7 @@
 
 import type { VisionCredential } from "@/lib/ai-credentials";
 import type { GradeResult } from "@/types/ai";
+import { providerFetch } from "./safe-fetch.ts";
 import { escapeStrayBackslashes } from "./json-escapes.ts";
 
 const TRANSCRIBE_SYSTEM = `You transcribe handwritten student work from a photo into clean, gradeable text.
@@ -423,7 +424,7 @@ async function callOpenAiCompatible(
       return null;
     }
     try {
-      const res = await fetch(credential.endpoint, {
+      const res = await providerFetch(credential, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -524,7 +525,7 @@ async function callGemini(
     const timeout = attemptTimeout(deadline, opts.requestTimeoutMs);
     if (timeout === null) return null;
     try {
-      const res = await fetch(url, {
+      const res = await providerFetch({ endpoint: url, source: credential.source }, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

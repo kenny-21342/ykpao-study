@@ -232,6 +232,16 @@ export async function scoreRagMatches(
       OR (${Boolean(options.includeCompetition)} AND d."visibility" = 'locked' AND d."sourceType" = 'competition')
     )`,
     Prisma.sql`(d."visibility" <> 'locked' OR ${Boolean(options.includeCompetition)})`,
+    // The index can lag behind a revoked share or a deleted note (a failed
+    // refresh is only logged), so notes are also checked against the live rows.
+    Prisma.sql`(d."sourceType" <> 'note' OR EXISTS (
+      SELECT 1 FROM "notes" n
+      WHERE n."id" = d."sourceRecordId" AND (
+        n."userId" = ${options.userId}
+        OR n."isPublic"
+        OR EXISTS (SELECT 1 FROM "note_collaborators" nc WHERE nc."noteId" = n."id" AND nc."userId" = ${options.userId})
+      )
+    ))`,
     ...(options.extraFilters ?? []),
   ];
   const rankBoost = options.rankBoost ?? Prisma.sql`0`;

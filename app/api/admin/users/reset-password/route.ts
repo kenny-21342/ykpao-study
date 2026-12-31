@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcrypt';
+import { PWRESET_PREFIX, normalizeEmail } from '@/lib/password-reset';
 import { randomInt } from 'crypto';
 import { z } from 'zod';
 
@@ -70,10 +71,14 @@ export async function POST(req: NextRequest) {
   }
 
   const temporaryPassword = generateTemporaryPassword();
-  await prisma.user.update({
-    where: { id: target.id },
-    data: { password: await bcrypt.hash(temporaryPassword, 12) },
-  });
+  const password = await bcrypt.hash(temporaryPassword, 12);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: target.id }, data: { password } }),
+    // Outstanding reset links must not outlive the password they were for.
+    prisma.verificationToken.deleteMany({
+      where: { identifier: PWRESET_PREFIX + normalizeEmail(target.email ?? '') },
+    }),
+  ]);
 
   console.info(
     `[admin] password reset for user ${target.id} by admin ${admin.id}`

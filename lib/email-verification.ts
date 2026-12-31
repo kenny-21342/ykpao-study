@@ -127,6 +127,9 @@ export function verifyUrl(plaintextToken: string): string {
   return `${appOrigin()}/auth/verify?token=${encodeURIComponent(plaintextToken)}`;
 }
 
+const HTML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]);
+
 /** The welcome message, which is also the verification mail. */
 export function verifyEmailBody(link: string, name?: string | null): {
   subject: string;
@@ -149,7 +152,7 @@ export function verifyEmailBody(link: string, name?: string | null): {
     html: `
       <div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
         <h1 style="font-size:20px;margin:0 0 16px">Confirm your email</h1>
-        <p style="margin:0 0 16px;line-height:1.6">${greeting.replace(/,$/, '')} — thanks for signing up to YKPao Study. Confirm this address to finish setting up your account.</p>
+        <p style="margin:0 0 16px;line-height:1.6">${escapeHtml(greeting.replace(/,$/, ''))} — thanks for signing up to YKPao Study. Confirm this address to finish setting up your account.</p>
         <p style="margin:0 0 24px">
           <a href="${link}" style="display:inline-block;background:#1A7F4B;color:#fff;text-decoration:none;padding:12px 24px;border-radius:12px;font-weight:600">Confirm my email</a>
         </p>

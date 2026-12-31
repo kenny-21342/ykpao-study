@@ -44,18 +44,6 @@ export function streamLifetimeMs(): number {
   return Math.min(Math.max(raw, MIN_LIFETIME_MS), MAX_LIFETIME_MS);
 }
 
-/**
- * Whether real-time collaboration over SSE is enabled.
- *
- * Set `COLLAB_REALTIME=off` on a deployment where LISTEN/NOTIFY cannot work
- * (for example, only a pooled connection string is available). The stream
- * endpoint then reports that cleanly instead of holding open a connection
- * that will never deliver an event.
- */
-export function isRealtimeCollabEnabled(): boolean {
-  return (process.env.COLLAB_REALTIME ?? 'sse').toLowerCase() !== 'off';
-}
-
 /*
  * `isYjsCollabEnabled()` used to live here, gating the Yjs CRDT layer on
  * notebook pages. That feature was complete but always flagged off, and it was

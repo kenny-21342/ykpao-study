@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 // PUT /api/mock-exams/[id]/progress
 // Save in-progress answers WITHOUT submitting/grading. Lets a user resume
-// a timed exam after closing the tab. Body: { answers: { [itemId]: string } }
+// a timed exam after closing the tab. Body: { answers: { [itemId]: string }, images?: { [itemId]: string | null } }
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -44,6 +44,22 @@ export async function PUT(
     // another exam can't leak data.
     const entries = Object.entries(answers).filter(
       ([, v]) => typeof v === 'string'
+    );
+
+    // Attached photos, so reopening the paper restores them. Only our own
+    // upload paths are stored; null means the student removed the photo.
+    const images = (body.images ?? {}) as Record<string, unknown>;
+    const imageEntries = Object.entries(images).filter(
+      (entry): entry is [string, string | null] =>
+        entry[1] === null || (typeof entry[1] === 'string' && entry[1].startsWith('/uploads/'))
+    );
+    await Promise.all(
+      imageEntries.map(([itemId, answerImageUrl]) =>
+        prisma.mockExamItem.updateMany({
+          where: { id: itemId, mockExamId: id },
+          data: { answerImageUrl },
+        })
+      )
     );
 
     // Bounded parallel writes — typical exams have < 30 items.

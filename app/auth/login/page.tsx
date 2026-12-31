@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Field } from '@/app/components/ui';
 import AuthBackground from '@/app/components/AuthBackground';
+import { clearServiceWorkerCaches } from '@/lib/sw-cache';
 import { GraduationCap, Mail, Lock, AlertCircle, MailCheck } from 'lucide-react';
 
 export default function LoginPage() {
@@ -23,6 +24,8 @@ export default function LoginPage() {
   const [oauthProviders, setOauthProviders] = useState<string[]>([]);
 
   useEffect(() => {
+    // Covers expired and forced sign-outs as well as the button.
+    void clearServiceWorkerCaches();
     const params = new URLSearchParams(window.location.search);
     const authError = params.get('error');
     if (authError) {
@@ -33,7 +36,7 @@ export default function LoginPage() {
         AccessDenied: 'Sign-in was cancelled or denied.',
         Callback: 'Sign-in could not be completed. Please try again.',
       };
-      setError(messages[authError] ?? 'Unable to sign in. Please try again.');
+      queueMicrotask(() => setError(messages[authError] ?? 'Unable to sign in. Please try again.'));
     }
 
     let cancelled = false;

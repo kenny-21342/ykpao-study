@@ -112,7 +112,7 @@ const PRIVATE_HOST_SUFFIXES = ['.localhost', '.local', '.internal', '.localdomai
  * `2130706433` and `0177.0.0.1` both arrive here as `127.0.0.1` -- so matching
  * on the dotted-quad is enough for those.
  */
-function isPrivateHost(hostname: string): boolean {
+export function isPrivateHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) return true;
 

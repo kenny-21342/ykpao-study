@@ -79,11 +79,10 @@ regenerated.
 | `npm run lint` | ESLint over the app (Next 16 no longer lints during `build`) |
 | `npm run sw:build` | Regenerates `public/sw.js` with a fresh cache version |
 | `npm run icons:build` | Regenerates the PWA PNG icons from `public/icon.svg` |
-| `npm run pdf:worker` | Copies the pdf.js worker into `public/` |
 | `npm run papers:index` | Indexes the past-paper catalogue |
 | `npm run rag:index` | Rebuilds the RAG index |
 
-`predev` and `prebuild` run the Prisma, PDF-worker, and service-worker steps
+`predev` and `prebuild` run the Prisma and service-worker steps
 automatically; you rarely need to invoke them by hand.
 
 Tests require `python3` on `PATH` for the pipeline suites.
@@ -95,7 +94,6 @@ Tests require `python3` on `PATH` for the pipeline suites.
 - `public/sw.js` — generated from `scripts/sw-template.js`. Edit the template.
   The generator stamps in a per-build cache version; without it, returning users
   are served a previous build's HTML referencing deleted asset chunks.
-- `public/pdf.worker.min.mjs` — copied from `node_modules`.
 - `public/icon-*.png`, `public/apple-touch-icon.png` — generated from `icon.svg`.
 - `generated/` — Prisma clients.
 
@@ -105,28 +103,16 @@ Tests require `python3` on `PATH` for the pipeline suites.
 
 The target is Vercel (serverless).
 
-### Function timeouts — configured for Vercel Hobby (60s)
+### Function timeouts
 
-Route handlers declare `maxDuration = 60`, Hobby's ceiling, because the platform
-kills an invocation at its default limit regardless of what the request is
-doing. Two consequences are worth knowing before you change anything:
+Route handlers that call a model declare their own `maxDuration` (up to 300s
+for mock exam grading). Mock exams are capped at `MAX_EXAM_ITEMS` in
+`lib/mock-exam-limits.ts`, and generation clamps to the same constant, so an
+exam can never be created at a size that cannot be submitted. Raise the cap and
+`maxDuration` together.
 
-**Mock exams are capped at 12 questions.** `lib/mock-exam-limits.ts` holds
-`MAX_EXAM_ITEMS`, and grading runs `GRADING_CONCURRENCY = 4` LLM calls in
-parallel — about 15–25s for a full paper, inside the limit. Generation
-(`/api/mock-exams/generate` and `lib/predicted-paper.ts`) clamps to the *same*
-constant, so an exam can never be created at a size that cannot be submitted.
-That mattered: the model routinely returns more questions than the prompt asks
-for, and `submit` used to silently `take:` the first N — a student answered
-twenty questions, twelve came back graded, and eight vanished with nothing in
-the UI to explain it.
-
-**SSE streams last 50s**, then close cleanly and the client reconnects.
-
-Moving to a plan with longer functions is a three-line change: raise
-`MAX_EXAM_ITEMS`, raise `maxDuration` in the route handlers to match, and raise
-`SSE_MAX_LIFETIME_MS`. Raising `MAX_EXAM_ITEMS` alone produces timeouts rather
-than larger exams.
+The notification stream closes itself after 280s (`SSE_MAX_LIFETIME_MS`) and
+the client reconnects.
 
 ### Startup validation
 
@@ -229,22 +215,6 @@ handled by the restore workflow: a bulk restore needs room for the data *and*
 the write-ahead log it generates, so on a small plan it has to be run
 `--section` by `--section`; and a resumed section reports hundreds of
 `already exists` errors that are expected rather than failures.
-
-### Realtime collaboration (SSE)
-
-`lib/page-pubsub.ts` uses Postgres `LISTEN/NOTIFY`, which **does not work
-through a transaction-mode connection pooler** (Neon `-pooler`, Supabase port
-6543, any pgbouncer). LISTEN appears to succeed and then silently delivers
-nothing — collaboration shows as connected and never updates.
-
-- Set `DIRECT_DATABASE_URL` to the direct, unpooled connection string. The app
-  warns at startup if the string it is given looks pooled.
-- Set `SSE_MAX_LIFETIME_MS` a little *below* your platform's function timeout
-  (default 240000) so the server closes streams cleanly instead of the platform
-  killing them mid-flight.
-- If a direct connection isn't available, set `COLLAB_REALTIME=off`. The
-  endpoint then returns 501 and clients stop retrying after a few attempts;
-  editing still works, it just doesn't show other people's cursors.
 
 ---
 

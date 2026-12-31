@@ -77,7 +77,7 @@ lifecycle rule it did not write itself, and refuses any retention under 30
 days. It only needs running again if the retention window changes.
 
 After adding the secrets, run the workflow once with **Run workflow** and
-restore the resulting archive into a disposable Neon branch. Record the
+restore the resulting archive into a disposable database. Record the
 restore result in the project runbook before launch.
 
 ## Monitoring
@@ -96,11 +96,9 @@ restore result in the project runbook before launch.
 - Keep Vercel runtime logs enabled. `instrumentation.ts` emits request errors in
   one stable shape (`[request-error] ...`) so they can be searched and routed
   to an error provider later without changing handlers.
-- Before launch, enable one Vercel observability provider (Vercel Web Analytics
-  and Speed Insights, or an equivalent OpenTelemetry/Sentry destination) and
-  verify that a deliberate staging error appears there. No provider is enabled
-  by this repository because the choice and account credentials are external
-  to the codebase.
+- Vercel Web Analytics and Speed Insights are mounted in `app/layout.tsx`;
+  server errors are recorded in `error_events` and, if `ERROR_WEBHOOK_URL` is
+  set, sent to Slack or Discord.
 - Check the health probe, recent error rate, database latency, and backup
   workflow status during the first week of the closed beta.
 

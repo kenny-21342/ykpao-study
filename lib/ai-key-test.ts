@@ -4,6 +4,7 @@
 // testable without a database or a paid provider call.
 import { decryptSecret } from './credential-crypto.ts';
 import { toChatCompletionsUrl, type CredentialRow, type TextCredential } from './ai-credentials.ts';
+import { providerFetch } from './safe-fetch.ts';
 
 /**
  * "Test my key" — the one AI path that must NOT fall back to anything.
@@ -178,7 +179,8 @@ export async function probeTextCredential(
   credential: TextCredential,
   options: ProbeOptions = {},
 ): Promise<ProbeResult> {
-  const doFetch = options.fetchImpl ?? fetch;
+  const doFetch: typeof fetch =
+    options.fetchImpl ?? ((_url, init) => providerFetch(credential, init ?? {}));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? PROBE_TIMEOUT_MS);
 
@@ -196,6 +198,7 @@ export async function probeTextCredential(
         temperature: 0,
       }),
       signal: controller.signal,
+      redirect: 'error',
     });
 
     if (!res.ok) {

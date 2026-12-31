@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcrypt';
+import { PWRESET_PREFIX, normalizeEmail } from '@/lib/password-reset';
+import { strictLimiter } from '@/lib/rate-limit';
 import { reportError } from '@/lib/error-reporting';
 
 export const dynamic = 'force-dynamic';
@@ -82,11 +84,20 @@ export async function PATCH(req: Request) {
     // Change password — currentPassword is ALWAYS required to prevent
     // privilege escalation via a stale session on a shared device.
     if (newPassword) {
-      if (newPassword.length < 6) {
+      if (newPassword.length < 8) {
         return NextResponse.json(
-          { error: 'Password must be at least 6 characters' },
+          { error: 'Password must be at least 8 characters' },
           { status: 400 }
         );
+      }
+
+      if (newPassword.length > 200) {
+        return NextResponse.json({ error: 'Password is too long' }, { status: 400 });
+      }
+
+      // Stops a stolen session from guessing the current password.
+      if (!(await strictLimiter.check(`account-pw:${user.id}`))) {
+        return NextResponse.json({ error: 'Too many attempts. Try again in a minute.' }, { status: 429 });
       }
 
       const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
@@ -110,10 +121,13 @@ export async function PATCH(req: Request) {
       }
 
       const hashed = await bcrypt.hash(newPassword, 12);
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { password: hashed },
-      });
+      await prisma.$transaction([
+        prisma.user.update({ where: { id: user.id }, data: { password: hashed } }),
+        // Outstanding reset links must not outlive the password they were for.
+        prisma.verificationToken.deleteMany({
+          where: { identifier: PWRESET_PREFIX + normalizeEmail(dbUser.email ?? '') },
+        }),
+      ]);
       return NextResponse.json({ ok: true });
     }
 
@@ -122,7 +136,7 @@ export async function PATCH(req: Request) {
     console.error('Failed to update account:', error);
     await reportError(error, { routePath: '/api/account', source: 'route' });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to update account' },
+      { error: 'Failed to update account' },
       { status: 500 }
     );
   }

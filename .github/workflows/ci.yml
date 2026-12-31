@@ -83,6 +83,40 @@ jobs:
           NEXTAUTH_SECRET: ci-placeholder-secret-not-used-at-runtime
         run: npm run build
 
+  migrations:
+    name: Migrations build the schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+      DIRECT_DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      # Some drift is intentional (see README), so only a table or column that
+      # no migration creates fails the job.
+      - name: Check for missing tables and columns
+        run: |
+          set -euo pipefail
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > drift.sql
+          if grep -E 'CREATE TABLE|ADD COLUMN' drift.sql; then
+            echo "schema.prisma has objects no migration creates." >&2
+            exit 1
+          fi
+
   e2e:
     name: Playwright
     # Not on pull_request: a fork has no access to the secrets below, and a

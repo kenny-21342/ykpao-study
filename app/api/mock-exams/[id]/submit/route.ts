@@ -39,6 +39,9 @@ export const dynamic = 'force-dynamic';
  */
 export const maxDuration = 300;
 
+/** How long one submission may hold a paper before another may take over. */
+const GRADING_CLAIM_MS = 6 * 60_000;
+
 /**
  * Per-item wall-clock budget for one grading call.
  *
@@ -93,6 +96,7 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let claimedExamId: string | null = null;
   try {
     const user = await getSessionUser();
     if (!user) {
@@ -213,6 +217,21 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    // Claim the paper before any paid grading. The expiry lets a submission
+    // that died mid-way be retried; it is longer than the function may run.
+    const claim = await prisma.mockExam.updateMany({
+      where: {
+        id: exam.id,
+        status: { not: 'completed' },
+        OR: [{ gradingStartedAt: null }, { gradingStartedAt: { lt: new Date(Date.now() - GRADING_CLAIM_MS) } }],
+      },
+      data: { gradingStartedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      return NextResponse.json({ error: 'This mock exam is already being submitted' }, { status: 409 });
+    }
+    claimedExamId = exam.id;
 
     // Fetch full item data + markscheme for grading
     const items = await prisma.mockExamItem.findMany({
@@ -474,6 +493,25 @@ export async function POST(
             where: { id: scratchpad.id },
             data: { finalizedAt: new Date() },
           });
+        }
+
+        // A photo nothing could read is not a blank answer: keep it, unmarked.
+        if (!answer && !useVisionGrading && answerImageUrl) {
+          await prisma.mockExamItem.update({
+            where: { id: item.id },
+            data: {
+              answer: '',
+              score: null,
+              isCorrect: null,
+              explanation: 'Your photo was saved but could not be read automatically. Compare it against the mark scheme.',
+              modelAnswer: markscheme,
+              gradingStatus: 'ungraded',
+              gradingSourceId: markschemeId,
+              answerImageUrl,
+              attemptedAt: new Date(),
+            },
+          });
+          return 0;
         }
 
         // A handwritten answer with nothing typed is still an answer: the vision
@@ -838,6 +876,11 @@ export async function POST(
     });
   } catch (error) {
     console.error('Mock exam submit failed:', error);
+    if (claimedExamId) {
+      await prisma.mockExam
+        .updateMany({ where: { id: claimedExamId }, data: { gradingStartedAt: null } })
+        .catch((releaseErr) => console.error('Failed to release the grading claim:', releaseErr));
+    }
     await reportError(error, { routePath: '/api/mock-exams/[id]/submit', source: 'route' });
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to submit mock exam' },

@@ -71,6 +71,7 @@ ssh_ "set -eo pipefail; cd $BASE/releases/$REL
   if [ '$NEED_INSTALL' = yes ]; then echo 'lockfile changed: npm ci'; rm -rf node_modules; npm ci --ignore-scripts --no-audit --no-fund; fi
   set -a; . $BASE/shared/.env; set +a
   npx prisma generate >/dev/null
+  BUILD_ID=$REL node scripts/build-sw.mjs
   NODE_OPTIONS=--max-old-space-size=1800 NEXT_TELEMETRY_DISABLED=1 npx next build 2>&1 | tail -15
   chown -R app:app $BASE/releases/$REL"
 

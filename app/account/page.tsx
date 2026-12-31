@@ -186,8 +186,8 @@ export default function AccountSettingsPage() {
       setError(tr('New passwords do not match'));
       return;
     }
-    if (newPassword.length < 6) {
-      setError(tr('Password must be at least 6 characters'));
+    if (newPassword.length < 8) {
+      setError(tr('Password must be at least 8 characters'));
       return;
     }
     setSavingPwd(true);

@@ -354,7 +354,7 @@ export async function GET(req: NextRequest) {
     const limit = parsePositiveInt(searchParams.get('limit'), 20, 100);
 
     const [total, attempts] = await Promise.all([
-      prisma.pastPaperAttempt.count({ where: { userId: user.id, gradingStatus: 'official' } }),
+      prisma.pastPaperAttempt.count({ where: { userId: user.id } }),
       prisma.pastPaperAttempt.findMany({
         where: { userId: user.id },
         include: {

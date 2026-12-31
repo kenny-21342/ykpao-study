@@ -93,7 +93,21 @@ export async function PATCH(
     if (parsed.title !== undefined) data.title = parsed.title.trim();
     if (parsed.content !== undefined) data.content = parsed.content;
     if (parsed.tags !== undefined) data.tags = parsed.tags.filter(Boolean);
-    if (parsed.folderId !== undefined) data.folderId = parsed.folderId;
+    if (parsed.folderId !== undefined) {
+      // Folders are private to the note's owner: only they may move the note,
+      // and only into one of their own folders.
+      if (!accessible.isOwner) {
+        return NextResponse.json({ error: 'Only the owner can move this note' }, { status: 403 });
+      }
+      if (parsed.folderId !== null) {
+        const folder = await prisma.noteFolder.findFirst({
+          where: { id: parsed.folderId, userId: user.id },
+          select: { id: true },
+        });
+        if (!folder) return NextResponse.json({ error: 'Folder not found' }, { status: 404 });
+      }
+      data.folderId = parsed.folderId;
+    }
 
     const updated = await prisma.note.update({
       where: { id },

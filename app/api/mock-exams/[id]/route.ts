@@ -223,6 +223,7 @@ export async function GET(
                 // The key itself is held back until the paper is handed in.
                 answerLetter: exam.submittedAt ? normalized.answerLetter : null,
                 answer: item.answer,
+                answerImageUrl: item.answerImageUrl,
                 score: item.score,
                 isCorrect: item.isCorrect,
                 explanation: item.explanation,
